@@ -4,8 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -33,7 +31,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -56,32 +53,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.domain.FinanceCalculator
-import com.example.ui.strings.AppStrings
 import com.example.ui.theme.ChartPalette
-import com.example.ui.theme.CoffeeBrown
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.EspressoDeep
-import com.example.ui.theme.GoldTint
-import com.example.ui.theme.HeroText
+import com.example.ui.theme.CoralAccent
+import com.example.ui.theme.HeroWhite
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.NegativeSoft
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.MintTeal
+import com.example.ui.theme.NegativeHeroTint
+import com.example.ui.theme.PeachWarm
+import com.example.ui.theme.SkyPeriwinkle
+import com.example.ui.theme.VioletDeep
+import com.example.ui.theme.VioletPrimary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,6 +94,7 @@ fun EspressoHeroCard(
     isNegative: Boolean,
     pillText: String,
     modifier: Modifier = Modifier,
+    isHeadlineText: Boolean = false,
     trailingContent: (@Composable () -> Unit)? = null,
     bottomChips: @Composable RowScope.() -> Unit
 ) {
@@ -106,36 +105,45 @@ fun EspressoHeroCard(
             .clip(shape)
             .background(
                 brush = Brush.linearGradient(
-                    colors = listOf(EspressoDeep, CoffeeBrown, Color(0xFFA1714A))
+                    colors = listOf(Color(0xFF473A8C), Color(0xFF7B61FF), Color(0xFFF09686))
                 )
             )
-            .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(WarmGold.copy(alpha = 0.35f), Color.Transparent),
-                        center = Offset(size.width * 0.9f, size.height * 0.12f),
-                        radius = size.width * 0.48f
-                    ),
-                    center = Offset(size.width * 0.9f, size.height * 0.12f),
-                    radius = size.width * 0.48f
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = 0.10f), Color.Transparent),
-                        center = Offset(size.width * 0.1f, size.height * 0.95f),
-                        radius = size.width * 0.42f
-                    ),
-                    center = Offset(size.width * 0.1f, size.height * 0.95f),
-                    radius = size.width * 0.42f
-                )
-            }
-            .padding(20.dp)
     ) {
-        Column {
+        Image(
+            painter = painterResource(id = R.drawable.img_sunrise_peaks_1797016315034),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xC4231D4B),
+                            Color(0xA64B3C8E),
+                            Color(0x888C5482)
+                        )
+                    )
+                )
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(PeachWarm.copy(alpha = 0.24f), Color.Transparent),
+                            center = Offset(size.width * 0.92f, size.height * 0.14f),
+                            radius = size.width * 0.48f
+                        ),
+                        center = Offset(size.width * 0.92f, size.height * 0.14f),
+                        radius = size.width * 0.48f
+                    )
+                }
+        )
+        Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = kicker.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = HeroText.copy(alpha = 0.78f),
+                color = HeroWhite.copy(alpha = 0.85f),
                 letterSpacing = 1.sp
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -147,23 +155,22 @@ fun EspressoHeroCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = amountText,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = if (isNegative) NegativeSoft else HeroText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = if (isHeadlineText) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayLarge,
+                        color = if (isNegative) NegativeHeroTint else HeroWhite,
+                        maxLines = if (isHeadlineText) 3 else 1,
+                        overflow = if (isHeadlineText) TextOverflow.Clip else TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     val pillBg = if (isNegative) {
-                        Color(0x33FF7864)
+                        Color(0x45FF6B7D)
                     } else {
-                        WarmGold.copy(alpha = 0.25f)
+                        Color.White.copy(alpha = 0.22f)
                     }
                     val pillBorder = if (isNegative) {
-                        Color(0x80FF8C78)
+                        Color(0x88FF9AA8)
                     } else {
-                        WarmGold.copy(alpha = 0.45f)
+                        Color.White.copy(alpha = 0.38f)
                     }
-                    val pillColor = if (isNegative) Color(0xFFFFC2B8) else GoldTint
                     Surface(
                         color = pillBg,
                         shape = RoundedCornerShape(999.dp),
@@ -172,9 +179,9 @@ fun EspressoHeroCard(
                         Text(
                             text = pillText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = pillColor,
+                            color = HeroWhite,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -201,15 +208,15 @@ fun RowScope.HeroChip(
 ) {
     Surface(
         modifier = modifier.weight(1f),
-        color = Color.White.copy(alpha = 0.11f),
+        color = Color.White.copy(alpha = 0.16f),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = HeroText.copy(alpha = 0.74f),
+                color = HeroWhite.copy(alpha = 0.80f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -217,12 +224,32 @@ fun RowScope.HeroChip(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
-                color = HeroText,
+                color = HeroWhite,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+fun PastelGradientBannerCard(
+    gradientColors: List<Color>,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.linearGradient(gradientColors))
+            .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
+            .padding(18.dp)
+    ) {
+        Column(content = content)
     }
 }
 
@@ -243,7 +270,7 @@ fun WarmCard(
         shape = shape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, ext.border),
-        tonalElevation = 1.dp
+        shadowElevation = if (ext.isDark) 0.dp else 2.dp
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -256,9 +283,10 @@ fun WarmCard(
 fun CardSectionHeader(
     icon: ImageVector,
     title: String,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconContainerColor: Color = LocalFinanceColors.current.softSurface,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val ext = LocalFinanceColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -267,15 +295,15 @@ fun CardSectionHeader(
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(ext.softSurface),
+                .size(32.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(iconContainerColor),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = iconTint,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -297,13 +325,14 @@ fun MiniStatBox(
     label: String,
     value: String,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
+    containerColor: Color = LocalFinanceColors.current.softSurface,
     modifier: Modifier = Modifier
 ) {
     val ext = LocalFinanceColors.current
     Surface(
         modifier = modifier,
-        color = ext.softSurface,
-        shape = RoundedCornerShape(14.dp)
+        color = containerColor,
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
@@ -430,15 +459,15 @@ fun NumericInputRow(
                 textAlign = TextAlign.End,
                 fontWeight = FontWeight.SemiBold
             ),
-            shape = RoundedCornerShape(13.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = ext.border,
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                unfocusedContainerColor = ext.softSurface.copy(alpha = 0.45f)
             ),
             modifier = Modifier
-                .width(114.dp)
+                .width(108.dp)
                 .onFocusChanged { isFocused = it.isFocused }
                 .let { m -> if (testTag.isNotEmpty()) m.testTag(testTag) else m }
         )
@@ -478,20 +507,20 @@ fun SavingsRingGauge(
     }
 
     Box(
-        modifier = modifier.size(86.dp),
+        modifier = modifier.size(84.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 10.dp.toPx()
             drawArc(
-                color = Color.White.copy(alpha = 0.2f),
+                color = Color.White.copy(alpha = 0.22f),
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
             drawArc(
-                color = WarmGold,
+                brush = Brush.sweepGradient(listOf(PeachWarm, MintTeal, PeachWarm)),
                 startAngle = -90f,
                 sweepAngle = animatedSweep,
                 useCenter = false,
@@ -501,7 +530,7 @@ fun SavingsRingGauge(
         Text(
             text = labelText,
             style = MaterialTheme.typography.titleMedium,
-            color = HeroText,
+            color = HeroWhite,
             fontWeight = FontWeight.Bold
         )
     }
@@ -562,8 +591,8 @@ fun IncomeExpenseBarChart(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height((112f * incFrac).coerceAtLeast(if (inc > 0) 4f else 0f).dp)
-                                .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                                .background(Brush.verticalGradient(listOf(WarmGold, CoffeeBrown)))
+                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                                .background(Brush.verticalGradient(listOf(SkyPeriwinkle, VioletPrimary)))
                         )
                     }
                     Column(
@@ -585,8 +614,8 @@ fun IncomeExpenseBarChart(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height((112f * expFrac).coerceAtLeast(if (exp > 0) 4f else 0f).dp)
-                                .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                                .background(Brush.verticalGradient(listOf(Color(0xFFE7A08F), ext.negative)))
+                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                                .background(Brush.verticalGradient(listOf(PeachWarm, CoralAccent)))
                         )
                     }
                 }
@@ -699,7 +728,7 @@ fun SpendingDonutChart(
 
 @Composable
 fun DailyOtHoursChart(
-    items: List<Triple<String, Double, Boolean>>, // dayLabel, hours, isTiffin
+    items: List<Triple<String, Double, Boolean>>,
     isBengali: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -733,12 +762,12 @@ fun DailyOtHoursChart(
                     modifier = Modifier
                         .fillMaxWidth(0.75f)
                         .height((84f * frac).coerceAtLeast(if (hrs > 0) 4f else 2f).dp)
-                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                        .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
                         .background(
                             if (isTif) {
-                                Brush.verticalGradient(listOf(Color(0xFFE7A08F), ext.negative))
+                                Brush.verticalGradient(listOf(PeachWarm, CoralAccent))
                             } else {
-                                Brush.verticalGradient(listOf(WarmGold, CoffeeBrown))
+                                Brush.verticalGradient(listOf(SkyPeriwinkle, VioletDeep))
                             }
                         )
                 )
@@ -798,9 +827,9 @@ fun DatePickerFieldRow(
         Surface(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .clip(RoundedCornerShape(13.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .clickable { showDialog = true },
-            shape = RoundedCornerShape(13.dp),
+            shape = RoundedCornerShape(14.dp),
             border = BorderStroke(1.dp, ext.border),
             color = MaterialTheme.colorScheme.surface
         ) {
@@ -904,9 +933,9 @@ fun TimePickerFieldRow(
         Surface(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .clip(RoundedCornerShape(13.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .clickable { showDialog = true },
-            shape = RoundedCornerShape(13.dp),
+            shape = RoundedCornerShape(14.dp),
             border = BorderStroke(1.dp, ext.border),
             color = MaterialTheme.colorScheme.surface
         ) {
@@ -970,13 +999,20 @@ fun ConfirmActionDialog(
                     onConfirm()
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = EspressoDark)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = RoundedCornerShape(999.dp)
             ) {
                 Text(confirmLabel)
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(999.dp)
+            ) {
                 Text(cancelLabel)
             }
         }

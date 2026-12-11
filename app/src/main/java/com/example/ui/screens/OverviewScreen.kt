@@ -89,10 +89,11 @@ import com.example.ui.components.SpendingDonutChart
 import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.HeroText
+import com.example.ui.theme.CoralAccent
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.MintTeal
+import com.example.ui.theme.PeachWarm
+import com.example.ui.theme.VioletPrimary
 import java.util.Calendar
 import java.util.Locale
 
@@ -159,7 +160,12 @@ fun OverviewScreen(
             if (ov.pendingPayAmount > 0.0 && ov.pendingSourceMonthId != null && ov.pendingPayMonthId != null) {
                 item {
                     WarmCard {
-                        CardSectionHeader(icon = Icons.Rounded.HourglassBottom, title = strings.waitingToBePaid)
+                        CardSectionHeader(
+                            icon = Icons.Rounded.HourglassBottom,
+                            title = strings.waitingToBePaid,
+                            iconTint = CoralAccent,
+                            iconContainerColor = PeachWarm.copy(alpha = 0.24f)
+                        )
                         Text(
                             text = FinanceCalculator.formatTaka(ov.pendingPayAmount, isBn),
                             style = MaterialTheme.typography.headlineMedium,
@@ -181,7 +187,12 @@ fun OverviewScreen(
                         FinanceCalculator.nextMonthId(ov.cashInHandMonthId)
                     } else null
                     WarmCard {
-                        CardSectionHeader(icon = Icons.Rounded.AccountBalanceWallet, title = strings.cashInHand)
+                        CardSectionHeader(
+                            icon = Icons.Rounded.AccountBalanceWallet,
+                            title = strings.cashInHand,
+                            iconTint = MintTeal,
+                            iconContainerColor = MintTeal.copy(alpha = 0.16f)
+                        )
                         Text(
                             text = FinanceCalculator.formatTaka(ov.cashInHand, isBn),
                             style = MaterialTheme.typography.headlineMedium,
@@ -245,6 +256,8 @@ fun OverviewScreen(
                     CardSectionHeader(
                         icon = Icons.Rounded.Handshake,
                         title = strings.loans,
+                        iconTint = CoralAccent,
+                        iconContainerColor = CoralAccent.copy(alpha = 0.14f),
                         trailing = {
                             Text(
                                 text = "${strings.open} ›",
@@ -290,8 +303,8 @@ fun OverviewScreen(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            LegendDot(color = WarmGold, label = strings.income)
-                            LegendDot(color = ext.negative, label = strings.expenses)
+                            LegendDot(color = VioletPrimary, label = strings.income)
+                            LegendDot(color = CoralAccent, label = strings.expenses)
                         }
                     }
                 }
@@ -494,8 +507,11 @@ fun OverviewScreen(
                     CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.addMonth)
                     Button(
                         onClick = { showAddMonthDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)
@@ -563,7 +579,11 @@ fun OverviewScreen(
                                     pasteText = ""
                                     pasteExpanded = false
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                shape = RoundedCornerShape(999.dp)
                             ) {
                                 Text(strings.restore)
                             }
@@ -755,7 +775,11 @@ private fun PickMonthDialog(
                     val mId = "%04d-%02d".format(Locale.US, year, month)
                     onConfirm(mId)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = RoundedCornerShape(999.dp)
             ) {
                 Text(strings.addMonth)
             }

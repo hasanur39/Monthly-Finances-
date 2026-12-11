@@ -49,8 +49,6 @@ import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.NumericInputRow
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.HeroText
 import com.example.ui.theme.LocalFinanceColors
 
 @Composable
@@ -80,6 +78,7 @@ fun OnboardingScreen(
                     amountText = strings.welcomeHero,
                     isNegative = false,
                     pillText = strings.localDataPill,
+                    isHeadlineText = true,
                     bottomChips = {}
                 )
             }
@@ -202,12 +201,12 @@ fun OnboardingScreen(
                     onClick = { onComplete(draft) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(54.dp)
                         .testTag("get_started_button"),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = EspressoDark,
-                        contentColor = HeroText
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(strings.getStarted, style = MaterialTheme.typography.titleSmall)

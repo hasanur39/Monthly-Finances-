@@ -1,6 +1,5 @@
 package com.example.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -14,117 +13,121 @@ data class FinanceExtendedColors(
     val positiveContainer: Color,
     val negative: Color,
     val negativeContainer: Color,
-    val gold: Color,
-    val espressoDark: Color,
-    val espressoDeep: Color,
-    val caramel: Color,
+    val accent: Color,
+    val coral: Color,
+    val peach: Color,
+    val mint: Color,
     val softSurface: Color,
     val border: Color,
     val heroText: Color,
-    val mutedText: Color
+    val mutedText: Color,
+    val isDark: Boolean
 )
 
 val LocalFinanceColors = staticCompositionLocalOf {
     FinanceExtendedColors(
-        positive = PositiveGreen,
-        positiveContainer = PositiveContainer,
-        negative = NegativeRed,
-        negativeContainer = NegativeContainer,
-        gold = WarmGold,
-        espressoDark = EspressoDark,
-        espressoDeep = EspressoDeep,
-        caramel = Caramel,
-        softSurface = CreamSurfaceVariant,
-        border = CreamBorder,
-        heroText = HeroText,
-        mutedText = MutedText
+        positive = PositiveEmerald,
+        positiveContainer = PositiveMintContainer,
+        negative = NegativeCoral,
+        negativeContainer = NegativeCoralContainer,
+        accent = VioletPrimary,
+        coral = CoralAccent,
+        peach = PeachWarm,
+        mint = MintTeal,
+        softSurface = LavenderMist,
+        border = LilacBorder,
+        heroText = HeroWhite,
+        mutedText = SlateMuted,
+        isDark = false
     )
 }
 
 private val LightColorScheme = lightColorScheme(
-    primary = CoffeeBrown,
-    onPrimary = HeroText,
-    primaryContainer = CreamSurfaceVariant,
-    onPrimaryContainer = EspressoDark,
-    secondary = Caramel,
-    onSecondary = HeroText,
-    secondaryContainer = CreamBorder,
-    onSecondaryContainer = WarmText,
-    tertiary = WarmGold,
-    onTertiary = EspressoDark,
-    background = CreamBg,
-    onBackground = WarmText,
-    surface = CardCream,
-    onSurface = WarmText,
-    surfaceVariant = CreamSurfaceVariant,
-    onSurfaceVariant = MutedText,
-    outline = CreamBorder,
-    error = NegativeRed,
+    primary = VioletPrimary,
+    onPrimary = Color.White,
+    primaryContainer = LavenderMist,
+    onPrimaryContainer = VioletDeep,
+    secondary = CoralAccent,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFECE9),
+    onSecondaryContainer = IndigoInk,
+    tertiary = MintTeal,
+    onTertiary = Color.White,
+    background = FrostBg,
+    onBackground = IndigoInk,
+    surface = PureCard,
+    onSurface = IndigoInk,
+    surfaceVariant = LavenderMist,
+    onSurfaceVariant = SlateMuted,
+    outline = LilacBorder,
+    error = NegativeCoral,
     onError = Color.White,
-    errorContainer = NegativeContainer,
-    onErrorContainer = NegativeRed
+    errorContainer = NegativeCoralContainer,
+    onErrorContainer = NegativeCoral
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = WarmGold,
-    onPrimary = EspressoDeep,
-    primaryContainer = DarkSurfaceElevated,
-    onPrimaryContainer = DarkText,
-    secondary = Latte,
-    onSecondary = EspressoDeep,
-    secondaryContainer = DarkBorder,
-    onSecondaryContainer = DarkText,
-    tertiary = GoldTint,
-    onTertiary = EspressoDeep,
-    background = DarkBg,
-    onBackground = DarkText,
-    surface = DarkSurface,
-    onSurface = DarkText,
-    surfaceVariant = DarkSurfaceElevated,
-    onSurfaceVariant = DarkMuted,
-    outline = DarkBorder,
-    error = DarkNegative,
-    onError = EspressoDeep,
-    errorContainer = Color(0xFF4B211E),
-    onErrorContainer = DarkNegative
+    primary = VioletSoft,
+    onPrimary = MidnightBg,
+    primaryContainer = MidnightSurfaceElevated,
+    onPrimaryContainer = MidnightText,
+    secondary = CoralAccent,
+    onSecondary = MidnightBg,
+    secondaryContainer = Color(0xFF3E2942),
+    onSecondaryContainer = MidnightText,
+    tertiary = MintTeal,
+    onTertiary = MidnightBg,
+    background = MidnightBg,
+    onBackground = MidnightText,
+    surface = MidnightSurface,
+    onSurface = MidnightText,
+    surfaceVariant = MidnightSurfaceElevated,
+    onSurfaceVariant = MidnightMuted,
+    outline = MidnightBorder,
+    error = MidnightNegative,
+    onError = MidnightBg,
+    errorContainer = Color(0xFF472030),
+    onErrorContainer = MidnightNegative
 )
 
 @Composable
 fun MyFinancesTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     isBengali: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val extended = if (darkTheme) {
         FinanceExtendedColors(
-            positive = DarkPositive,
-            positiveContainer = Color(0xFF1F3824),
-            negative = DarkNegative,
-            negativeContainer = Color(0xFF4B211E),
-            gold = WarmGold,
-            espressoDark = EspressoDark,
-            espressoDeep = EspressoDeep,
-            caramel = Caramel,
-            softSurface = DarkSurfaceElevated,
-            border = DarkBorder,
-            heroText = HeroText,
-            mutedText = DarkMuted
+            positive = MidnightPositive,
+            positiveContainer = Color(0xFF193C38),
+            negative = MidnightNegative,
+            negativeContainer = Color(0xFF472030),
+            accent = VioletSoft,
+            coral = CoralAccent,
+            peach = PeachWarm,
+            mint = MintTeal,
+            softSurface = MidnightSurfaceElevated,
+            border = MidnightBorder,
+            heroText = HeroWhite,
+            mutedText = MidnightMuted,
+            isDark = true
         )
     } else {
         FinanceExtendedColors(
-            positive = PositiveGreen,
-            positiveContainer = PositiveContainer,
-            negative = NegativeRed,
-            negativeContainer = NegativeContainer,
-            gold = WarmGold,
-            espressoDark = EspressoDark,
-            espressoDeep = EspressoDeep,
-            caramel = Caramel,
-            softSurface = CreamSurfaceVariant,
-            border = CreamBorder,
-            heroText = HeroText,
-            mutedText = MutedText
+            positive = PositiveEmerald,
+            positiveContainer = PositiveMintContainer,
+            negative = NegativeCoral,
+            negativeContainer = NegativeCoralContainer,
+            accent = VioletPrimary,
+            coral = CoralAccent,
+            peach = PeachWarm,
+            mint = MintTeal,
+            softSurface = LavenderMist,
+            border = LilacBorder,
+            heroText = HeroWhite,
+            mutedText = SlateMuted,
+            isDark = false
         )
     }
 

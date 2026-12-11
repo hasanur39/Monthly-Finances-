@@ -1,8 +1,10 @@
 package com.example
 
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -16,14 +18,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,8 +42,10 @@ import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WorkOutline
@@ -41,11 +54,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -54,6 +71,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +82,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -81,12 +100,13 @@ import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.OtScreen
 import com.example.ui.screens.OverviewScreen
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.CoffeeBrown
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.HeroText
+import com.example.ui.theme.CoralAccent
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MyFinancesTheme
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.PastelPeachEnd
+import com.example.ui.theme.PastelVioletStart
+import com.example.ui.theme.PeachWarm
+import com.example.ui.theme.VioletPrimary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,16 +123,45 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val context = LocalContext.current
+            val themePrefs = remember(context) {
+                context.getSharedPreferences("ui_theme_prefs", Context.MODE_PRIVATE)
+            }
+            var isDarkTheme by remember {
+                mutableStateOf(themePrefs.getBoolean("dark_mode", false))
+            }
+
+            DisposableEffect(isDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    },
+                    navigationBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    }
+                )
+                onDispose {}
+            }
+
             val state by viewModel.dashboardState.collectAsStateWithLifecycle()
             val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
             val selectedMonthId by viewModel.selectedMonthId.collectAsStateWithLifecycle()
             val isBn = state.config.languageCode == "bn"
             val strings = remember(isBn) { AppStrings(isBn) }
 
-            MyFinancesTheme(isBengali = isBn) {
+            MyFinancesTheme(darkTheme = isDarkTheme, isBengali = isBn) {
                 val snackbarHostState = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
-                val context = LocalContext.current
                 var showProfileDialog by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
@@ -191,7 +240,7 @@ class MainActivity : ComponentActivity() {
 
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    contentWindowInsets = WindowInsets.safeDrawing,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     topBar = {
                         Surface(
@@ -201,13 +250,23 @@ class MainActivity : ComponentActivity() {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 8.dp)
+                                    .windowInsetsPadding(
+                                        WindowInsets.statusBars
+                                            .union(WindowInsets.displayCutout)
+                                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                                    )
                             ) {
                                 ScaffoldTopHeader(
                                     config = state.config,
                                     strings = strings,
+                                    isDarkTheme = isDarkTheme,
                                     canOpenProfile = state.config.onboardingCompleted,
                                     onOpenProfile = { showProfileDialog = true },
+                                    onToggleTheme = {
+                                        val next = !isDarkTheme
+                                        isDarkTheme = next
+                                        themePrefs.edit().putBoolean("dark_mode", next).apply()
+                                    },
                                     onToggleLanguage = { viewModel.toggleLanguage() }
                                 )
                             }
@@ -243,20 +302,23 @@ class MainActivity : ComponentActivity() {
                                 .padding(innerPadding),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = EspressoDark)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     } else if (!state.config.onboardingCompleted) {
                         OnboardingScreen(
                             initialConfig = state.config,
                             strings = strings,
                             onComplete = { viewModel.completeOnboarding(it) },
-                            modifier = Modifier.padding(innerPadding)
+                            modifier = Modifier
+                                .padding(innerPadding)
+                                .imePadding()
                         )
                     } else {
                         BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(innerPadding)
+                                .imePadding()
                         ) {
                             val isWide = maxWidth >= 600.dp
                             Row(modifier = Modifier.fillMaxSize()) {
@@ -360,8 +422,10 @@ class MainActivity : ComponentActivity() {
 private fun ScaffoldTopHeader(
     config: UserConfigEntity,
     strings: AppStrings,
+    isDarkTheme: Boolean,
     canOpenProfile: Boolean,
     onOpenProfile: () -> Unit,
+    onToggleTheme: () -> Unit,
     onToggleLanguage: () -> Unit
 ) {
     val ext = LocalFinanceColors.current
@@ -383,20 +447,21 @@ private fun ScaffoldTopHeader(
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
-                .let { m -> if (canOpenProfile) m.clickable(onClick = onOpenProfile) else m }
+                .size(48.dp)
+                .let { m -> if (canOpenProfile) m.clickable(onClick = onOpenProfile) else m },
+            contentAlignment = Alignment.CenterStart
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(15.dp))
-                    .background(Brush.linearGradient(listOf(EspressoDark, CoffeeBrown))),
+                    .background(Brush.linearGradient(listOf(PastelVioletStart, PastelPeachEnd))),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = initials,
                     style = MaterialTheme.typography.titleMedium,
-                    color = HeroText,
+                    color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -406,24 +471,25 @@ private fun ScaffoldTopHeader(
                         .size(18.dp)
                         .align(Alignment.BottomEnd)
                         .clip(CircleShape)
-                        .background(WarmGold),
+                        .background(PeachWarm),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = strings.profile,
-                        tint = EspressoDark,
+                        tint = Color(0xFF1D2144),
                         modifier = Modifier.size(11.dp)
                     )
                 }
             }
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = trimmedName.ifEmpty { strings.appTitle },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -435,11 +501,24 @@ private fun ScaffoldTopHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(4.dp))
+        IconButton(
+            onClick = onToggleTheme,
+            modifier = Modifier
+                .size(48.dp)
+                .testTag("theme_toggle_button")
+        ) {
+            Icon(
+                imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                contentDescription = if (isDarkTheme) "Light theme" else "Dark theme",
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
         OutlinedButton(
             onClick = onToggleLanguage,
             shape = RoundedCornerShape(999.dp),
             border = BorderStroke(1.dp, ext.border),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             modifier = Modifier.testTag("language_toggle_button")
         ) {
             Text(
@@ -457,30 +536,45 @@ private fun BottomNavBar(
     strings: AppStrings,
     onSelectTab: (MainTab) -> Unit
 ) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+        unselectedIconColor = LocalFinanceColors.current.mutedText,
+        unselectedTextColor = LocalFinanceColors.current.mutedText
+    )
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 4.dp,
+        windowInsets = NavigationBarDefaults.windowInsets
+    ) {
         NavigationBarItem(
             selected = activeTab == MainTab.OVERVIEW,
             onClick = { onSelectTab(MainTab.OVERVIEW) },
             icon = { Icon(Icons.Rounded.BarChart, contentDescription = strings.navOverview) },
-            label = { Text(strings.navOverview, maxLines = 1, fontSize = 11.sp) }
+            label = { Text(strings.navOverview, maxLines = 1, fontSize = 11.sp) },
+            colors = itemColors
         )
         NavigationBarItem(
             selected = activeTab == MainTab.OT,
             onClick = { onSelectTab(MainTab.OT) },
             icon = { Icon(Icons.Rounded.Schedule, contentDescription = strings.navOt) },
-            label = { Text(strings.navOt, maxLines = 1, fontSize = 11.sp) }
+            label = { Text(strings.navOt, maxLines = 1, fontSize = 11.sp) },
+            colors = itemColors
         )
         NavigationBarItem(
             selected = activeTab == MainTab.LOANS,
             onClick = { onSelectTab(MainTab.LOANS) },
             icon = { Icon(Icons.Rounded.Handshake, contentDescription = strings.navLoans) },
-            label = { Text(strings.navLoans, maxLines = 1, fontSize = 11.sp) }
+            label = { Text(strings.navLoans, maxLines = 1, fontSize = 11.sp) },
+            colors = itemColors
         )
         NavigationBarItem(
             selected = activeTab == MainTab.MONTH,
             onClick = { onSelectTab(MainTab.MONTH) },
             icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = strings.navMonths) },
-            label = { Text(strings.navMonths, maxLines = 1, fontSize = 11.sp) }
+            label = { Text(strings.navMonths, maxLines = 1, fontSize = 11.sp) },
+            colors = itemColors
         )
     }
 }
@@ -491,30 +585,46 @@ private fun SideNavRail(
     strings: AppStrings,
     onSelectTab: (MainTab) -> Unit
 ) {
-    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+    val railColors = NavigationRailItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+        unselectedIconColor = LocalFinanceColors.current.mutedText,
+        unselectedTextColor = LocalFinanceColors.current.mutedText
+    )
+    NavigationRail(
+        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom)
+        )
+    ) {
         NavigationRailItem(
             selected = activeTab == MainTab.OVERVIEW,
             onClick = { onSelectTab(MainTab.OVERVIEW) },
             icon = { Icon(Icons.Rounded.BarChart, contentDescription = strings.navOverview) },
-            label = { Text(strings.navOverview) }
+            label = { Text(strings.navOverview) },
+            colors = railColors
         )
         NavigationRailItem(
             selected = activeTab == MainTab.OT,
             onClick = { onSelectTab(MainTab.OT) },
             icon = { Icon(Icons.Rounded.Schedule, contentDescription = strings.navOt) },
-            label = { Text(strings.navOt) }
+            label = { Text(strings.navOt) },
+            colors = railColors
         )
         NavigationRailItem(
             selected = activeTab == MainTab.LOANS,
             onClick = { onSelectTab(MainTab.LOANS) },
             icon = { Icon(Icons.Rounded.Handshake, contentDescription = strings.navLoans) },
-            label = { Text(strings.navLoans) }
+            label = { Text(strings.navLoans) },
+            colors = railColors
         )
         NavigationRailItem(
             selected = activeTab == MainTab.MONTH,
             onClick = { onSelectTab(MainTab.MONTH) },
             icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = strings.navMonths) },
-            label = { Text(strings.navMonths) }
+            label = { Text(strings.navMonths) },
+            colors = railColors
         )
     }
 }
@@ -578,7 +688,11 @@ private fun EditProfileDialog(
                         )
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = RoundedCornerShape(999.dp)
             ) {
                 Text(strings.done)
             }
@@ -587,7 +701,7 @@ private fun EditProfileDialog(
 }
 
 private fun readBoundedTextFromUri(
-    context: android.content.Context,
+    context: Context,
     uri: Uri,
     maxBytes: Int
 ): String? {

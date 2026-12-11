@@ -2,48 +2,58 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Warm Espresso, Cream & Gold Finance Palette
-val EspressoDark = Color(0xFF3A2418)
-val EspressoDeep = Color(0xFF34200F)
-val CoffeeBrown = Color(0xFF6F4A2F)
-val Caramel = Color(0xFFA1714A)
-val Latte = Color(0xFFC8A27C)
-val WarmGold = Color(0xFFE0AD55)
-val GoldTint = Color(0xFFF4D28F)
+// Pastel Sunrise, Lavender Frost & Mint Palette (Light Mode)
+val VioletPrimary = Color(0xFF6F57F5)
+val VioletDeep = Color(0xFF533CD8)
+val VioletSoft = Color(0xFF9C89FF)
+val CoralAccent = Color(0xFFFF7E73)
+val PeachWarm = Color(0xFFFFBC8B)
+val MintTeal = Color(0xFF28B9A6)
+val SkyPeriwinkle = Color(0xFF6B8AFD)
 
-val CreamBg = Color(0xFFF6EFE6)
-val CardCream = Color(0xFFFFFAF4)
-val CreamSurfaceVariant = Color(0xFFF7ECDC)
-val CreamBorder = Color(0xFFEADFCE)
-val WarmText = Color(0xFF35231A)
-val MutedText = Color(0xFF8F7868)
-val HeroText = Color(0xFFFBF1E4)
+val FrostBg = Color(0xFFF3F5FC)
+val PureCard = Color(0xFFFFFFFF)
+val LavenderMist = Color(0xFFECEFF9)
+val LilacBorder = Color(0xFFE0E5F5)
+val IndigoInk = Color(0xFF1D2144)
+val SlateMuted = Color(0xFF6A7294)
+val HeroWhite = Color(0xFFFFFFFF)
 
-val PositiveGreen = Color(0xFF3F7D4E)
-val PositiveContainer = Color(0xFFE3EFE3)
-val NegativeRed = Color(0xFFB3392F)
-val NegativeContainer = Color(0xFFF8E0DC)
-val NegativeSoft = Color(0xFFFFB9AD)
+val PositiveEmerald = Color(0xFF1CA378)
+val PositiveMintContainer = Color(0xFFE2F7EF)
+val NegativeCoral = Color(0xFFE24E63)
+val NegativeCoralContainer = Color(0xFFFDE8EC)
+val NegativeHeroTint = Color(0xFFFFC1C8)
 
-// Dark Theme Tokens
-val DarkBg = Color(0xFF1A120E)
-val DarkSurface = Color(0xFF241A14)
-val DarkSurfaceElevated = Color(0xFF2F221B)
-val DarkBorder = Color(0xFF47362B)
-val DarkText = Color(0xFFF5EAE0)
-val DarkMuted = Color(0xFFC0AA99)
-val DarkPositive = Color(0xFF7BC88C)
-val DarkNegative = Color(0xFFF08A80)
+// Pastel Tile Gradients
+val PastelPeachStart = Color(0xFFFFCFA0)
+val PastelPeachEnd = Color(0xFFFF887E)
+val PastelVioletStart = Color(0xFF836BFF)
+val PastelVioletEnd = Color(0xFF5C44DC)
+val PastelMintStart = Color(0xFF42D6B5)
+val PastelMintEnd = Color(0xFF33A3D8)
+val PastelRoseStart = Color(0xFFFF92A5)
+val PastelRoseEnd = Color(0xFFAE79F2)
+
+// Midnight Twilight Palette (Dark Mode)
+val MidnightBg = Color(0xFF131226)
+val MidnightSurface = Color(0xFF1E1D38)
+val MidnightSurfaceElevated = Color(0xFF28274B)
+val MidnightBorder = Color(0xFF3A3866)
+val MidnightText = Color(0xFFF2F4FF)
+val MidnightMuted = Color(0xFFA5ABC8)
+val MidnightPositive = Color(0xFF5CE0B2)
+val MidnightNegative = Color(0xFFFF8F9C)
 
 val ChartPalette = listOf(
-    EspressoDark,
-    CoffeeBrown,
-    Caramel,
-    Latte,
-    WarmGold,
-    NegativeRed,
-    Color(0xFFD9C3A5),
-    Color(0xFF7D8F6A),
-    Color(0xFF9A7AA0),
-    Color(0xFF5F8A8B)
+    VioletPrimary,
+    CoralAccent,
+    MintTeal,
+    PeachWarm,
+    SkyPeriwinkle,
+    Color(0xFFEA6DA0),
+    Color(0xFF4DD0E1),
+    Color(0xFFB388FF),
+    Color(0xFF66BB6A),
+    Color(0xFFFFB74D)
 )

@@ -75,8 +75,6 @@ import com.example.ui.components.NumericInputRow
 import com.example.ui.components.SavingsRingGauge
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.HeroText
 import com.example.ui.theme.LocalFinanceColors
 import kotlin.math.roundToLong
 
@@ -127,8 +125,8 @@ fun MonthDetailScreen(
                             onClick = { onSelectMonth(item.record.monthId) },
                             label = { Text(strings.monthLabel(item.record.monthId)) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = EspressoDark,
-                                selectedLabelColor = HeroText
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             )
                         )
                     }
@@ -302,8 +300,11 @@ fun MonthDetailScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = { onAddMisc(rec.monthId) },
-                        colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.testTag("add_misc_button")
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)

@@ -77,10 +77,9 @@ import com.example.ui.components.NumericInputRow
 import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.HeroText
+import com.example.ui.theme.CoralAccent
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.SkyPeriwinkle
 import java.util.Calendar
 import java.util.Locale
 
@@ -430,8 +429,11 @@ fun OtScreen(
                                 )
                                 resetForm()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText),
-                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("save_ot_button")
@@ -580,12 +582,12 @@ fun OtScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(WarmGold))
+                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(SkyPeriwinkle))
                                 Spacer(Modifier.width(6.dp))
                                 Text(strings.noTiffin, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(ext.negative))
+                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CoralAccent))
                                 Spacer(Modifier.width(6.dp))
                                 Text(strings.tiffinDay, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                             }
@@ -629,7 +631,7 @@ fun OtScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    color = EspressoDark,
+                                    color = MaterialTheme.colorScheme.primary,
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.size(width = 48.dp, height = 52.dp)
                                 ) {
@@ -640,13 +642,13 @@ fun OtScreen(
                                         Text(
                                             text = strings.dayNumber(e.date),
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = HeroText,
+                                            color = MaterialTheme.colorScheme.onPrimary,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = strings.dayOfWeek(e.date),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = HeroText.copy(alpha = 0.8f)
+                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
                                         )
                                     }
                                 }

@@ -74,10 +74,8 @@ import com.example.ui.components.HeroChip
 import com.example.ui.components.NumericInputRow
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.HeroText
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.MintTeal
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -197,8 +195,8 @@ fun LoansScreen(
                             onClick = { direction = "TOOK" },
                             label = { Text(strings.iTookLoan) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = EspressoDark,
-                                selectedLabelColor = HeroText
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             )
                         )
                         FilterChip(
@@ -206,8 +204,8 @@ fun LoansScreen(
                             onClick = { direction = "GAVE" },
                             label = { Text(strings.iGaveLoan) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = EspressoDark,
-                                selectedLabelColor = HeroText
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             )
                         )
                     }
@@ -285,8 +283,11 @@ fun LoansScreen(
                                 )
                                 resetForm()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText),
-                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("save_loan_button")
@@ -522,7 +523,7 @@ private fun LoanItemCard(
         Spacer(modifier = Modifier.height(10.dp))
         LinearProgressIndicator(
             progress = { item.progressFraction },
-            color = WarmGold,
+            color = MintTeal,
             trackColor = ext.border,
             modifier = Modifier
                 .fillMaxWidth()
@@ -578,8 +579,11 @@ private fun LoanItemCard(
             if (!item.isSettled) {
                 Button(
                     onClick = onAddPayment,
-                    colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText),
-                    shape = RoundedCornerShape(12.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    shape = RoundedCornerShape(999.dp)
                 ) {
                     Text("+ ${strings.addPayment}")
                 }
@@ -661,7 +665,11 @@ private fun AddLoanPaymentDialog(
                 onClick = {
                     if (payAmt <= 0.0) onInvalid() else onSave(payAmt, payDate, payNote.trim())
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = RoundedCornerShape(999.dp)
             ) {
                 Text(strings.savePayment)
             }
