@@ -73,6 +73,7 @@ import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.HeroChip
 import com.example.ui.components.NumericInputRow
 import com.example.ui.components.SavingsRingGauge
+import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.LocalFinanceColors
@@ -298,19 +299,12 @@ fun MonthDetailScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Button(
+                    SilkGradientButton(
+                        text = strings.addItem,
+                        icon = Icons.Rounded.Add,
                         onClick = { onAddMisc(rec.monthId) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.testTag("add_misc_button")
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.addItem)
-                    }
+                    )
                 }
             }
 

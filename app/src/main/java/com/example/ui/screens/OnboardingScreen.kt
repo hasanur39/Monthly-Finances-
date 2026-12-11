@@ -47,6 +47,7 @@ import com.example.data.local.entity.UserConfigEntity
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.NumericInputRow
+import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.LocalFinanceColors
@@ -197,22 +198,14 @@ fun OnboardingScreen(
             }
 
             item {
-                Button(
+                SilkGradientButton(
+                    text = strings.getStarted,
+                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
                     onClick = { onComplete(draft) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
-                        .testTag("get_started_button"),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text(strings.getStarted, style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
-                }
+                        .testTag("get_started_button")
+                )
             }
         }
     }

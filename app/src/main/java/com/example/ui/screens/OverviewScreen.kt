@@ -85,15 +85,15 @@ import com.example.ui.components.HeroChip
 import com.example.ui.components.IncomeExpenseBarChart
 import com.example.ui.components.MiniStatBox
 import com.example.ui.components.NumericInputRow
+import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.SpendingDonutChart
 import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.CoralAccent
+import com.example.ui.theme.BurgundyDeep
+import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.MintTeal
-import com.example.ui.theme.PeachWarm
-import com.example.ui.theme.VioletPrimary
+import com.example.ui.theme.RoseTerracotta
 import java.util.Calendar
 import java.util.Locale
 
@@ -163,8 +163,8 @@ fun OverviewScreen(
                         CardSectionHeader(
                             icon = Icons.Rounded.HourglassBottom,
                             title = strings.waitingToBePaid,
-                            iconTint = CoralAccent,
-                            iconContainerColor = PeachWarm.copy(alpha = 0.24f)
+                            iconTint = BurgundyDeep,
+                            iconContainerColor = ChampagnePeach.copy(alpha = 0.72f)
                         )
                         Text(
                             text = FinanceCalculator.formatTaka(ov.pendingPayAmount, isBn),
@@ -190,8 +190,8 @@ fun OverviewScreen(
                         CardSectionHeader(
                             icon = Icons.Rounded.AccountBalanceWallet,
                             title = strings.cashInHand,
-                            iconTint = MintTeal,
-                            iconContainerColor = MintTeal.copy(alpha = 0.16f)
+                            iconTint = ext.positive,
+                            iconContainerColor = ext.positiveContainer
                         )
                         Text(
                             text = FinanceCalculator.formatTaka(ov.cashInHand, isBn),
@@ -256,8 +256,8 @@ fun OverviewScreen(
                     CardSectionHeader(
                         icon = Icons.Rounded.Handshake,
                         title = strings.loans,
-                        iconTint = CoralAccent,
-                        iconContainerColor = CoralAccent.copy(alpha = 0.14f),
+                        iconTint = BurgundyDeep,
+                        iconContainerColor = ChampagnePeach.copy(alpha = 0.72f),
                         trailing = {
                             Text(
                                 text = "${strings.open} ›",
@@ -303,8 +303,8 @@ fun OverviewScreen(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            LegendDot(color = VioletPrimary, label = strings.income)
-                            LegendDot(color = CoralAccent, label = strings.expenses)
+                            LegendDot(color = BurgundyDeep, label = strings.income)
+                            LegendDot(color = RoseTerracotta, label = strings.expenses)
                         }
                     }
                 }
@@ -437,20 +437,15 @@ fun OverviewScreen(
                             .clickable { salaryExpanded = !salaryExpanded },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(ext.softSurface),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(strings.salarySetup, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Icon(
-                            imageVector = if (salaryExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null
+                        CardSectionHeader(
+                            icon = Icons.Rounded.Settings,
+                            title = strings.salarySetup,
+                            trailing = {
+                                Icon(
+                                    imageVector = if (salaryExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = null
+                                )
+                            }
                         )
                     }
                     AnimatedVisibility(visible = salaryExpanded) {
@@ -505,19 +500,12 @@ fun OverviewScreen(
             item {
                 WarmCard {
                     CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.addMonth)
-                    Button(
+                    SilkGradientButton(
+                        text = strings.addMonth,
+                        icon = Icons.Rounded.Add,
                         onClick = { showAddMonthDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.addMonth)
-                    }
+                    )
                 }
             }
 

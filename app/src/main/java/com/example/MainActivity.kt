@@ -81,6 +81,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -100,13 +102,13 @@ import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.OtScreen
 import com.example.ui.screens.OverviewScreen
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.CoralAccent
+import com.example.ui.theme.BurgundyDeep
+import com.example.ui.theme.BurgundyMid
+import com.example.ui.theme.BurgundyRich
+import com.example.ui.theme.ChampagneBright
+import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MyFinancesTheme
-import com.example.ui.theme.PastelPeachEnd
-import com.example.ui.theme.PastelVioletStart
-import com.example.ui.theme.PeachWarm
-import com.example.ui.theme.VioletPrimary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -238,163 +240,212 @@ class MainActivity : ComponentActivity() {
                     BackHandler { viewModel.navigateBackToOverview() }
                 }
 
-                Scaffold(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentWindowInsets = WindowInsets.safeDrawing,
-                    snackbarHost = { SnackbarHost(snackbarHostState) },
-                    topBar = {
-                        Surface(
-                            color = MaterialTheme.colorScheme.background,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .windowInsetsPadding(
-                                        WindowInsets.statusBars
-                                            .union(WindowInsets.displayCutout)
-                                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                                    )
-                            ) {
-                                ScaffoldTopHeader(
-                                    config = state.config,
-                                    strings = strings,
-                                    isDarkTheme = isDarkTheme,
-                                    canOpenProfile = state.config.onboardingCompleted,
-                                    onOpenProfile = { showProfileDialog = true },
-                                    onToggleTheme = {
-                                        val next = !isDarkTheme
-                                        isDarkTheme = next
-                                        themePrefs.edit().putBoolean("dark_mode", next).apply()
-                                    },
-                                    onToggleLanguage = { viewModel.toggleLanguage() }
+                // Whole-app ambient #59171B <-> #FED7B8 silk gradient backdrop
+                val bgColor = MaterialTheme.colorScheme.background
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(bgColor)
+                        .drawBehind {
+                            if (isDarkTheme) {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(BurgundyDeep.copy(alpha = 0.72f), Color.Transparent),
+                                        center = Offset(size.width * 0.12f, size.height * 0.08f),
+                                        radius = size.width * 0.95f
+                                    ),
+                                    center = Offset(size.width * 0.12f, size.height * 0.08f),
+                                    radius = size.width * 0.95f
+                                )
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(ChampagnePeach.copy(alpha = 0.14f), Color.Transparent),
+                                        center = Offset(size.width * 0.92f, size.height * 0.88f),
+                                        radius = size.width * 0.85f
+                                    ),
+                                    center = Offset(size.width * 0.92f, size.height * 0.88f),
+                                    radius = size.width * 0.85f
+                                )
+                            } else {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(ChampagnePeach.copy(alpha = 0.56f), Color.Transparent),
+                                        center = Offset(size.width * 0.10f, size.height * 0.06f),
+                                        radius = size.width * 0.95f
+                                    ),
+                                    center = Offset(size.width * 0.10f, size.height * 0.06f),
+                                    radius = size.width * 0.95f
+                                )
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(BurgundyMid.copy(alpha = 0.16f), Color.Transparent),
+                                        center = Offset(size.width * 0.94f, size.height * 0.90f),
+                                        radius = size.width * 0.90f
+                                    ),
+                                    center = Offset(size.width * 0.94f, size.height * 0.90f),
+                                    radius = size.width * 0.90f
                                 )
                             }
                         }
-                    },
-                    bottomBar = {
-                        if (state.isLoaded && state.config.onboardingCompleted) {
-                            BoxWithConstraints {
-                                if (maxWidth < 600.dp) {
-                                    BottomNavBar(
-                                        activeTab = activeTab,
+                ) {
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        contentWindowInsets = WindowInsets.safeDrawing,
+                        snackbarHost = { SnackbarHost(snackbarHostState) },
+                        topBar = {
+                            Surface(
+                                color = MaterialTheme.colorScheme.background.copy(alpha = 0.72f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsPadding(
+                                            WindowInsets.statusBars
+                                                .union(WindowInsets.displayCutout)
+                                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                                        )
+                                ) {
+                                    ScaffoldTopHeader(
+                                        config = state.config,
                                         strings = strings,
-                                        onSelectTab = { tab ->
-                                            if (tab == MainTab.MONTH) {
-                                                val targetId = selectedMonthId.ifEmpty {
-                                                    state.months.lastOrNull()?.record?.monthId ?: ""
-                                                }
-                                                if (targetId.isNotEmpty()) viewModel.openMonth(targetId)
-                                            } else {
-                                                viewModel.selectTab(tab)
-                                            }
-                                        }
+                                        isDarkTheme = isDarkTheme,
+                                        canOpenProfile = state.config.onboardingCompleted,
+                                        onOpenProfile = { showProfileDialog = true },
+                                        onToggleTheme = {
+                                            val next = !isDarkTheme
+                                            isDarkTheme = next
+                                            themePrefs.edit().putBoolean("dark_mode", next).apply()
+                                        },
+                                        onToggleLanguage = { viewModel.toggleLanguage() }
                                     )
                                 }
                             }
-                        }
-                    }
-                ) { innerPadding ->
-                    if (!state.isLoaded) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        }
-                    } else if (!state.config.onboardingCompleted) {
-                        OnboardingScreen(
-                            initialConfig = state.config,
-                            strings = strings,
-                            onComplete = { viewModel.completeOnboarding(it) },
-                            modifier = Modifier
-                                .padding(innerPadding)
-                                .imePadding()
-                        )
-                    } else {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding)
-                                .imePadding()
-                        ) {
-                            val isWide = maxWidth >= 600.dp
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                if (isWide) {
-                                    SideNavRail(
-                                        activeTab = activeTab,
-                                        strings = strings,
-                                        onSelectTab = { tab ->
-                                            if (tab == MainTab.MONTH) {
-                                                val targetId = selectedMonthId.ifEmpty {
-                                                    state.months.lastOrNull()?.record?.monthId ?: ""
+                        },
+                        bottomBar = {
+                            if (state.isLoaded && state.config.onboardingCompleted) {
+                                BoxWithConstraints {
+                                    if (maxWidth < 600.dp) {
+                                        BottomNavBar(
+                                            activeTab = activeTab,
+                                            strings = strings,
+                                            onSelectTab = { tab ->
+                                                if (tab == MainTab.MONTH) {
+                                                    val targetId = selectedMonthId.ifEmpty {
+                                                        state.months.lastOrNull()?.record?.monthId ?: ""
+                                                    }
+                                                    if (targetId.isNotEmpty()) viewModel.openMonth(targetId)
+                                                } else {
+                                                    viewModel.selectTab(tab)
                                                 }
-                                                if (targetId.isNotEmpty()) viewModel.openMonth(targetId)
-                                            } else {
-                                                viewModel.selectTab(tab)
                                             }
-                                        }
-                                    )
+                                        )
+                                    }
                                 }
-
-                                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                                    when (activeTab) {
-                                        MainTab.OVERVIEW -> OverviewScreen(
-                                            state = state,
+                            }
+                        }
+                    ) { innerPadding ->
+                        if (!state.isLoaded) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(innerPadding),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            }
+                        } else if (!state.config.onboardingCompleted) {
+                            OnboardingScreen(
+                                initialConfig = state.config,
+                                strings = strings,
+                                onComplete = { viewModel.completeOnboarding(it) },
+                                modifier = Modifier
+                                    .padding(innerPadding)
+                                    .imePadding()
+                            )
+                        } else {
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(innerPadding)
+                                    .imePadding()
+                            ) {
+                                val isWide = maxWidth >= 600.dp
+                                Row(modifier = Modifier.fillMaxSize()) {
+                                    if (isWide) {
+                                        SideNavRail(
+                                            activeTab = activeTab,
                                             strings = strings,
-                                            onOpenOt = { viewModel.selectTab(MainTab.OT) },
-                                            onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
-                                            onOpenMonth = { mId -> viewModel.openMonth(mId) },
-                                            onAddMonth = { mId -> viewModel.addOrOpenMonth(mId) },
-                                            onUpdateConfig = { viewModel.updateConfig(it) },
-                                            onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
-                                            onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
-                                            onRestoreText = { txt ->
-                                                viewModel.restoreFromBackup(
-                                                    rawJson = txt,
-                                                    invalidMessage = strings.invalidBackupMsg,
-                                                    successMessage = strings.restoreSuccessMsg
-                                                )
-                                            },
-                                            onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
-                                            onResetData = { viewModel.resetAllData() }
+                                            onSelectTab = { tab ->
+                                                if (tab == MainTab.MONTH) {
+                                                    val targetId = selectedMonthId.ifEmpty {
+                                                        state.months.lastOrNull()?.record?.monthId ?: ""
+                                                    }
+                                                    if (targetId.isNotEmpty()) viewModel.openMonth(targetId)
+                                                } else {
+                                                    viewModel.selectTab(tab)
+                                                }
+                                            }
                                         )
+                                    }
 
-                                        MainTab.OT -> OtScreen(
-                                            state = state,
-                                            strings = strings,
-                                            onSaveOt = { viewModel.saveOtEntry(it) },
-                                            onDeleteOt = { viewModel.deleteOtEntry(it) },
-                                            onShowMessage = { viewModel.emitMessage(it) }
-                                        )
+                                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                                        when (activeTab) {
+                                            MainTab.OVERVIEW -> OverviewScreen(
+                                                state = state,
+                                                strings = strings,
+                                                onOpenOt = { viewModel.selectTab(MainTab.OT) },
+                                                onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
+                                                onOpenMonth = { mId -> viewModel.openMonth(mId) },
+                                                onAddMonth = { mId -> viewModel.addOrOpenMonth(mId) },
+                                                onUpdateConfig = { viewModel.updateConfig(it) },
+                                                onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
+                                                onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                                                onRestoreText = { txt ->
+                                                    viewModel.restoreFromBackup(
+                                                        rawJson = txt,
+                                                        invalidMessage = strings.invalidBackupMsg,
+                                                        successMessage = strings.restoreSuccessMsg
+                                                    )
+                                                },
+                                                onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
+                                                onResetData = { viewModel.resetAllData() }
+                                            )
 
-                                        MainTab.LOANS -> LoansScreen(
-                                            state = state,
-                                            strings = strings,
-                                            onSaveLoan = { viewModel.saveLoan(it) },
-                                            onDeleteLoan = { viewModel.deleteLoan(it) },
-                                            onAddPayment = { lId, amt, dt, nt ->
-                                                viewModel.addLoanPayment(lId, amt, dt, nt)
-                                            },
-                                            onDeletePayment = { pId -> viewModel.deleteLoanPayment(pId) },
-                                            onShowMessage = { viewModel.emitMessage(it) }
-                                        )
+                                            MainTab.OT -> OtScreen(
+                                                state = state,
+                                                strings = strings,
+                                                onSaveOt = { viewModel.saveOtEntry(it) },
+                                                onDeleteOt = { viewModel.deleteOtEntry(it) },
+                                                onShowMessage = { viewModel.emitMessage(it) }
+                                            )
 
-                                        MainTab.MONTH -> MonthDetailScreen(
-                                            state = state,
-                                            selectedMonthId = selectedMonthId,
-                                            strings = strings,
-                                            onSelectMonth = { mId -> viewModel.openMonth(mId) },
-                                            onAddNextMonth = { viewModel.addNextMonth() },
-                                            onOpenOtTab = { viewModel.selectTab(MainTab.OT) },
-                                            onUpdateMonth = { m, updater -> viewModel.updateMonthField(m, updater) },
-                                            onUpdateFixed = { m, key, v -> viewModel.updateFixedExpense(m, key, v) },
-                                            onAddMisc = { mId -> viewModel.addMiscExpense(mId) },
-                                            onUpdateMisc = { item -> viewModel.updateMiscExpense(item) },
-                                            onDeleteMisc = { id -> viewModel.deleteMiscExpense(id) }
-                                        )
+                                            MainTab.LOANS -> LoansScreen(
+                                                state = state,
+                                                strings = strings,
+                                                onSaveLoan = { viewModel.saveLoan(it) },
+                                                onDeleteLoan = { viewModel.deleteLoan(it) },
+                                                onAddPayment = { lId, amt, dt, nt ->
+                                                    viewModel.addLoanPayment(lId, amt, dt, nt)
+                                                },
+                                                onDeletePayment = { pId -> viewModel.deleteLoanPayment(pId) },
+                                                onShowMessage = { viewModel.emitMessage(it) }
+                                            )
+
+                                            MainTab.MONTH -> MonthDetailScreen(
+                                                state = state,
+                                                selectedMonthId = selectedMonthId,
+                                                strings = strings,
+                                                onSelectMonth = { mId -> viewModel.openMonth(mId) },
+                                                onAddNextMonth = { viewModel.addNextMonth() },
+                                                onOpenOtTab = { viewModel.selectTab(MainTab.OT) },
+                                                onUpdateMonth = { m, updater -> viewModel.updateMonthField(m, updater) },
+                                                onUpdateFixed = { m, key, v -> viewModel.updateFixedExpense(m, key, v) },
+                                                onAddMisc = { mId -> viewModel.addMiscExpense(mId) },
+                                                onUpdateMisc = { item -> viewModel.updateMiscExpense(item) },
+                                                onDeleteMisc = { id -> viewModel.deleteMiscExpense(id) }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -455,13 +506,13 @@ private fun ScaffoldTopHeader(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(15.dp))
-                    .background(Brush.linearGradient(listOf(PastelVioletStart, PastelPeachEnd))),
+                    .background(Brush.linearGradient(listOf(BurgundyDeep, BurgundyRich, ChampagnePeach))),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = initials,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    color = ChampagneBright,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -471,13 +522,13 @@ private fun ScaffoldTopHeader(
                         .size(18.dp)
                         .align(Alignment.BottomEnd)
                         .clip(CircleShape)
-                        .background(PeachWarm),
+                        .background(ChampagnePeach),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = strings.profile,
-                        tint = Color(0xFF1D2144),
+                        tint = BurgundyDeep,
                         modifier = Modifier.size(11.dp)
                     )
                 }
@@ -536,15 +587,16 @@ private fun BottomNavBar(
     strings: AppStrings,
     onSelectTab: (MainTab) -> Unit
 ) {
+    val ext = LocalFinanceColors.current
     val itemColors = NavigationBarItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
-        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-        unselectedIconColor = LocalFinanceColors.current.mutedText,
-        unselectedTextColor = LocalFinanceColors.current.mutedText
+        indicatorColor = if (ext.isDark) BurgundyDeep else ChampagnePeach.copy(alpha = 0.55f),
+        unselectedIconColor = ext.mutedText,
+        unselectedTextColor = ext.mutedText
     )
     NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         tonalElevation = 4.dp,
         windowInsets = NavigationBarDefaults.windowInsets
     ) {
@@ -585,15 +637,16 @@ private fun SideNavRail(
     strings: AppStrings,
     onSelectTab: (MainTab) -> Unit
 ) {
+    val ext = LocalFinanceColors.current
     val railColors = NavigationRailItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
-        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-        unselectedIconColor = LocalFinanceColors.current.mutedText,
-        unselectedTextColor = LocalFinanceColors.current.mutedText
+        indicatorColor = if (ext.isDark) BurgundyDeep else ChampagnePeach.copy(alpha = 0.55f),
+        unselectedIconColor = ext.mutedText,
+        unselectedTextColor = ext.mutedText
     )
     NavigationRail(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         modifier = Modifier.windowInsetsPadding(
             WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom)
         )

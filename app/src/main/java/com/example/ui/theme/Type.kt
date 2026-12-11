@@ -8,6 +8,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
+val FrauncesFontFamily = FontFamily(
+    Font(R.font.fraunces, FontWeight.SemiBold),
+    Font(R.font.fraunces, FontWeight.Bold)
+)
+
 val JakartaFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Normal),
     Font(R.font.plus_jakarta_sans, FontWeight.Medium),
@@ -23,72 +28,73 @@ val BengaliFontFamily = FontFamily(
 )
 
 fun buildAppTypography(isBengali: Boolean): Typography {
-    val font = if (isBengali) BengaliFontFamily else JakartaFontFamily
+    val display = if (isBengali) BengaliFontFamily else FrauncesFontFamily
+    val body = if (isBengali) BengaliFontFamily else JakartaFontFamily
     return Typography(
         displayLarge = TextStyle(
-            fontFamily = font,
+            fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
-            lineHeight = 40.sp,
-            letterSpacing = (-0.6).sp
+            fontSize = 35.sp,
+            lineHeight = 41.sp,
+            letterSpacing = (-0.5).sp
         ),
         headlineMedium = TextStyle(
-            fontFamily = font,
+            fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 24.sp,
+            fontSize = 25.sp,
             lineHeight = 31.sp,
             letterSpacing = (-0.3).sp
         ),
         titleLarge = TextStyle(
-            fontFamily = font,
+            fontFamily = display,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             lineHeight = 26.sp
         ),
         titleMedium = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp,
             lineHeight = 22.sp
         ),
         titleSmall = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             lineHeight = 20.sp
         ),
         bodyLarge = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.Normal,
             fontSize = 15.sp,
             lineHeight = 22.sp
         ),
         bodyMedium = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.Normal,
             fontSize = 13.5.sp,
             lineHeight = 20.sp
         ),
         bodySmall = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.Normal,
             fontSize = 12.sp,
             lineHeight = 16.sp
         ),
         labelLarge = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.5.sp,
             lineHeight = 18.sp
         ),
         labelMedium = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             lineHeight = 16.sp
         ),
         labelSmall = TextStyle(
-            fontFamily = font,
+            fontFamily = body,
             fontWeight = FontWeight.SemiBold,
             fontSize = 11.sp,
             lineHeight = 14.sp

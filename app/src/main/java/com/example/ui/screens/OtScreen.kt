@@ -74,12 +74,16 @@ import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.HeroChip
 import com.example.ui.components.MiniStatBox
 import com.example.ui.components.NumericInputRow
+import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
-import com.example.ui.theme.CoralAccent
+import com.example.ui.theme.BurgundyDeep
+import com.example.ui.theme.BurgundyMid
+import com.example.ui.theme.ChampagneBright
+import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.SkyPeriwinkle
+import com.example.ui.theme.RoseTerracotta
 import java.util.Calendar
 import java.util.Locale
 
@@ -407,11 +411,12 @@ fun OtScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        SilkGradientButton(
+                            text = if (editingId == null) strings.addOtEntry else strings.saveChanges,
                             onClick = {
                                 if (!isAbsent && totalOtPreview <= 0.0) {
                                     onShowMessage(strings.enterDateAndHours)
-                                    return@Button
+                                    return@SilkGradientButton
                                 }
                                 onSaveOt(
                                     OtEntryEntity(
@@ -429,21 +434,14 @@ fun OtScreen(
                                 )
                                 resetForm()
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("save_ot_button")
-                        ) {
-                            Text(if (editingId == null) strings.addOtEntry else strings.saveChanges)
-                        }
+                        )
                         if (editingId != null) {
                             OutlinedButton(
                                 onClick = { resetForm() },
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(999.dp)
                             ) {
                                 Text(strings.cancel)
                             }
@@ -582,12 +580,12 @@ fun OtScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(SkyPeriwinkle))
+                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(BurgundyMid))
                                 Spacer(Modifier.width(6.dp))
                                 Text(strings.noTiffin, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(CoralAccent))
+                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(ChampagnePeach))
                                 Spacer(Modifier.width(6.dp))
                                 Text(strings.tiffinDay, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                             }
@@ -630,10 +628,16 @@ fun OtScreen(
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.size(width = 48.dp, height = 52.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 48.dp, height = 52.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                listOf(BurgundyDeep, RoseTerracotta)
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -642,13 +646,13 @@ fun OtScreen(
                                         Text(
                                             text = strings.dayNumber(e.date),
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            color = ChampagneBright,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = strings.dayOfWeek(e.date),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                                            color = ChampagnePeach
                                         )
                                     }
                                 }

@@ -72,10 +72,11 @@ import com.example.ui.components.DatePickerFieldRow
 import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.HeroChip
 import com.example.ui.components.NumericInputRow
+import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
+import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.MintTeal
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -262,12 +263,13 @@ fun LoansScreen(
                             .padding(vertical = 6.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        SilkGradientButton(
+                            text = if (editingId == null) strings.saveLoan else strings.saveChanges,
                             onClick = {
                                 val p = personName.trim()
                                 if (p.isEmpty() || amount <= 0.0) {
                                     onShowMessage(strings.enterPersonAmount)
-                                    return@Button
+                                    return@SilkGradientButton
                                 }
                                 onSaveLoan(
                                     LoanEntity(
@@ -283,19 +285,12 @@ fun LoansScreen(
                                 )
                                 resetForm()
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("save_loan_button")
-                        ) {
-                            Text(if (editingId == null) strings.saveLoan else strings.saveChanges)
-                        }
+                        )
                         if (editingId != null) {
-                            OutlinedButton(onClick = { resetForm() }, shape = RoundedCornerShape(14.dp)) {
+                            OutlinedButton(onClick = { resetForm() }, shape = RoundedCornerShape(999.dp)) {
                                 Text(strings.cancel)
                             }
                         }
@@ -523,7 +518,7 @@ private fun LoanItemCard(
         Spacer(modifier = Modifier.height(10.dp))
         LinearProgressIndicator(
             progress = { item.progressFraction },
-            color = MintTeal,
+            color = if (ext.isDark) ext.champagne else BurgundyDeep,
             trackColor = ext.border,
             modifier = Modifier
                 .fillMaxWidth()
