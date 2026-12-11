@@ -1,0 +1,734 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Nightlight
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.local.entity.OtEntryEntity
+import com.example.domain.FinanceCalculator
+import com.example.domain.model.FinanceDashboardState
+import com.example.domain.model.OtComputed
+import com.example.ui.components.CardSectionHeader
+import com.example.ui.components.ConfirmActionDialog
+import com.example.ui.components.DailyOtHoursChart
+import com.example.ui.components.DatePickerFieldRow
+import com.example.ui.components.EspressoHeroCard
+import com.example.ui.components.HeroChip
+import com.example.ui.components.MiniStatBox
+import com.example.ui.components.NumericInputRow
+import com.example.ui.components.TimePickerFieldRow
+import com.example.ui.components.WarmCard
+import com.example.ui.strings.AppStrings
+import com.example.ui.theme.EspressoDark
+import com.example.ui.theme.HeroText
+import com.example.ui.theme.LocalFinanceColors
+import com.example.ui.theme.WarmGold
+import java.util.Calendar
+import java.util.Locale
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OtScreen(
+    state: FinanceDashboardState,
+    strings: AppStrings,
+    onSaveOt: (OtEntryEntity) -> Unit,
+    onDeleteOt: (Long) -> Unit,
+    onShowMessage: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalFinanceColors.current
+    val cfg = state.config
+    val isBn = strings.isBengali
+
+    // Form state
+    var editingId by remember { mutableStateOf<Long?>(null) }
+    var formDate by remember { mutableStateOf(FinanceCalculator.currentDateString()) }
+    var isAbsent by remember { mutableStateOf(false) }
+    var dayHours by remember { mutableDoubleStateOf(0.0) }
+    var leftOfficeAt by remember { mutableStateOf("") }
+    var hasNight by remember { mutableStateOf(false) }
+    var nightHours by remember { mutableDoubleStateOf(0.0) }
+    var workedUntil by remember { mutableStateOf("") }
+    var nightBill by remember(cfg.defaultNightBill) { mutableDoubleStateOf(cfg.defaultNightBill) }
+    var hasTiffin by remember { mutableStateOf(true) }
+    var tiffinBill by remember(cfg.defaultTiffinBill) { mutableDoubleStateOf(cfg.defaultTiffinBill) }
+    var formNote by remember { mutableStateOf("") }
+
+    // Filter state
+    var filterFrom by remember { mutableStateOf("") }
+    var filterTo by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
+    var nightOnly by remember { mutableStateOf(false) }
+    var tiffinOnly by remember { mutableStateOf(false) }
+    var absentOnly by remember { mutableStateOf(false) }
+
+    var pendingDeleteId by remember { mutableStateOf<Long?>(null) }
+
+    fun resetForm() {
+        editingId = null
+        formDate = FinanceCalculator.currentDateString()
+        isAbsent = false
+        dayHours = 0.0
+        leftOfficeAt = ""
+        hasNight = false
+        nightHours = 0.0
+        workedUntil = ""
+        nightBill = cfg.defaultNightBill
+        hasTiffin = true
+        tiffinBill = cfg.defaultTiffinBill
+        formNote = ""
+    }
+
+    fun startEdit(item: OtComputed) {
+        val e = item.entry
+        editingId = e.id
+        formDate = e.date
+        isAbsent = e.isAbsent
+        dayHours = e.dayOtHours
+        leftOfficeAt = ""
+        hasNight = e.hasNightOt
+        nightHours = e.nightOtHours
+        workedUntil = ""
+        nightBill = e.nightBill
+        hasTiffin = e.hasTiffin
+        tiffinBill = e.tiffinBill
+        formNote = e.note
+    }
+
+    val filtered = remember(state.otEntries, filterFrom, filterTo, searchQuery, nightOnly, tiffinOnly, absentOnly, isBn) {
+        val q = searchQuery.trim().lowercase(Locale.getDefault())
+        state.otEntries.filter { item ->
+            val e = item.entry
+            (filterFrom.isEmpty() || e.date >= filterFrom) &&
+                (filterTo.isEmpty() || e.date <= filterTo) &&
+                (!nightOnly || e.hasNightOt) &&
+                (!tiffinOnly || (item.tiffinEligible && e.hasTiffin)) &&
+                (!absentOnly || e.isAbsent) &&
+                (q.isEmpty() || (strings.formatFullDate(e.date) + " " + e.date + " " + e.note).lowercase(Locale.getDefault()).contains(q))
+        }.sortedByDescending { it.entry.date }
+    }
+
+    val absCount = filtered.count { it.entry.isAbsent }
+    val workDays = (filtered.size - absCount).coerceAtLeast(1)
+    val filtHours = filtered.sumOf { it.totalHours }
+    val filtPay = filtHours * cfg.otRate
+    val filtTif = filtered.sumOf { it.tiffinAmount }
+    val filtNgt = filtered.sumOf { it.nightAmount }
+    val filtTotal = filtPay + filtTif + filtNgt
+    val allHours = state.otEntries.sumOf { it.totalHours }
+    val allTotal = state.otEntries.sumOf { it.totalAmount }
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                val rangeStr = if (filterFrom.isNotEmpty() || filterTo.isNotEmpty()) {
+                    "${filterFrom.ifEmpty { "…" }} → ${filterTo.ifEmpty { "…" }}"
+                } else strings.allTime
+                EspressoHeroCard(
+                    kicker = "${strings.otAccount} · $rangeStr",
+                    amountText = FinanceCalculator.formatTaka(filtTotal, isBn),
+                    isNegative = false,
+                    pillText = "${filtered.size} · ${strings.hoursUnit(filtHours)}" + if (absCount > 0) " · 🚫 $absCount" else ""
+                ) {
+                    HeroChip(strings.otPay, FinanceCalculator.formatTaka(filtPay, isBn))
+                    HeroChip(strings.tiffinBill, FinanceCalculator.formatTaka(filtTif, isBn))
+                    HeroChip(strings.nightBill, FinanceCalculator.formatTaka(filtNgt, isBn))
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${strings.totalOt}: ${strings.hoursUnit(allHours)} · ${FinanceCalculator.formatTaka(allTotal, isBn)} (${FinanceCalculator.formatTaka(cfg.otRate, isBn)}/hr)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ext.mutedText,
+                    modifier = Modifier.padding(horizontal = 6.dp)
+                )
+            }
+
+            item {
+                val totalOtPreview = if (isAbsent) 0.0 else dayHours + if (hasNight) nightHours else 0.0
+                val threshold = FinanceCalculator.tiffinThresholdOtHours(cfg)
+                val showTiffin = !isAbsent && totalOtPreview > 0.0 && totalOtPreview >= threshold
+                val previewTif = if (showTiffin && hasTiffin) tiffinBill else 0.0
+                val previewNight = if (!isAbsent && hasNight) nightBill else 0.0
+                val previewPay = totalOtPreview * cfg.otRate + previewTif + previewNight
+                val duplicateEntry = state.otEntries.find { it.entry.date == formDate && it.entry.id != editingId }
+
+                WarmCard {
+                    CardSectionHeader(
+                        icon = if (editingId == null) Icons.Rounded.Add else Icons.Rounded.Edit,
+                        title = if (editingId == null) strings.addOtEntry else strings.editOtEntry
+                    )
+                    DatePickerFieldRow(
+                        icon = Icons.Rounded.CalendarMonth,
+                        label = strings.date,
+                        dateValue = formDate,
+                        displayText = strings.formatShortDate(formDate),
+                        onDateSelected = { formDate = it }
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(ext.softSurface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Block, contentDescription = null, tint = ext.negative, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.absentThatDay, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text(strings.noOtCounted, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                        }
+                        Switch(checked = isAbsent, onCheckedChange = { isAbsent = it })
+                    }
+
+                    AnimatedVisibility(visible = !isAbsent) {
+                        Column {
+                            NumericInputRow(
+                                icon = Icons.Rounded.Schedule,
+                                label = strings.otHours,
+                                subtitle = "${cfg.dutyEndTime} →",
+                                value = dayHours,
+                                onValueChange = { dayHours = it },
+                                testTag = "ot_hours_input"
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            ) {
+                                listOf(1, 2, 3, 4, 5, 6).forEach { h ->
+                                    FilterChip(
+                                        selected = dayHours == h.toDouble(),
+                                        onClick = { dayHours = h.toDouble() },
+                                        label = { Text(strings.hoursUnit(h.toDouble())) }
+                                    )
+                                }
+                            }
+                            TimePickerFieldRow(
+                                icon = Icons.Rounded.Schedule,
+                                label = strings.leftOfficeAt,
+                                subtitle = strings.fillsOtHours,
+                                timeValue = leftOfficeAt,
+                                onTimeSelected = { t ->
+                                    leftOfficeAt = t
+                                    FinanceCalculator.computeDayOtFromOutTime(t, cfg)?.let { dayHours = it }
+                                }
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(ext.softSurface),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.Nightlight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(strings.nightOtThatDay, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    Text(strings.pastMidnightNote, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                                }
+                                Switch(checked = hasNight, onCheckedChange = { hasNight = it })
+                            }
+                            AnimatedVisibility(visible = hasNight) {
+                                Column {
+                                    NumericInputRow(
+                                        icon = Icons.Rounded.Nightlight,
+                                        label = strings.nightOtHours,
+                                        subtitle = strings.separateFromDayOt,
+                                        value = nightHours,
+                                        onValueChange = { nightHours = it }
+                                    )
+                                    TimePickerFieldRow(
+                                        icon = Icons.Rounded.WbTwilight,
+                                        label = strings.workedUntil,
+                                        subtitle = strings.fillsNightHours,
+                                        timeValue = workedUntil,
+                                        onTimeSelected = { t ->
+                                            workedUntil = t
+                                            FinanceCalculator.computeNightOtFromUntilTime(t, dayHours, cfg)?.let { nightHours = it }
+                                        }
+                                    )
+                                    NumericInputRow(
+                                        icon = Icons.Rounded.Payments,
+                                        label = strings.nightBill,
+                                        value = nightBill,
+                                        onValueChange = { nightBill = it }
+                                    )
+                                }
+                            }
+                            AnimatedVisibility(visible = showTiffin) {
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.Restaurant, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(strings.tiffinBill, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                        Switch(checked = hasTiffin, onCheckedChange = { hasTiffin = it })
+                                    }
+                                    if (hasTiffin) {
+                                        NumericInputRow(
+                                            icon = Icons.Rounded.Restaurant,
+                                            label = strings.tiffinBill,
+                                            value = tiffinBill,
+                                            onValueChange = { tiffinBill = it }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = formNote,
+                        onValueChange = { formNote = it },
+                        placeholder = { Text(strings.noteOptional) },
+                        leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                    )
+
+                    Surface(
+                        color = ext.softSurface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = if (isAbsent) {
+                                    strings.noOtCounted
+                                } else {
+                                    "${strings.hoursUnit(totalOtPreview)} × ${FinanceCalculator.formatTaka(cfg.otRate, isBn)} = ${FinanceCalculator.formatTaka(totalOtPreview * cfg.otRate, isBn)}"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ext.mutedText
+                            )
+                            Text(
+                                text = FinanceCalculator.formatTaka(previewPay, isBn),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (duplicateEntry != null) {
+                                Text(
+                                    text = if (isBn) {
+                                        "⚠️ ${strings.formatFullDate(formDate)} তারিখে আগে থেকেই ${strings.hoursUnit(duplicateEntry.totalHours)} আছে। সেভ করলে সেটি বদলে যাবে।"
+                                    } else {
+                                        "⚠️ ${strings.formatFullDate(formDate)} already has ${strings.hoursUnit(duplicateEntry.totalHours)}. Saving will replace it."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.negative
+                                )
+                            }
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                if (!isAbsent && totalOtPreview <= 0.0) {
+                                    onShowMessage(strings.enterDateAndHours)
+                                    return@Button
+                                }
+                                onSaveOt(
+                                    OtEntryEntity(
+                                        id = editingId ?: 0L,
+                                        date = formDate,
+                                        isAbsent = isAbsent,
+                                        dayOtHours = if (isAbsent) 0.0 else dayHours,
+                                        hasNightOt = !isAbsent && hasNight,
+                                        nightOtHours = if (isAbsent || !hasNight) 0.0 else nightHours,
+                                        nightBill = if (isAbsent || !hasNight) 0.0 else nightBill,
+                                        hasTiffin = hasTiffin,
+                                        tiffinBill = tiffinBill,
+                                        note = formNote.trim()
+                                    )
+                                )
+                                resetForm()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = HeroText),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("save_ot_button")
+                        ) {
+                            Text(if (editingId == null) strings.addOtEntry else strings.saveChanges)
+                        }
+                        if (editingId != null) {
+                            OutlinedButton(
+                                onClick = { resetForm() },
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text(strings.cancel)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                WarmCard {
+                    CardSectionHeader(icon = Icons.Rounded.Search, title = strings.filterSearch)
+                    DatePickerFieldRow(
+                        icon = Icons.Rounded.CalendarMonth,
+                        label = strings.from,
+                        dateValue = filterFrom,
+                        displayText = if (filterFrom.isEmpty()) "—" else strings.formatShortDate(filterFrom),
+                        onDateSelected = { filterFrom = it },
+                        clearable = true,
+                        onClear = { filterFrom = "" }
+                    )
+                    DatePickerFieldRow(
+                        icon = Icons.Rounded.CalendarMonth,
+                        label = strings.to,
+                        dateValue = filterTo,
+                        displayText = if (filterTo.isEmpty()) "—" else strings.formatShortDate(filterTo),
+                        onDateSelected = { filterTo = it },
+                        clearable = true,
+                        onClear = { filterTo = "" }
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    ) {
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                val cal = Calendar.getInstance()
+                                val y = cal.get(Calendar.YEAR)
+                                val m = cal.get(Calendar.MONTH) + 1
+                                val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                                filterFrom = "%04d-%02d-01".format(Locale.US, y, m)
+                                filterTo = "%04d-%02d-%02d".format(Locale.US, y, m, lastDay)
+                            },
+                            label = { Text(strings.thisMonth) }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                filterTo = FinanceCalculator.currentDateString()
+                                filterFrom = FinanceCalculator.daysAgoDateString(6)
+                            },
+                            label = { Text(strings.sevenDays) }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                filterTo = FinanceCalculator.currentDateString()
+                                filterFrom = FinanceCalculator.daysAgoDateString(29)
+                            },
+                            label = { Text(strings.thirtyDays) }
+                        )
+                        FilterChip(
+                            selected = filterFrom.isEmpty() && filterTo.isEmpty(),
+                            onClick = { filterFrom = ""; filterTo = "" },
+                            label = { Text(strings.all) }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text(strings.searchOtHint) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = nightOnly, onClick = { nightOnly = !nightOnly }, label = { Text(strings.nightOnly) })
+                        FilterChip(selected = tiffinOnly, onClick = { tiffinOnly = !tiffinOnly }, label = { Text(strings.tiffinOnly) })
+                        FilterChip(selected = absentOnly, onClick = { absentOnly = !absentOnly }, label = { Text(strings.absentOnly) })
+                    }
+                }
+            }
+
+            if (filtered.isEmpty()) {
+                item {
+                    WarmCard {
+                        Text(
+                            text = if (state.otEntries.isNotEmpty()) strings.noOtMatch else strings.noOtYet,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ext.mutedText
+                        )
+                    }
+                }
+            } else {
+                item {
+                    val best = filtered.maxByOrNull { it.totalHours }
+                    val weekStart = FinanceCalculator.daysAgoDateString(6)
+                    val hrs7 = state.otEntries.filter { it.entry.date >= weekStart }.sumOf { it.totalHours }
+                    val nightDays = filtered.count { it.entry.hasNightOt }
+                    val tiffinDaysCount = filtered.count { it.tiffinEligible && it.entry.hasTiffin }
+                    val nightHrsSum = filtered.sumOf { if (it.entry.hasNightOt) it.entry.nightOtHours else 0.0 }
+
+                    WarmCard {
+                        CardSectionHeader(icon = Icons.Rounded.Insights, title = strings.smartSummary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MiniStatBox(strings.avgPerDay, strings.hoursUnit(filtHours / workDays), modifier = Modifier.weight(1f))
+                            MiniStatBox(
+                                strings.bestDay,
+                                best?.let { "${strings.hoursUnit(it.totalHours)} · ${strings.dayNumber(it.entry.date)}" } ?: "—",
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MiniStatBox(strings.nightDaysHours, "$nightDays · ${strings.hoursUnit(nightHrsSum)}", modifier = Modifier.weight(1f))
+                            MiniStatBox(strings.tiffinDays, if (isBn) FinanceCalculator.toBanglaDigits(tiffinDaysCount.toString()) else tiffinDaysCount.toString(), modifier = Modifier.weight(1f))
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MiniStatBox(strings.last7Days, strings.hoursUnit(hrs7), modifier = Modifier.weight(1f))
+                            MiniStatBox(strings.avgEarnedDay, FinanceCalculator.formatTaka(filtTotal / workDays, isBn), modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                item {
+                    val chartItems = filtered.reversed().takeLast(14).map { item ->
+                        Triple(strings.dayNumber(item.entry.date), item.totalHours, item.tiffinEligible)
+                    }
+                    WarmCard {
+                        CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.dailyHours)
+                        DailyOtHoursChart(items = chartItems, isBengali = isBn)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(WarmGold))
+                                Spacer(Modifier.width(6.dp))
+                                Text(strings.noTiffin, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(ext.negative))
+                                Spacer(Modifier.width(6.dp))
+                                Text(strings.tiffinDay, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    val grouped = filtered.groupBy { it.entry.date.take(7) }.toSortedMap(compareByDescending { it })
+                    WarmCard {
+                        CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.byMonth)
+                        grouped.forEach { (mId, list) ->
+                            val sumH = list.sumOf { it.totalHours }
+                            val sumAmt = list.sumOf { it.totalAmount }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(strings.monthLabel(mId), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Text("${list.size} · ${strings.hoursUnit(sumH)}", style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                                }
+                                Text(FinanceCalculator.formatTaka(sumAmt, isBn), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            }
+                            HorizontalDivider(color = ext.border.copy(alpha = 0.5f))
+                        }
+                    }
+                }
+
+                item {
+                    WarmCard {
+                        CardSectionHeader(icon = Icons.Rounded.FormatListBulleted, title = strings.entries)
+                        filtered.forEachIndexed { idx, item ->
+                            val e = item.entry
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    color = EspressoDark,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.size(width = 48.dp, height = 52.dp)
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = strings.dayNumber(e.date),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = HeroText,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = strings.dayOfWeek(e.date),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = HeroText.copy(alpha = 0.8f)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (e.isAbsent) "🚫 ${strings.absentThatDay}" else strings.hoursUnit(item.totalHours),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = strings.monthLabel(e.date.take(7)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ext.mutedText
+                                    )
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    ) {
+                                        if (e.hasNightOt && !e.isAbsent) {
+                                            SmallTag("🌙 ${strings.hoursUnit(e.nightOtHours)}")
+                                        }
+                                        if (item.tiffinEligible && e.hasTiffin) {
+                                            SmallTag("🍱 ${FinanceCalculator.formatTaka(item.tiffinAmount, isBn)}")
+                                        }
+                                        if (e.note.isNotBlank()) {
+                                            SmallTag(e.note)
+                                        }
+                                    }
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = FinanceCalculator.formatTaka(item.totalAmount, isBn),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Row {
+                                        IconButton(onClick = { startEdit(item) }) {
+                                            Icon(Icons.Rounded.Edit, contentDescription = strings.edit, modifier = Modifier.size(18.dp))
+                                        }
+                                        IconButton(onClick = { pendingDeleteId = e.id }) {
+                                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = ext.negative, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            if (idx < filtered.lastIndex) {
+                                HorizontalDivider(color = ext.border.copy(alpha = 0.6f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pendingDeleteId?.let { id ->
+        ConfirmActionDialog(
+            message = strings.deleteOtConfirm,
+            confirmLabel = strings.yes,
+            cancelLabel = strings.cancel,
+            onConfirm = {
+                onDeleteOt(id)
+                if (editingId == id) resetForm()
+            },
+            onDismiss = { pendingDeleteId = null }
+        )
+    }
+}
+
+@Composable
+private fun SmallTag(text: String) {
+    val ext = LocalFinanceColors.current
+    Surface(
+        color = ext.softSurface,
+        shape = RoundedCornerShape(999.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}

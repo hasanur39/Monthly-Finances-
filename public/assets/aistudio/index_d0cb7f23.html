@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Finances</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3a2418">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Finances">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f6efe6;--card:#fffaf4;--tx:#35231a;--mut:#8f7868;--acc:#6f4a2f;--dk:#3a2418;--lat:#c8a27c;--gold:#e0ad55;--pos:#3f7d4e;--red:#b3392f;--bd:#eadfce;--in:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0 auto;max-width:640px;padding:10px 14px 60px;color:var(--tx);font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;background:radial-gradient(900px 380px at 50% -120px,#ead6bb 0,transparent 70%),var(--bg);min-height:100vh}
+.top{display:flex;align-items:center;gap:12px;padding:8px 2px 10px}
+.av{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--dk),var(--acc));color:#fbf1e4;display:grid;place-items:center;font:700 17px Fraunces,Georgia,serif;box-shadow:0 8px 18px -8px rgba(58,36,24,.7)}
+.top b{display:block;font-size:16px}.top small{color:var(--mut);font-size:12px}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding:6px 0 10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(246,239,230,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);scrollbar-width:none}
+.tab{border:1px solid var(--bd);background:var(--card);color:var(--acc);padding:8px 14px;border-radius:999px;white-space:nowrap;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:.2s}
+.tab.on{background:linear-gradient(135deg,var(--dk),var(--acc));color:#fbf1e4;border-color:transparent;box-shadow:0 8px 16px -8px rgba(58,36,24,.8)}
+#app>*{animation:up .45s both}#app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:20px;color:#fbf1e4;background:linear-gradient(135deg,#34200f,#6f4a2f 58%,#a1714a);box-shadow:0 22px 40px -20px rgba(58,36,24,.8);margin-bottom:14px}
+.hero::before{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(224,173,85,.5),transparent 70%)}
+.hero::after{content:"";position:absolute;left:-50px;bottom:-90px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+.hero>*{position:relative;z-index:1}.hero .k{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.hero .v{font:600 38px/1.1 Fraunces,Georgia,serif;margin:6px 0 12px}.hero .v.n{color:#ffb9ad}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(224,173,85,.25);color:#f4d28f;border:1px solid rgba(224,173,85,.45)}
+.pill.n{background:rgba(255,120,100,.2);color:#ffc2b8;border-color:rgba(255,140,120,.5)}
+.chips{display:flex;gap:8px;margin-top:14px}.chip{flex:1;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:9px 11px}
+.chip small{display:block;font-size:11px;opacity:.72}.chip b{font-size:14.5px}
+.fl{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ringw{position:relative;width:88px;height:88px;flex:none}.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px))}
+.ringw b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:16px;margin-bottom:14px;box-shadow:0 10px 26px -16px rgba(111,74,47,.5)}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 i{font-style:normal;width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#f6e6d2,#e9cfae);display:grid;place-items:center;font-size:14px}
+.note{font-size:13px;color:var(--mut)}.pos{color:var(--pos)}.neg{color:var(--red)}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0}
+.ic{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#f6e6d2,#ead2b3);display:grid;place-items:center;font-size:16px;flex:none}
+.row label{flex:1;font-size:14px;font-weight:500}
+input,textarea{background:var(--in);color:var(--tx);border:1.5px solid var(--bd);border-radius:13px;padding:9px 11px;font:inherit;width:112px;text-align:right;transition:.2s}
+input:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px rgba(111,74,47,.12)}
+input.nm{width:100%;text-align:left}textarea{width:100%;text-align:left;min-height:64px}
+.btn{border:1.5px solid var(--bd);background:var(--card);color:var(--acc);border-radius:14px;padding:10px 14px;font:600 13.5px inherit;font-family:inherit;cursor:pointer}
+.btn.p{background:linear-gradient(135deg,var(--dk),var(--acc));color:#fbf1e4;border-color:transparent}
+.x{color:var(--red);border:0;background:#f8e6e2;width:30px;height:30px;border-radius:10px;font-size:16px;cursor:pointer;flex:none}
+.chart{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:6px}
+.cg{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.bars{display:flex;align-items:flex-end;gap:4px;height:100%;width:100%;justify-content:center}
+.bw{width:44%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.bv{font-size:9.5px;color:var(--mut);margin-bottom:2px}
+.b{width:100%;border-radius:8px 8px 3px 3px;transform-origin:bottom;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+.b.i{background:linear-gradient(180deg,var(--gold),var(--acc))}.b.e{background:linear-gradient(180deg,#e7a08f,#b3392f)}
+@keyframes grow{from{transform:scaleY(0)}}
+.cl{font-size:11.5px;color:var(--mut);font-weight:600}.leg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:8px}.leg s{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;text-decoration:none}
+.dn{display:flex;align-items:center;gap:16px}.donut{position:relative;width:130px;height:130px;flex:none}
+.dc{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(farthest-side,transparent 62%,#000 63%);mask:radial-gradient(farthest-side,transparent 62%,#000 63%)}
+.donut b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.2}.donut small{display:block;color:var(--mut);font-size:10.5px;font-weight:400}
+.lg{flex:1;min-width:0}.lg div{display:flex;align-items:center;gap:7px;font-size:12.5px;padding:3px 0}.lg i{width:9px;height:9px;border-radius:3px;flex:none}.lg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg em{font-style:normal;font-weight:700}
+.ins{display:flex;gap:10px;padding:10px;border-radius:16px;background:#f7ecdc;margin-bottom:8px;font-size:13.5px}.ins:last-child{margin:0}.ins span{font-size:18px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 7px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}th:first-child,td:first-child{text-align:left;font-weight:600}th{color:var(--mut);font-weight:600;font-size:12px}
+details summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none}details summary::-webkit-details-marker{display:none}
+[hidden]{display:none!important}
+.mini{flex:1;background:#f7ecdc;border-radius:14px;padding:9px 11px}.mini small{display:block;font-size:11px;color:var(--mut)}.mini b{font-size:15px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qk{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.qb{border:1.5px solid var(--bd);background:var(--card);color:var(--acc);border-radius:999px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}.qb.on{background:var(--acc);color:#fbf1e4;border-color:var(--acc)}
+.sw{position:relative;width:48px;height:28px;flex:none;display:block}.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;cursor:pointer;z-index:2}.sw span{position:absolute;inset:0;border-radius:99px;background:#e2d3bf;transition:.2s}.sw span::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{left:23px}
+.pv{background:#f7ecdc;border-radius:16px;padding:10px 12px;margin:8px 0 12px;font-size:13.5px}.pv .tot{font:700 20px Fraunces,Georgia,serif;color:var(--acc);margin-top:2px}
+.ent{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--bd)}.ent:last-child{border:0}
+.dt{width:46px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--dk),var(--acc));color:#fbf1e4;display:grid;place-items:center;align-content:center;flex:none}.dt b{font-size:18px;line-height:1}.dt small{font-size:10px;opacity:.8}
+.em{flex:1;min-width:0}.bd{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#f3e3cf;color:var(--acc)}.tag.n{background:#eef0e8;color:#5c6b4f;font-weight:500}
+.ea{text-align:right}.ea b{display:block;font-size:14.5px}.ib{border:0;background:#f3e8d8;border-radius:9px;width:30px;height:28px;margin:4px 0 0 4px;cursor:pointer}
+.lang{margin-left:auto;border:1.5px solid var(--bd);background:var(--card);color:var(--acc);border-radius:999px;padding:7px 14px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+html[lang=bn] body,html[lang=bn] input,html[lang=bn] textarea,html[lang=bn] button{font-family:"Noto Sans Bengali","Plus Jakarta Sans",system-ui,sans-serif}
+html[lang=bn] .hero .v,html[lang=bn] .pv .tot,html[lang=bn] .av{font-family:"Noto Sans Bengali",Fraunces,Georgia,serif}
+select{background:var(--in);color:var(--tx);border:1.5px solid var(--bd);border-radius:13px;padding:9px 11px;font:inherit;max-width:100%}
+.av{position:relative;cursor:pointer;flex:none}.av::after{content:"✎";position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;background:var(--gold);color:var(--dk);font:700 11px/19px sans-serif;text-align:center;border:2px solid var(--bg)}
+.tr2{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:10px 0}.tr2 div{height:100%;background:linear-gradient(90deg,var(--gold),var(--acc))}
+.sheet{position:fixed!important;inset:0;z-index:45;overflow:auto;margin:0!important;border-radius:0!important;border:0!important;padding:16px 16px 40px;padding-top:calc(16px + env(safe-area-inset-top,0px));background:var(--bg)!important;box-shadow:none!important}
+.sheetx{display:none;margin-left:auto}.sheet .sheetx{display:block}
+.ib{width:38px!important;height:36px!important;font-size:15px}
+</style></head><body>
+<div class="top"><div class="av" id="av" data-u onclick="openProfile()" role="button" aria-label="Profile">৳</div><div><b id="hn" data-u>My Finances</b><small id="hs" data-u></small></div><button class="lang" id="lang" data-u onclick="toggleLang()">বাংলা</button></div>
+<div class="tabs" id="tabs"></div>
+<div id="app"></div>
+<div id="md" hidden style="position:fixed;inset:0;z-index:50;background:rgba(40,25,15,.45);display:grid;place-items:center;padding:20px"><div class="card" style="max-width:340px;width:100%;margin:0"><div id="mm" data-u style="font-weight:600;margin-bottom:14px"></div><div style="display:flex;gap:8px"><button class="btn p" id="my" style="flex:1">Yes</button><button class="btn" id="mn" style="flex:1">Cancel</button></div></div></div>
+<div id="toast" data-u hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:#3a2418;color:#fbf1e4;padding:10px 16px;border-radius:14px;z-index:60;font-size:13.5px;max-width:90%"></div>
+<div id="pm" hidden style="position:fixed;inset:0;z-index:50;background:rgba(40,25,15,.45);display:grid;place-items:center;padding:20px" onclick="if(event.target===this)closeProfile()"><div class="card" style="max-width:380px;width:100%;margin:0"><h2><i>👤</i>Profile</h2><div id="pm-body"></div><button class="btn p" style="width:100%;margin-top:10px" onclick="closeProfile()">Done</button></div></div>
+<div id="lm" hidden style="position:fixed;inset:0;z-index:50;background:rgba(40,25,15,.45);display:grid;place-items:center;padding:20px"><div class="card" style="max-width:380px;width:100%;margin:0"><h2><i>💵</i>Add payment</h2><div class="note" id="lm-info" data-u style="margin-bottom:8px"></div>
+<div class="row"><div class="ic">💰</div><label>Amount</label><input type="text" data-n inputmode="decimal" id="lp-a" placeholder="0"></div>
+<div class="row"><div class="ic">📅</div><label>Date</label><input type="date" id="lp-d" style="width:160px;text-align:left"></div>
+<div class="row"><div class="ic">📝</div><input class="nm" type="text" id="lp-n" placeholder="Note (optional)"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" onclick="lFull()">✓ Full remaining</button><button class="btn p" style="flex:1" onclick="lPaySave()">Save payment</button><button class="btn" onclick="lPayClose()">Cancel</button></div></div></div>
+<script>
+const KEY='ss-finance-v1';
+const FX=[['rent','House Rent','🏠'],['wife','Wife (monthly expenses)','👩'],['elec','Electricity Bill','⚡'],['gas','Gas Bill','🔥'],['net','Internet Bill','📶'],['food','Foods & Grocery','🍚'],['med','Medical Bills','💊'],['shop','Shopping','🛍️']];
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const PAL=['#3a2418','#6f4a2f','#a1714a','#c8a27c','#e0ad55','#b3392f','#d9c3a5','#7d8f6a','#9a7aa0','#5f8a8b'];
+const fx=(a,b,c,d,e,f,g)=>({rent:a,elec:b,gas:c,net:d,food:e,med:f,shop:g});
+const curId=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const blankM=id=>({id,ot:0,att:0,abs:0,fixed:fx(0,0,0,0,0,0,0),misc:[],note:''});
+const seed=()=>({done:false,p:{name:'',id:'',section:'',company:''},s:{basic:0,house:0,med:0,travel:0,food:0,rate:0,tiffin:0,night:0,tfAfter:10,lag:1,ds:'08:00',de:'16:00'},ot:[],loans:[],view:'dash',months:[blankM(curId())]});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.months)S=seed();
+if(!S.p){S.p={name:'',id:'',section:'',company:''};S.done=true}
+S.ot=S.ot||[];S.loans=S.loans||[];
+const migZ=o=>{if(!o.zOv){o.months.forEach(m=>{if(m.open===0)delete m.open;if(m.recv===0)delete m.recv});o.zOv=1}};migZ(S);
+if(S.s.tfAfter==null)S.s.tfAfter=10;if(S.s.lag==null)S.s.lag=1;if(!S.s.ds)S.s.ds='08:00';if(!S.s.de)S.s.de='16:00';if(S.s.tiffin==null)S.s.tiffin=100;if(S.s.night==null)S.s.night=100;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const N=v=>parseFloat(v)||0,T=n=>(n<0?'−':'')+'৳'+Math.round(Math.abs(n)).toLocaleString('en-IN');
+const K=n=>n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':Math.round(n);
+const lab=id=>{const[y,m]=id.split('-');return MN[+m-1]+' '+y};
+const otDays=id=>S.ot.filter(e=>e.date.slice(0,7)===id);
+const eH=e=>e.absent?0:N(e.hrs)+(e.night?N(e.nHrs):0),eTif=e=>(tfOk(e)&&e.tif)?N(e.tifAmt):0, eNgt=e=>e.night&&!e.absent?N(e.nightAmt):0;
+const regH=()=>{let d=(tm(S.s.de)-tm(S.s.ds))/60;if(d<=0)d+=24;return d},tfThr=()=>Math.max(0,N(S.s.tfAfter||10)-regH()),tfOk=e=>eH(e)>0&&eH(e)>=tfThr();
+const hasOv=v=>v!=null&&v!=='';
+const lag=()=>S.s.lag==null?1:N(S.s.lag),loanOn=()=>S.s.loanOn==null||N(S.s.loanOn)===1,carryOn=()=>S.s.carry==null||N(S.s.carry)===1;
+const prevId=id=>{let[y,m]=id.split('-').map(Number);m--;if(m<1){m=12;y--}return y+'-'+String(m).padStart(2,'0')};
+const nextId=id=>{let[y,m]=id.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
+function earnedOf(m){const s=S.s,gross=N(s.basic)+N(s.house)+N(s.med)+N(s.travel)+N(s.food);
+const od=otDays(m.id),daily=od.length>0;let otH=N(m.ot),tif=0,ngt=0;
+if(daily){otH=0;od.forEach(e=>{otH+=eH(e);tif+=eTif(e);ngt+=eNgt(e)})}
+const otPay=otH*N(s.rate),ded=N(m.abs)*N(s.basic)/30;
+return{gross,otPay,otH,tif,ngt,daily,ded,earned:gross+otPay+tif+ngt+N(m.att)-ded}}
+function calc(m){const e=earnedOf(m);let recvAuto=e.earned,hasPrev=true;
+if(lag()===1){const pm=S.months.find(x=>x.id===prevId(m.id));if(pm)recvAuto=earnedOf(pm).earned;else{recvAuto=0;hasPrev=false}}
+const ov=hasOv(m.recv),income=ov?N(m.recv):recvAuto;
+const fixed=FX.reduce((a,[k])=>a+N(m.fixed[k]),0),misc=m.misc.reduce((a,x)=>a+N(x[1]),0),exp=fixed+misc,lc=loanCash(m.id),loanNet=loanOn()?lc.in-lc.out:0,net=income-exp+loanNet,tracked=exp>0&&(ov||hasPrev);
+const pm=S.months.find(x=>x.id===prevId(m.id)),carryAuto=carryOn()&&pm?Math.max(0,calc(pm).closing):0,ovO=hasOv(m.open),opening=ovO?N(m.open):carryAuto,closing=tracked?opening+net:opening;
+return{...e,income,recvAuto,ov,hasPrev,opening,carryAuto,ovO,closing,fixed,misc,exp,net,loanIn:lc.in,loanOut:lc.out,loanNet,tracked,ratio:exp>0&&income>0?net/income:null}}
+const rows=()=>S.months.map(m=>({m,c:calc(m)}));
+function tabs(){document.getElementById('tabs').innerHTML=!S.done?'':`<button class="tab ${S.view==='dash'?'on':''}" onclick="go('dash')">📊 Overview</button><button class="tab ${S.view==='ot'?'on':''}" onclick="go('ot')">⏱️ OT</button><button class="tab ${S.view==='ln'?'on':''}" onclick="go('ln')">🤝 Loans</button>`+S.months.map((m,i)=>`<button class="tab ${S.view===i?'on':''}" onclick="go(${i})">${lab(m.id).slice(0,3)}</button>`).join('')+`<button class="tab" onclick="addMonth()">＋</button>`}
+function go(v){S.view=v;save();render();window.scrollTo(0,0)}
+function addMonth(){const[y,m]=S.months[S.months.length-1].id.split('-').map(Number);const ny=m===12?y+1:y,nm=m===12?1:m+1;
+S.months.push({id:ny+'-'+String(nm).padStart(2,'0'),ot:0,att:0,abs:0,fixed:fx(0,0,0,0,0,0,0),misc:[],note:''});go(S.months.length-1)}
+const inp=(k,v)=>`<input type="text" data-n inputmode="decimal" step="any" data-k="${k}" value="${v||''}" placeholder="0">`;
+function render(){if(typeof S.view==='number'&&!S.months[S.view])S.view='dash';tabs();const a=document.getElementById('app');if(!S.done){setup(a);return}S.view==='dash'?dash(a):S.view==='ot'?otView(a):S.view==='ln'?lnView(a):month(a,S.view)}
+function summary(i){const m=S.months[i],c=calc(m),pct=c.ratio==null?0:Math.max(0,Math.min(100,c.ratio*100));
+return `<div class="hero"><div class="k">${lab(m.id)} · Monthly surplus</div><div class="fl"><div><div class="v ${c.net<0?'n':''}">${T(c.net)}</div><span class="pill ${c.net<0?'n':''}">${c.tracked?(c.net>=0?'HEALTHY SURPLUS':'DEFICIT'):(c.exp>0&&!c.hasPrev&&!c.ov?'ADD LAST MONTH PAY':'NO EXPENSES YET')}</span></div>
+<div class="ringw"><div class="ring" style="--p:${pct}"></div><b>${c.ratio==null?'—':Math.round(c.ratio*100)+'%'}</b></div></div>
+<div class="chips"><div class="chip"><small>Income</small><b>${T(c.income)}</b></div><div class="chip"><small>Expenses</small><b>${T(c.exp)}</b></div><div class="chip"><small>OT total</small><b>${T(c.otPay+c.tif+c.ngt)}</b></div>${loanOn()&&(c.loanIn||c.loanOut)?`<div class="chip"><small>🤝 Loans</small><b>${c.loanNet>0?'+':''}${T(c.loanNet)}</b></div>`:''}</div></div>
+<div class="card note" style="font-size:13px;line-height:1.7"><div>🛠️ This month’s work earns <b>${T(c.earned)}</b> (Gross ${T(c.gross)} + OT ${T(c.otPay)}${c.tif+c.ngt?' + OT bills '+T(c.tif+c.ngt):''} + attendance ${T(N(m.att))}${c.ded?' − absence '+T(c.ded):''}).${lag()===1?` Paid in <b>${lab(nextId(m.id))}</b>.`:''}</div>
+${lag()===1?`<div>💵 Received this month: <b>${T(c.income)}</b> ${c.ov?'(entered by you)':c.hasPrev?'from '+lab(prevId(m.id))+' work':'(no last-month data)'}</div>`:''}
+${c.loanIn||c.loanOut?`<div>🤝 Loans: received <b>${T(c.loanIn)}</b> · paid out <b>${T(c.loanOut)}</b> = <b>${c.loanIn-c.loanOut>0?'+':''}${T(c.loanIn-c.loanOut)}</b> ${loanOn()?'(counted in balance)':'(not counted)'}</div>`:''}
+${carryOn()||c.opening?`<div>💼 Cash in hand from last month: <b>${T(c.opening)}</b> ${c.ovO?'(entered by you)':''}</div>`:''}
+<div>🧾 Fixed ${T(c.fixed)} · Misc ${T(c.misc)}</div>
+${c.tracked?`<div>✅ Left at month end: <b>${T(c.closing)}</b>${carryOn()&&c.closing>0?` → carried to <b>${lab(nextId(m.id))}</b>`:''}</div>`:''}</div>${loanLine(m.id)}`}
+function month(a,i){const m=S.months[i],c0=calc(m);
+a.innerHTML=`<div id="sum">${summary(i)}</div>
+<div class="card"><h2><i>⏱️</i>Earnings & overtime</h2>
+${c0.daily?`<div class="row"><div class="ic">🕒</div><label>Overtime · ${c0.otH}h<br><span class="note">From daily OT log${c0.tif+c0.ngt?' · bills '+T(c0.tif+c0.ngt):''}</span></label><button class="btn" onclick="go('ot')">Open OT ›</button></div>`:`<div class="row"><div class="ic">🕒</div><label>Overtime hours<br><span class="note">@ ৳${S.s.rate}/hr · or log daily in OT tab</span></label>${inp('ot',m.ot)}</div>`}
+<div class="row"><div class="ic">🎯</div><label>Attendance / tiffin</label>${inp('att',m.att)}</div>
+<div class="row"><div class="ic">🚫</div><label>Absent days</label>${inp('abs',m.abs)}</div>${lag()===1?`<div class="row"><div class="ic">💵</div><label>Pay received this month<br><span class="note">Auto from last month. Type to change, ↺ to use auto.</span></label><input type="text" data-n inputmode="decimal" step="any" data-k="recv" placeholder="${Math.round(c0.recvAuto)}" value="${hasOv(m.recv)?m.recv:''}"><button class="ib" title="Auto" onclick="clearOv('recv')">↺</button></div>`:''}${carryOn()?`<div class="row"><div class="ic">💼</div><label>Cash in hand from last month<br><span class="note">Auto from last month. Type to change, ↺ to use auto.</span></label><input type="text" data-n inputmode="decimal" step="any" data-k="open" placeholder="${Math.round(c0.carryAuto)}" value="${hasOv(m.open)?m.open:''}"><button class="ib" title="Auto" onclick="clearOv('open')">↺</button></div>`:''}</div>
+<div class="card"><h2><i>📌</i>Fixed expenses</h2>${FX.map(([k,n,e])=>`<div class="row"><div class="ic">${e}</div><label>${n}</label>${inp('fixed.'+k,m.fixed[k])}</div>`).join('')}</div>
+<div class="card"><h2><i>🧾</i>Miscellaneous</h2>${m.misc.map((x,j)=>`<div class="row"><input class="nm" type="text" placeholder="Item" data-k="misc.${j}.0" value="${x[0].replace(/"/g,'&quot;')}"><input type="text" data-n inputmode="decimal" style="width:96px;flex:none" data-k="misc.${j}.1" value="${x[1]||''}"><button class="x" onclick="delMisc(${i},${j})">×</button></div>`).join('')||'<div class="note">No items yet.</div>'}
+<div style="margin-top:10px"><button class="btn p" onclick="addMisc(${i})">＋ Add item</button></div></div>
+<div class="card"><h2><i>📝</i>Note</h2><textarea data-k="note">${m.note}</textarea></div>`}
+function addMisc(i){S.months[i].misc.push(['',0]);save();render()}
+function delMisc(i,j){S.months[i].misc.splice(j,1);save();render()}
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const p=k.split('.'),v=e.target.hasAttribute('data-n')?N(e.target.value):e.target.value;
+if(p[0]==='s')S.s[p[1]]=v;else if(p[0]==='p'){S.p[p[1]]=v;hdr();save();return}else{const m=S.months[S.view];if(p[0]==='fixed')m.fixed[p[1]]=v;else if(p[0]==='misc')m.misc[+p[1]][+p[2]]=v;else m[p[0]]=((p[0]==='open'||p[0]==='recv')&&e.target.value==='')?null:v}
+save();if(!S.done)return;if(S.view!=='dash')document.getElementById('sum').innerHTML=summary(S.view);else dashStats()});
+function dash(a){a.innerHTML=`<div id="ds"></div>
+<div class="card" id="scan-card"><h2><i>📷</i>Scan salary sheet</h2><div class="note" style="margin-bottom:10px">Take or choose a photo of your salary sheet. Claude reads the numbers, you check them, then apply. The photo is not saved in this app.</div>
+<input type="file" accept="image/*" id="sc-file" hidden onchange="scanPick(this)"><button class="btn p" id="sc-btn" onclick="scanStart()">📷 Choose photo</button><div id="sc-out" style="margin-top:10px"></div></div>
+<div class="card"><details><summary>⚙️ Salary setup</summary><div style="margin-top:8px">${[['basic','Basic salary','💼'],['house','House rent allowance','🏠'],['med','Medical allowance','💊'],['travel','Travel allowance','🚌'],['food','Food allowance','🍱'],['rate','OT rate per hour','⏱️'],['tiffin','Default tiffin bill','🍱'],['tfAfter','Tiffin when total duty reaches (hours)','⏱️'],['night','Default night bill','🌙']].map(([k,n,e])=>`<div class="row"><div class="ic">${e}</div><label>${n}</label>${inp('s.'+k,S.s[k])}</div>`).join('')}<div class="row"><div class="ic">🕗</div><label>Duty start time</label><input type="time" data-k="s.ds" value="${S.s.ds}" style="width:124px"></div><div class="row"><div class="ic">🕔</div><label>Duty end time<br><span class="note">OT starts after this</span></label><input type="time" data-k="s.de" value="${S.s.de}" style="width:124px"></div>${lagRow()}${loanRow()}${carryRow()}</div></details></div>
+<div class="card"><h2><i>🗓️</i>Add a month</h2><div class="row"><input type="month" id="am" style="flex:1;width:auto;text-align:left"><button class="btn p" onclick="addMonthPick()">＋ Add month</button></div></div>
+<div class="card"><h2><i>🔒</i>Your data</h2><div class="note" style="margin-bottom:10px">Everything is saved only on this phone, in this browser. Nothing is uploaded. Clearing browser data erases it, so keep a backup.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="backup()">💾 Backup</button><button class="btn" onclick="document.getElementById('rs-file').click()">📂 Restore</button><input type="file" accept=".json,application/json" id="rs-file" hidden onchange="restore(this)"></div>
+<details style="margin-top:10px"><summary class="note">Restore from pasted text</summary><textarea id="rs-text" placeholder="Paste backup text here" style="margin-top:8px"></textarea><button class="btn" style="margin-top:8px" onclick="restoreText(document.getElementById('rs-text').value)">Restore</button></details></div>
+<div style="display:flex;gap:8px"><button class="btn" onclick="exportCsv()">⬇️ Export CSV</button><button class="btn" onclick="ask('Erase all data on this phone and start fresh?',()=>{const l=S.lang,p=S.p;S=seed();S.lang=l;S.p=p;S.done=true;save();render()})">↺ Reset data</button></div>`;if(!window.claude){const e=$('scan-card');if(e)e.remove()}dashStats()}
+function dashStats(){const R=rows(),tr=R.filter(r=>r.c.tracked),sum=(arr,f)=>arr.reduce((a,r)=>a+f(r),0);
+const inc=sum(R,r=>r.c.income),tinc=sum(tr,r=>r.c.income),texp=sum(tr,r=>r.c.exp),tnet=sum(tr,r=>r.c.net),ot=sum(R,r=>r.c.otH),otPay=sum(R,r=>r.c.otPay+r.c.tif+r.c.ngt);
+const mx=Math.max(1,...R.map(r=>Math.max(r.c.income,r.c.exp))),lastM=R[R.length-1],lastT=tr[tr.length-1],pend=lag()===1&&lastM?lastM.c.earned:0;
+const cats=FX.map(([k,n,e])=>[e+' '+n,sum(R,r=>N(r.m.fixed[k]))]);cats.push(['🧾 Miscellaneous',sum(R,r=>r.c.misc)]);
+const cl=cats.filter(c=>c[1]>0).sort((a,b)=>b[1]-a[1]),ct=sum(cl.map(c=>({c:c[1]})),r=>r.c)||1;
+let acc=0;const grad=cl.map((c,i)=>{const s=acc/ct*100;acc+=c[1];return PAL[i%PAL.length]+' '+s+'% '+(acc/ct*100)+'%'}).join(',');
+const best=tr.length?tr.reduce((a,b)=>b.c.net>a.c.net?b:a):null,worst=tr.length?tr.reduce((a,b)=>b.c.net<a.c.net?b:a):null;
+const otm=R.filter(r=>r.c.otH>0),rentShare=tinc?sum(tr,r=>N(r.m.fixed.rent))/tinc:0;let bal=0;
+document.getElementById('ds').innerHTML=`<div class="hero"><div class="k">Total saved · tracked months</div><div class="v ${tnet<0?'n':''}">${T(tnet)}</div><span class="pill ${tnet<0?'n':''}">${tr.length} of ${R.length} months tracked</span>
+<div class="chips"><div class="chip"><small>Income</small><b>${T(inc)}</b></div><div class="chip"><small>Expenses</small><b>${T(texp)}</b></div><div class="chip"><small>OT total</small><b>${T(otPay)} · ${ot}h</b></div></div></div>
+${pend>0?`<div class="card"><h2><i>⏳</i>Waiting to be paid</h2><div class="big">${T(pend)}</div><div class="note">${lab(lastM.m.id)} work · pay in ${lab(nextId(lastM.m.id))}</div></div>`:''}
+${lastT?`<div class="card"><h2><i>💼</i>Cash in hand</h2><div class="big">${T(lastT.c.closing)}</div><div class="note">${lab(lastT.m.id)} · left at month end${carryOn()&&lastT.c.closing>0?' → carried to '+lab(nextId(lastT.m.id)):''}</div></div>`:''}
+<div class="card" onclick="go('ot')" style="cursor:pointer"><h2><i>⏱️</i>OT account<span class="note" style="margin-left:auto">Open ›</span></h2><div style="display:flex;gap:8px"><div class="mini"><small>Total OT</small><b>${T(otPay)}</b></div><div class="mini"><small>Hours</small><b>${ot}h</b></div><div class="mini"><small>Days logged</small><b>${S.ot.length}</b></div></div></div>
+<div class="card" onclick="go('ln')" style="cursor:pointer"><h2><i>🤝</i>Loans<span class="note" style="margin-left:auto">Open ›</span></h2><div style="display:flex;gap:8px">${(()=>{const t=lnTotals();return`<div class="mini"><small>You owe</small><b>${T(t.owe)}</b></div><div class="mini"><small>You will get</small><b>${T(t.get)}</b></div><div class="mini"><small>Net</small><b class="${t.net<0?'neg':'pos'}">${T(t.net)}</b></div>`})()}</div></div>
+<div class="card"><h2><i>📈</i>Income vs expenses</h2><div class="chart">${R.map(r=>`<div class="cg"><div class="bars"><div class="bw"><div class="bv">${K(r.c.income)}</div><div class="b i" style="height:${r.c.income/mx*82}%"></div></div><div class="bw"><div class="bv">${r.c.exp?K(r.c.exp):''}</div><div class="b e" style="height:${r.c.exp/mx*82}%"></div></div></div><div class="cl">${lab(r.m.id).slice(0,3)}</div></div>`).join('')}</div>
+<div class="leg"><span><s style="background:var(--gold)"></s>Income</span><span><s style="background:var(--red)"></s>Expenses</span></div></div>
+<div class="card"><h2><i>🍩</i>Where the money goes</h2><div class="dn"><div class="donut"><div class="dc" style="background:conic-gradient(${grad||'#eadfce 0 100%'})"></div><b><div>${T(ct===1?0:ct)}<small>spent</small></div></b></div>
+<div class="lg">${cl.map((c,i)=>`<div><i style="background:${PAL[i%PAL.length]}"></i><span>${c[0]}</span><em>${(c[1]/ct*100).toFixed(0)}%</em></div>`).join('')}</div></div></div>
+<div class="card"><h2><i>💡</i>Insights</h2>
+${best?`<div class="ins"><span>🏆</span><div>Best month: <b>${lab(best.m.id)}</b> saved ${T(best.c.net)}.</div></div>`:''}
+${worst&&worst!==best?`<div class="ins"><span>⚠️</span><div>Toughest month: <b>${lab(worst.m.id)}</b> (${T(worst.c.net)}).</div></div>`:''}
+${otm.length?`<div class="ins"><span>⏱️</span><div>OT averages ${(ot/otm.length).toFixed(0)} hrs in months you worked it, adding up to ${T(Math.max(...otm.map(r=>r.c.otPay)))} in one month. Total OT earned: ${T(otPay)}.</div></div>`:''}
+${rentShare?`<div class="ins"><span>🏠</span><div>House rent took ${(rentShare*100).toFixed(0)}% of income in tracked months.</div></div>`:''}
+<div class="ins"><span>ℹ️</span><div>Months with no expenses entered are left out of savings totals, so numbers stay honest.</div></div></div>
+<div class="card scroll"><h2><i>🗓️</i>Monthly table</h2><table><tr><th>Month</th><th>OT</th><th>Income</th><th>Expenses</th><th>Net</th><th>In hand</th></tr>
+${R.map(r=>{if(r.c.tracked)bal+=r.c.net;return`<tr><td>${lab(r.m.id)}</td><td>${r.c.otH}h</td><td>${T(r.c.income)}</td><td>${r.c.tracked?T(r.c.exp):'—'}</td><td class="${r.c.net>=0?'pos':'neg'}">${r.c.tracked?T(r.c.net):'—'}</td><td>${r.c.tracked?T(r.c.closing):'—'}</td></tr>`}).join('')}</table></div>`}
+function exportCsv(){const R=rows(),h='Month,OT hours,OT pay,Received,Earned,Fixed,Misc,Expenses,Net\n';
+const csv=h+R.map(r=>[lab(r.m.id),r.c.otH,r.c.otPay.toFixed(2),r.c.income.toFixed(2),r.c.earned.toFixed(2),r.c.fixed,r.c.misc,r.c.exp,r.c.net.toFixed(2)].join(',')).join('\n');
+saveFile('my-finances.csv',csv,'text/csv')}
+/* ===== SMART OT MODULE ===== */
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],$=id=>document.getElementById(id);
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dow=s=>DOW[new Date(s+'T00:00:00').getDay()];
+const fd=s=>dow(s)+', '+(+s.slice(8))+' '+MN[+s.slice(5,7)-1]+' '+s.slice(0,4);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tm=t=>{if(!t)return null;const[x,y]=t.split(':').map(Number);return x*60+y};
+const eAmt=e=>eH(e)*N(S.s.rate)+eTif(e)+eNgt(e);
+let F={id:null},Q={from:'',to:'',q:'',nt:false,tf:false,ab:false};
+function ensureMonth(id){if(!S.months.some(m=>m.id===id)){S.months.push({id,ot:0,att:0,abs:0,fixed:fx(0,0,0,0,0,0,0),misc:[],note:''});S.months.sort((a,b)=>a.id<b.id?-1:1)}}
+function otView(a){
+a.innerHTML=`<div id="oth"></div>
+<div class="card" id="oform"><h2><i>➕</i><span id="ft">Add OT entry</span><button class="x sheetx" onclick="resetForm()">×</button></h2>
+<div class="row"><div class="ic">📅</div><label>Date</label><input type="date" id="f-date" style="width:160px;text-align:left" oninput="updForm()"></div>
+<div class="row"><div class="ic">🚫</div><label>Absent that day<br><span class="note">No OT is counted</span></label><label class="sw"><input type="checkbox" id="f-abs" onchange="updForm()"><span></span></label></div>
+<div id="f-wrap"><div class="row"><div class="ic">⏱️</div><label>OT hours<br><span class="note">After regular duty (ends ${S.s.de})</span></label><input type="text" data-n inputmode="decimal" step="0.5" id="f-hrs" placeholder="0" oninput="updForm()"></div>
+<div class="qk">${[1,2,3,4,5,6].map(h=>`<button class="qb" onclick="qh(${h})">${h}h</button>`).join('')}</div>
+<div class="row"><div class="ic">🕔</div><label>Left office at<br><span class="note">Optional · fills OT hours</span></label><input type="time" id="f-out" style="width:124px" oninput="fromOut()"></div>
+<div class="row"><div class="ic">🌙</div><label>Night OT that day<br><span class="note">Past-midnight hours stay on this date</span></label><label class="sw"><input type="checkbox" id="f-night" onchange="updForm()"><span></span></label></div>
+<div id="f-nb" hidden>
+<div class="row"><div class="ic">🌙</div><label>Night OT hours<br><span class="note">Separate from day OT</span></label><input type="text" data-n inputmode="decimal" step="0.5" id="f-nhr" placeholder="0" oninput="updForm()"></div>
+<div class="row"><div class="ic">🌅</div><label>Worked until<br><span class="note">Next morning · fills night hours</span></label><input type="time" id="f-nout" style="width:124px" oninput="fromNight()"></div>
+<div class="row"><div class="ic">💰</div><label>Night bill<br><span class="note">Editable</span></label><input type="text" data-n inputmode="decimal" id="f-na" oninput="updForm()"></div></div>
+<div class="row" id="f-tb" hidden><div class="ic">🍱</div><label>Tiffin bill<br><span class="note" id="f-tn"></span></label><label class="sw"><input type="checkbox" id="f-tif" checked onchange="updForm()"><span></span></label><input type="text" data-n inputmode="decimal" id="f-ta" oninput="updForm()" style="width:90px"></div></div>
+<div class="row"><div class="ic">📝</div><input class="nm" type="text" id="f-note" placeholder="Note (optional)"></div>
+<div class="pv" id="f-pv"></div>
+<div style="display:flex;gap:8px"><button class="btn p" id="f-save" onclick="saveOt()">＋ Add entry</button><button class="btn" id="f-cancel" onclick="resetForm()" hidden>Cancel</button></div></div>
+<div class="card"><h2><i>🔎</i>Filter & search</h2>
+<div class="row"><span class="note">From</span><input type="date" id="q-from" style="flex:1;width:auto;text-align:left" oninput="setQ()"><span class="note">To</span><input type="date" id="q-to" style="flex:1;width:auto;text-align:left" oninput="setQ()"></div>
+<div class="qk"><button class="qb" onclick="preset('m')">This month</button><button class="qb" onclick="preset(7)">7 days</button><button class="qb" onclick="preset(30)">30 days</button><button class="qb" onclick="preset('')">All</button></div>
+<div class="row"><input class="nm" type="search" id="q-q" placeholder="Search date or note (Fri, Aug, 2026-10…)" oninput="setQ()"></div>
+<div class="qk" style="margin-bottom:0"><button class="qb" id="q-nt" onclick="tg('nt')">🌙 Night only</button><button class="qb" id="q-tf" onclick="tg('tf')">🍱 Tiffin only</button><button class="qb" id="q-ab" onclick="tg('ab')">🚫 Absent only</button></div></div>
+<div id="olist"></div>`;
+$('q-from').value=Q.from;$('q-to').value=Q.to;$('q-q').value=Q.q;resetForm();otList()}
+function formRead(){const night=$('f-night').checked&&!$('f-abs').checked;return{absent:$('f-abs').checked,date:$('f-date').value,hrs:N($('f-hrs').value),night,nHrs:night?N($('f-nhr').value):0,nightAmt:N($('f-na').value),tif:$('f-tif').checked,tifAmt:N($('f-ta').value),note:$('f-note').value}}
+function resetForm(){F.id=null;$('f-date').value=ds(new Date());['f-hrs','f-out','f-nhr','f-nout','f-note'].forEach(i=>$(i).value='');$('f-night').checked=false;$('f-abs').checked=false;$('f-tif').checked=true;$('f-na').value=S.s.night;$('f-ta').value=S.s.tiffin;$('oform').classList.remove('sheet');$('ft').textContent='Add OT entry';$('f-save').textContent='＋ Add entry';$('f-cancel').hidden=true;updForm()}
+function qh(h){$('f-hrs').value=h;updForm()}
+function fromOut(){const o=tm($('f-out').value),d=tm(S.s.de);if(o==null)return;$('f-hrs').value=Math.max(0,Math.round((o-d)/60*4)/4)||'';updForm()}
+function fromNight(){const o=tm($('f-nout').value),d=tm(S.s.de),st=tm(S.s.ds);if(o==null)return;const end=o>=720?o:1440+Math.min(o,st),start=d+N($('f-hrs').value)*60;$('f-nhr').value=Math.max(0,Math.round((end-start)/60*4)/4)||'';updForm()}
+function updForm(){const f=formRead(),th=f.absent?0:f.hrs+f.nHrs,ex=S.ot.find(x=>x.date===f.date&&x.id!==F.id);
+$('f-wrap').hidden=f.absent;$('f-nb').hidden=!f.night;$('f-tb').hidden=!(th>0&&th>=tfThr());$('f-tn').textContent='Total duty '+N(S.s.tfAfter||10)+'h+ (regular '+Math.round(regH()*10)/10+'h + OT '+Math.round(tfThr()*10)/10+'h)';
+const t=th>0&&th>=tfThr()&&f.tif?f.tifAmt:0,n=f.night?f.nightAmt:0,b=th*N(S.s.rate),win=Math.round((1440-tm(S.s.de)+tm(S.s.ds))/6)/10;
+$('f-pv').innerHTML=`<div>${f.hrs}h${f.night?` + ${f.nHrs}h night`:''} = <b>${th}h</b> × ৳${S.s.rate} = <b>${T(b)}</b>${t?` + tiffin <b>${T(t)}</b>`:''}${n?` + night bill <b>${T(n)}</b>`:''}</div><div class="tot">Total ${T(b+t+n)}</div>${f.night?`<div class="note">Night window: ${S.s.de} → ${S.s.ds} next day (${win}h max)</div>`:''}${f.night&&th>win?`<div class="note neg">⚠️ ${th}h is more than the ${win}h window.</div>`:''}${ex?`<div class="note">⚠️ ${fd(f.date)} already has ${eH(ex)}h. Saving will replace it.</div>`:''}`;if(f.absent)$('f-pv').innerHTML=`<div>🚫 Absent: no OT counted</div><div class="tot">Total ৳0</div>`}
+function saveOt(){const f=formRead();if(!f.date||(!f.absent&&!(f.hrs+f.nHrs>0))){$('f-pv').innerHTML='<span class="neg">Please enter a date and OT hours first.</span>';return}
+const e={id:F.id||Date.now().toString(36),date:f.date,absent:f.absent,hrs:f.absent?0:f.hrs,nHrs:f.absent?0:f.nHrs,night:f.night,nightAmt:f.nightAmt,tif:f.tif,tifAmt:f.tifAmt,note:f.note};
+S.ot=S.ot.filter(x=>x.id!==e.id&&x.date!==e.date);S.ot.push(e);ensureMonth(e.date.slice(0,7));save();resetForm();otList()}
+function editOt(id){const e=S.ot.find(x=>x.id===id);if(!e)return;F.id=id;$('f-date').value=e.date;$('f-hrs').value=e.hrs||'';$('f-out').value='';$('f-nout').value='';$('f-abs').checked=!!e.absent;$('f-night').checked=!!e.night;$('f-nhr').value=e.nHrs||'';$('f-na').value=e.nightAmt;$('f-tif').checked=!!e.tif;$('f-ta').value=e.tifAmt;$('f-note').value=e.note||'';$('oform').classList.add('sheet');$('oform').scrollTop=0;$('ft').textContent='Edit OT entry';$('f-save').textContent='✓ Save changes';$('f-cancel').hidden=false;updForm();$('oform').scrollIntoView({behavior:'smooth',block:'center'})}
+function delOt(id){ask('Delete this OT entry?',()=>{S.ot=S.ot.filter(x=>x.id!==id);save();resetForm();otList()})}
+function setQ(){Q.from=$('q-from').value;Q.to=$('q-to').value;Q.q=$('q-q').value;otList()}
+function preset(p){const t=new Date();if(p==='m'){Q.from=ds(new Date(t.getFullYear(),t.getMonth(),1));Q.to=ds(new Date(t.getFullYear(),t.getMonth()+1,0))}else if(p){Q.to=ds(t);Q.from=ds(new Date(t.getFullYear(),t.getMonth(),t.getDate()-p+1))}else{Q.from=Q.to=''}
+$('q-from').value=Q.from;$('q-to').value=Q.to;otList()}
+function tg(k){Q[k]=!Q[k];otList()}
+const isTf=e=>tfOk(e)&&e.tif;
+const filt=()=>S.ot.filter(e=>(!Q.from||e.date>=Q.from)&&(!Q.to||e.date<=Q.to)&&(!Q.nt||e.night)&&(!Q.tf||isTf(e))&&(!Q.ab||e.absent)&&(!Q.q||(fd(e.date)+' '+e.date+' '+(e.note||'')).toLowerCase().includes(Q.q.toLowerCase()))).sort((a,b)=>a.date<b.date?1:-1);
+function otList(){const L=filt(),sm=(arr,f)=>arr.reduce((a,e)=>a+f(e),0);
+$('q-nt').classList.toggle('on',Q.nt);$('q-tf').classList.toggle('on',Q.tf);$('q-ab').classList.toggle('on',Q.ab);
+const ab=L.filter(e=>e.absent).length,wd=Math.max(1,L.length-ab),hrs=sm(L,eH),pay=hrs*N(S.s.rate),tif=sm(L,eTif),ngt=sm(L,eNgt),tot=pay+tif+ngt,aH=sm(S.ot,eH),aT=sm(S.ot,eAmt);
+const rng=(Q.from||Q.to)?(Q.from||'…')+' → '+(Q.to||'…'):'All time';
+$('oth').innerHTML=`<div class="hero"><div class="k">OT account · ${rng}</div><div class="v">${T(tot)}</div><span class="pill">${L.length} day${L.length===1?'':'s'} · ${hrs}h${ab?` · 🚫 ${ab}`:''}</span>
+<div class="chips"><div class="chip"><small>OT pay</small><b>${T(pay)}</b></div><div class="chip"><small>🍱 Tiffin</small><b>${T(tif)}</b></div><div class="chip"><small>🌙 Night</small><b>${T(ngt)}</b></div></div>
+<div style="margin-top:12px;font-size:12px;opacity:.8">All logged: ${aH}h · ${T(aT)} · rate ৳${S.s.rate}/hr</div></div>`;
+if(!L.length){$('olist').innerHTML=`<div class="card note" style="text-align:center">${S.ot.length?'No entries match this filter.':'No daily OT yet. Add your first day above. Months with daily entries use this log; other months keep their manual hours.'}</div>`;return}
+const best=L.reduce((a,b)=>eH(b)>eH(a)?b:a),wk=ds(new Date(Date.now()-6*864e5)),h7=sm(S.ot.filter(e=>e.date>=wk),eH);
+const nN=L.filter(e=>e.night).length,tN=L.filter(isTf).length,nh=sm(L,e=>e.night?N(e.nHrs):0);
+const grp={};L.forEach(e=>{const k=e.date.slice(0,7);(grp[k]=grp[k]||[]).push(e)});
+const ch=[...L].reverse().slice(-14),mx=Math.max(10,...ch.map(eH));
+$('olist').innerHTML=`<div class="card"><h2><i>🧠</i>Smart summary</h2><div class="sg">
+<div class="mini"><small>Avg per day</small><b>${(hrs/wd).toFixed(1)}h</b></div><div class="mini"><small>Best day</small><b>${eH(best)}h · ${+best.date.slice(8)} ${MN[+best.date.slice(5,7)-1]}</b></div>
+<div class="mini"><small>Night days · hours</small><b>${nN} · ${nh}h</b></div><div class="mini"><small>Tiffin days</small><b>${tN}</b></div>
+<div class="mini"><small>Last 7 days</small><b>${h7}h</b></div><div class="mini"><small>Avg earned / day</small><b>${T(tot/wd)}</b></div></div></div>
+<div class="card"><h2><i>📊</i>Daily hours</h2><div class="chart" style="height:130px">${ch.map(e=>`<div class="cg"><div class="bars"><div class="bw" style="width:75%"><div class="bv">${eH(e)}</div><div class="b i" style="height:${eH(e)/mx*82}%;${tfOk(e)?'background:linear-gradient(180deg,#e7a08f,#b3392f)':''}"></div></div></div><div class="cl">${+e.date.slice(8)}</div></div>`).join('')}</div><div class="leg"><span><s style="background:var(--gold)"></s>No tiffin</span><span><s style="background:var(--red)"></s>Tiffin day</span></div></div>
+<div class="card"><h2><i>🗓️</i>By month</h2>${Object.keys(grp).sort().reverse().map(k=>{const g=grp[k];return`<div class="row"><div class="ic">📅</div><label>${lab(k)}<br><span class="note">${g.length} days · ${sm(g,eH)}h${lag()===1?' · pay in '+lab(nextId(k)):''}</span></label><b>${T(sm(g,eAmt))}</b></div>`}).join('')}</div>
+<div class="card"><h2><i>📋</i>Entries</h2>${L.map(e=>`<div class="ent"><div class="dt"><b>${+e.date.slice(8)}</b><small>${dow(e.date)}</small></div><div class="em"><div><b>${e.absent?'🚫 Absent':eH(e)+'h'}</b> <span class="note">${MN[+e.date.slice(5,7)-1]} ${e.date.slice(0,4)}</span></div><div class="bd">${e.absent?`<span class="tag n">No OT counted</span>`:''}${e.night?`<span class="tag">🌙 ${N(e.nHrs)}h night${eNgt(e)?' · '+T(eNgt(e)):''}</span>`:''}${isTf(e)?`<span class="tag">🍱 ${T(eTif(e))}</span>`:''}${e.note?`<span class="tag n" data-u>${esc(e.note)}</span>`:''}</div></div><div class="ea"><b>${T(eAmt(e))}</b><div><button class="ib" onclick="editOt('${e.id}')">✏️</button><button class="ib" onclick="delOt('${e.id}')">🗑️</button></div></div></div>`).join('')}</div>`}
+
+/* ===== LOANS (taken & given) ===== */
+const paidOf=l=>(l.pays||[]).reduce((a,p)=>a+N(p.amt),0),remOf=l=>Math.max(0,N(l.amt)-paidOf(l));
+const fdS=x=>(+x.slice(8))+' '+MN[+x.slice(5,7)-1]+' '+x.slice(0,4);
+function lnTotals(){let owe=0,get=0,open=0;S.loans.forEach(l=>{const r=remOf(l);if(r>0)open++;if(l.dir==='took')owe+=r;else get+=r});return{owe,get,net:get-owe,open}}
+function loanCash(mid){let i=0,o=0;S.loans.forEach(l=>{if(l.date.slice(0,7)===mid){if(l.dir==='took')i+=N(l.amt);else o+=N(l.amt)}(l.pays||[]).forEach(p=>{if(p.date.slice(0,7)===mid){if(l.dir==='took')o+=N(p.amt);else i+=N(p.amt)}})});return{in:i,out:o}}
+const loanLine=id=>{if(loanOn())return'';const c=loanCash(id);return c.in||c.out?`<div class="note" style="margin:-8px 4px 14px">Loan cash · received ${T(c.in)} · paid ${T(c.out)} · not in surplus</div>`:''};
+let LF={id:null,dir:'took'},LQ={t:'all',q:''},LP={id:null};
+function lnView(a){a.innerHTML=`<div id="lh"></div>
+<div class="card" id="lform"><h2><i>➕</i><span id="lft">Add a loan</span><button class="x sheetx" onclick="lReset()">×</button></h2>
+<div class="qk" style="margin-top:0"><button class="qb" id="l-t1" onclick="lDir('took')">📥 I took a loan</button><button class="qb" id="l-t2" onclick="lDir('gave')">📤 I gave a loan</button></div>
+<div class="row"><div class="ic">🙂</div><input class="nm" type="text" id="l-p" placeholder="Person name"></div>
+<div class="row"><div class="ic">💰</div><label>Amount</label><input type="text" data-n inputmode="decimal" id="l-a" placeholder="0"></div>
+<div class="row"><div class="ic">📅</div><label>Date</label><input type="date" id="l-d" style="width:160px;text-align:left"></div>
+<div class="row"><div class="ic">⏳</div><label>Due date (optional)</label><input type="date" id="l-due" style="width:160px;text-align:left"></div>
+<div class="row"><div class="ic">🗓️</div><label>Instalment per month (optional)</label><input type="text" data-n inputmode="decimal" id="l-i" placeholder="0"></div>
+<div class="row"><div class="ic">📝</div><input class="nm" type="text" id="l-n" placeholder="Note (optional)"></div>
+<div style="display:flex;gap:8px"><button class="btn p" id="l-save" onclick="lSave()">＋ Save loan</button><button class="btn" id="l-cancel" onclick="lReset()" hidden>Cancel</button></div></div>
+<div class="card"><h2><i>🔎</i>Filter & search</h2><div class="qk">${[['all','All'],['took','I took'],['gave','I gave'],['open','Open'],['done','Settled']].map(([k,n])=>`<button class="qb" id="lq-${k}" onclick="lQ('${k}')">${n}</button>`).join('')}</div>
+<div class="row"><input class="nm" type="search" id="lq-q" placeholder="Search person or note" oninput="LQ.q=this.value;lList()"></div></div>
+<div id="llist"></div>
+<div class="card"><details><summary>ℹ️ How it is counted</summary><div style="margin-top:10px;font-size:13.5px;line-height:1.7">
+<div class="ins"><span>1</span><div>Remaining = loan amount − all payments made so far.</div></div>
+<div class="ins"><span>2</span><div>You owe = total remaining of the loans you took.</div></div>
+<div class="ins"><span>3</span><div>You will get = total remaining of the loans you gave.</div></div>
+<div class="ins"><span>4</span><div>Net = You will get − You owe. Positive means others owe you more.</div></div>
+<div class="ins"><span>5</span><div>Pay in one go or in parts. Every payment reduces the remaining. A loan is settled when the remaining reaches ৳0.</div></div>
+<div class="ins"><span>6</span><div>Loan money is added to or deducted from the month it happened in, so your monthly balance changes. You can turn this off in Overview → Salary setup.</div></div>
+<div class="ins"><span>💡</span><div>Example: you took ৳10,000 and paid ৳2,000 then ৳3,000. Remaining = ৳5,000.</div></div></div></details></div>`;
+$('lq-q').value=LQ.q;lReset();lList()}
+function lDir(d){LF.dir=d;$('l-t1').classList.toggle('on',d==='took');$('l-t2').classList.toggle('on',d==='gave')}
+function lReset(){LF.id=null;['l-p','l-a','l-due','l-i','l-n'].forEach(i=>$(i).value='');$('l-d').value=ds(new Date());$('lform').classList.remove('sheet');$('lft').textContent='Add a loan';$('l-save').textContent='＋ Save loan';$('l-cancel').hidden=true;lDir(LF.dir)}
+function lQ(k){LQ.t=k;lList()}
+function lSave(){const person=$('l-p').value.trim(),amt=N($('l-a').value);if(!person||!(amt>0)){toast('Enter the person and a loan amount.');return}
+const old=LF.id&&S.loans.find(x=>x.id===LF.id);
+const l={id:LF.id||Date.now().toString(36),dir:LF.dir,person,amt,date:$('l-d').value||ds(new Date()),due:$('l-due').value,inst:N($('l-i').value),note:$('l-n').value,pays:old?old.pays:[]};
+S.loans=S.loans.filter(x=>x.id!==l.id);S.loans.push(l);save();lReset();lList()}
+function lEdit(id){const l=S.loans.find(x=>x.id===id);if(!l)return;LF.id=id;lDir(l.dir);$('l-p').value=l.person;$('l-a').value=l.amt;$('l-d').value=l.date;$('l-due').value=l.due||'';$('l-i').value=l.inst||'';$('l-n').value=l.note||'';$('lform').classList.add('sheet');$('lform').scrollTop=0;$('lft').textContent='Edit loan';$('l-save').textContent='✓ Save changes';$('l-cancel').hidden=false;$('l-p').scrollIntoView({behavior:'smooth',block:'center'})}
+function lDel(id){ask('Delete this loan and all its payments?',()=>{S.loans=S.loans.filter(x=>x.id!==id);save();lList()})}
+function lPay(id){const l=S.loans.find(x=>x.id===id);if(!l)return;LP.id=id;$('lm-info').textContent=l.person+' · '+tl('Remaining '+T(remOf(l)));$('lp-a').value='';$('lp-d').value=ds(new Date());$('lp-n').value='';$('lm').hidden=false}
+function lFull(){const l=S.loans.find(x=>x.id===LP.id);if(l)$('lp-a').value=remOf(l)}
+function lPayClose(){$('lm').hidden=true}
+function lPaySave(){const l=S.loans.find(x=>x.id===LP.id);if(!l)return;let a=N($('lp-a').value);if(!(a>0)){toast('Enter a payment amount.');return}
+const r=remOf(l);if(a>r){a=r;toast('More than the remaining. Reduced to the remaining balance.')}
+(l.pays=l.pays||[]).push({id:Date.now().toString(36),date:$('lp-d').value||ds(new Date()),amt:a,note:$('lp-n').value});save();lPayClose();lList()}
+function lPayDel(lid,pid){ask('Delete this payment?',()=>{const l=S.loans.find(x=>x.id===lid);if(l)l.pays=l.pays.filter(p=>p.id!==pid);save();lList()})}
+function lList(){const t=lnTotals();
+$('lh').innerHTML=`<div class="hero"><div class="k">Loan account · Net position</div><div class="v ${t.net<0?'n':''}">${T(t.net)}</div><span class="pill ${t.net<0?'n':''}">${t.open?(t.net>0?'You will get more':t.net<0?'You owe more':'Even'):'All clear'}</span>
+<div class="chips"><div class="chip"><small>You owe</small><b>${T(t.owe)}</b></div><div class="chip"><small>You will get</small><b>${T(t.get)}</b></div><div class="chip"><small>Open loans</small><b>${t.open}</b></div></div></div>`;
+['all','took','gave','open','done'].forEach(k=>$('lq-'+k).classList.toggle('on',LQ.t===k));
+const q=LQ.q.toLowerCase(),td=ds(new Date());
+const L=S.loans.filter(l=>(LQ.t==='all'||((LQ.t==='took'||LQ.t==='gave')?l.dir===LQ.t:LQ.t==='open'?remOf(l)>0:remOf(l)===0))&&(!q||(l.person+' '+(l.note||'')).toLowerCase().includes(q))).sort((a,b)=>(remOf(b)>0)-(remOf(a)>0)||(a.date<b.date?1:-1));
+const cards=L.map(l=>{const r=remOf(l),pd=paidOf(l),pc=N(l.amt)?Math.min(100,pd/N(l.amt)*100):0,od=r>0&&l.due&&l.due<td,ml=l.inst>0&&r>0?Math.ceil(r/l.inst):0,pays=l.pays||[];
+return`<div class="card"><div class="fl"><div style="min-width:0"><b data-u style="font-size:16px">${esc(l.person)}</b><div class="bd" style="margin-top:4px"><span class="tag">${l.dir==='took'?'📥 Borrowed':'📤 Lent'}</span>${r===0?'<span class="tag" style="background:#e3efe3;color:var(--pos)">✓ Settled</span>':''}${od?'<span class="tag" style="background:#f8e0dc;color:var(--red)">⚠️ Overdue</span>':''}</div></div><div style="text-align:right"><div class="note">Remaining</div><b style="font-size:21px" class="${r===0?'':l.dir==='took'?'neg':'pos'}">${T(r)}</b></div></div>
+<div class="tr2"><div style="width:${pc}%"></div></div>
+<div class="note">Paid ${T(pd)} / ${T(l.amt)} · ${fdS(l.date)}${l.due?' · Due '+fdS(l.due):''}${ml?' · ≈ '+ml+(ml===1?' month':' months')+' left':''}</div>
+${l.note?`<div class="note" data-u>${esc(l.note)}</div>`:''}
+${pays.length?`<details style="margin-top:6px"><summary class="note">Payments (${pays.length})</summary>${pays.slice().sort((a,b)=>a.date<b.date?1:-1).map(p=>`<div class="row"><div class="ic">💵</div><label>${fdS(p.date)}${p.note?` · <span data-u>${esc(p.note)}</span>`:''}</label><b>${T(p.amt)}</b><button class="x" onclick="lPayDel('${l.id}','${p.id}')">×</button></div>`).join('')}</details>`:''}
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${r>0?`<button class="btn p" onclick="lPay('${l.id}')">＋ Add payment</button>`:''}<button class="btn" onclick="lEdit('${l.id}')">✏️ Edit</button><button class="btn" onclick="lDel('${l.id}')">🗑️</button></div></div>`}).join('');
+const km=new Set();S.loans.forEach(l=>{km.add(l.date.slice(0,7));(l.pays||[]).forEach(p=>km.add(p.date.slice(0,7)))});
+const cash=km.size?`<div class="card scroll"><h2><i>🗓️</i>Loan cash by month</h2><table><tr><th>Month</th><th>In</th><th>Out</th><th>Net</th></tr>${[...km].sort().reverse().map(k=>{const c=loanCash(k);return`<tr><td>${lab(k)}</td><td class="pos">${T(c.in)}</td><td class="neg">${T(c.out)}</td><td>${T(c.in-c.out)}</td></tr>`}).join('')}</table></div>`:'';
+$('llist').innerHTML=(cards||`<div class="card note" style="text-align:center">${S.loans.length?'No loans match this filter.':'No loans yet. Add one above.'}</div>`)+cash}
+
+/* ===== NUMBER FIELDS: accept Bangla digits ===== */
+const nrm=v=>{v=String(v).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^0-9.]/g,'');const i=v.indexOf('.');return i>-1?v.slice(0,i+1)+v.slice(i+1).replace(/\./g,''):v};
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-n')){const c=nrm(t.value);if(c!==t.value)t.value=c}},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-n')&&t.value)setTimeout(()=>{try{t.setSelectionRange(0,t.value.length)}catch(_){}},60)});
+function clearOv(k){const m=S.months[S.view];if(!m)return;m[k]=null;save();month(document.getElementById('app'),S.view)}
+/* ===== SHARING: PROFILE, BACKUP, DIALOGS ===== */
+const lagRow=()=>`<div class="row"><div class="ic">📆</div><label>Salary is paid<br><span class="note">OT, bills and pay of a month come together</span></label><select data-k="s.lag"><option value="1"${lag()===1?' selected':''}>Next month</option><option value="0"${lag()===0?' selected':''}>Same month</option></select></div>`;
+const loanRow=()=>`<div class="row"><div class="ic">🤝</div><label>Count loan money in monthly balance<br><span class="note">Loans you take, repay or give are added or deducted in the month they happen</span></label><select data-k="s.loanOn"><option value="1"${loanOn()?' selected':''}>Yes</option><option value="0"${loanOn()?'':' selected'}>No</option></select></div>`;
+const carryRow=()=>`<div class="row"><div class="ic">💼</div><label>Carry leftover money to next month<br><span class="note">What is left at month end is added next month as cash in hand</span></label><select data-k="s.carry"><option value="1"${carryOn()?' selected':''}>Yes</option><option value="0"${carryOn()?'':' selected'}>No</option></select></div>`;
+const profRows=()=>{const p=S.p||{};return [['name','🙂','Your name'],['company','🏭','Factory / company (optional)'],['section','🏷️','Section / designation (optional)'],['id','🆔','Employee ID (optional)']].map(([k,e,ph])=>`<div class="row"><div class="ic">${e}</div><input class="nm" type="text" data-k="p.${k}" placeholder="${ph}" value="${esc(p[k]||'')}"></div>`).join('')};
+function setup(a){a.innerHTML=`<div class="hero"><div class="k">Welcome</div><div class="v" style="font-size:28px">Your pay, OT and expenses in one place</div><span class="pill">Data stays on this phone</span></div>
+<div class="card"><h2><i>👤</i>About you</h2>${profRows()}</div>
+<div class="card"><h2><i>💼</i>Monthly salary (you can change later)</h2>${[['basic','Basic salary','💼'],['house','House rent allowance','🏠'],['med','Medical allowance','💊'],['travel','Travel allowance','🚌'],['food','Food allowance','🍱'],['rate','OT rate per hour','⏱️']].map(([k,n,e])=>`<div class="row"><div class="ic">${e}</div><label>${n}</label>${inp('s.'+k,S.s[k])}</div>`).join('')}${lagRow()}</div>
+<button class="btn p" style="width:100%" onclick="finishSetup()">Get started ›</button>`}
+function openProfile(){if(!S.done)return;document.getElementById('pm-body').innerHTML=profRows();document.getElementById('pm').hidden=false}
+function closeProfile(){document.getElementById('pm').hidden=true;hdr()}
+function finishSetup(){S.done=true;save();render();hdr()}
+function hdr(){const p=S.p||{},n=(p.name||'').trim();$('hn').textContent=n||tl('My Finances');$('hs').textContent=[p.id&&'ID '+p.id,p.section,p.company].filter(Boolean).join(' · ')||tl('Salary, OT & expense tracker');$('av').textContent=n?n.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'৳'}
+function ask(msg,yes){$('mm').textContent=tl(msg);$('md').hidden=false;$('my').onclick=()=>{$('md').hidden=true;yes()};$('mn').onclick=()=>{$('md').hidden=true}}
+function toast(msg){const t=$('toast');t.textContent=tl(msg);t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},3000)}
+async function saveFile(name,data,mime){
+if(window.claude){try{const d=await claude.use('downloads');if(d){await d.save({filename:name,data});return}}catch(e){if(e&&e.code==='declined')return}
+try{await navigator.clipboard.writeText(data);toast('Copied to clipboard. Paste it into a note to keep it.')}catch(e){toast('Could not save the file here.')}return}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+function backup(){saveFile('my-finances-backup.json',JSON.stringify(S),'application/json')}
+function restoreText(t){let o;try{o=JSON.parse(t);if(!o||!Array.isArray(o.months)||!o.s)throw 0}catch(e){toast('This file is not a valid backup.');return}
+ask('Replace the data on this phone with this backup?',()=>{S=o;migZ(S);S.ot=S.ot||[];S.loans=S.loans||[];if(!S.p)S.p={name:'',id:'',section:'',company:''};S.done=true;S.view='dash';save();render();setLang(S.lang||'en')})}
+function restore(inp){const f=inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f)}
+function addMonthPick(){const v=document.getElementById('am').value;if(!/^\d{4}-\d{2}$/.test(v))return;ensureMonth(v);go(S.months.findIndex(m=>m.id===v))}
+
+/* ===== SALARY SHEET SCAN (photo is read once, never stored) ===== */
+const SC={r:null};
+const SF=[['basic','Basic salary','s'],['house','House rent allowance','s'],['medical','Medical allowance','s','med'],['travel','Travel allowance','s'],['food','Food allowance','s'],['otRate','OT rate per hour','s','rate'],['otHours','Overtime hours','m','ot'],['attendance','Attendance / tiffin','m','att'],['absentDays','Absent days','m','abs']];
+const scWho=()=>{const p=S.p||{};return p.name?`The worker is ${p.name}${p.id?', ID '+p.id:''}; if several workers are listed, use only that row.`:'If several workers are listed, use the first row.'};
+const SCPf=()=>'This is a photo of a monthly salary sheet or pay slip from a Bangladeshi garment factory. It may be printed or handwritten, in Bangla or English. '+scWho()+' Read the numbers exactly as written and convert Bangla digits to normal numbers. For "month" give the work or pay period the sheet covers, not the date it was paid. Reply with ONLY a JSON object, no other text: {"month":"YYYY-MM or null","basic":number or null,"house":number or null,"medical":number or null,"travel":number or null,"food":number or null,"otHours":number or null,"otRate":number or null,"attendance":number or null,"absentDays":number or null,"netPay":number or null,"note":"one short sentence about anything unclear or missing"}. Use null for anything you cannot see clearly. Never guess.';
+const scMsg=t=>{$('sc-out').innerHTML=`<div class="pv">${t}</div>`};
+function scanStart(){$('sc-file').click()}
+async function shrink(f){const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));c.width=c.height=0;return b}
+async function scanPick(inp){const f=inp.files[0];inp.value='';if(!f)return;
+scMsg('Reading your sheet…');$('sc-btn').disabled=true;
+try{const smp=window.claude?await claude.use('sample'):null;
+if(!smp){scMsg('Photo scan is not available here. Open the app from its claude.ai link.');return}
+const lim=await smp.limits();if(!lim.images){scMsg('Photo scan is not available for this account.');return}
+let blob=await shrink(f);
+const raw=await smp.json(SCPf(),{images:[blob],cache:false});blob=null;
+scanReview(typeof raw==='string'?JSON.parse(raw):raw)}
+catch(e){scMsg(e&&e.code==='not_granted'?'Permission was declined.':'Could not read the sheet. Try a clearer, well-lit photo.')}
+finally{$('sc-btn').disabled=false}}
+function scanReview(r){SC.r=r||{};const det=/^\d{4}-\d{2}$/.test(r.month||'')?r.month:null,ids=S.months.map(m=>m.id);
+if(det&&!ids.includes(det))ids.push(det);ids.sort();const sel=det||ids[ids.length-1];
+$('sc-out').innerHTML=`<h2 style="margin-top:4px"><i>✅</i>Check the numbers</h2>
+<div class="row"><label>Apply to month</label><select id="sc-m" onchange="scanMonth()">${ids.map(id=>`<option value="${id}"${id===sel?' selected':''}>${lab(id)}</option>`).join('')}</select></div>
+${SF.map(([k,n,t,tk])=>{const v=r[k],ok=typeof v==='number'&&isFinite(v),cur=t==='s'?S.s[tk||k]:null;return`<div class="row"><label class="sw"><input type="checkbox" id="sc-c-${k}"${ok?' checked':''}><span></span></label><label style="flex:1">${n}${cur!=null?`<br><span class="note">now ${cur}</span>`:''}</label><input type="text" data-n inputmode="decimal" step="any" id="sc-f-${k}" value="${ok?v:''}" placeholder="—"></div>`}).join('')}
+<div class="note" id="sc-h"></div>
+${typeof r.netPay==='number'?`<div class="note">Net pay on sheet: ${T(r.netPay)}</div>`:''}${r.note?`<div class="note" data-u>${esc(r.note)}</div>`:''}
+<div style="display:flex;gap:8px;margin-top:12px"><button class="btn p" onclick="scanApply()">✓ Apply selected</button><button class="btn" onclick="scanDiscard()">✕ Discard photo</button></div>`;scanMonth()}
+function scanMonth(){const id=$('sc-m').value;$('sc-h').textContent=otDays(id).length?'This month uses the daily OT log, so overtime hours will not be changed.':''}
+function scanDiscard(){SC.r=null;scMsg('Photo discarded. Nothing was saved.')}
+function scanApply(){const mid=$('sc-m').value;ensureMonth(mid);const m=S.months.find(x=>x.id===mid);let n=0,skip=false;
+SF.forEach(([k,,t,tk])=>{if(!$('sc-c-'+k).checked)return;const v=N($('sc-f-'+k).value),key=tk||k;
+if(t==='s'){S.s[key]=v;n++}else{if(key==='ot'&&otDays(mid).length){skip=true;return}m[key]=v;n++}});
+SC.r=null;save();render();scMsg(`✓ Applied ${n} fields to ${lab(mid)}. The photo was not saved.${skip?'<br>OT hours were not changed because this month uses the daily OT log.':''}`)}
+
+/* ===== LANGUAGE (English / বাংলা) ===== */
+const D=[
+
+['Overview','ওভারভিউ'],['OT account','ওটি হিসাব'],['OT total','ওটি মোট'],['OT pay','ওটি বেতন'],['OT bills','ওটি বিল'],['OT','ওটি'],['Overtime hours','ওভারটাইম ঘণ্টা'],['Overtime','ওভারটাইম'],
+['Total saved · tracked months','মোট সঞ্চয় · হিসাবকৃত মাস'],['Income vs expenses','আয় বনাম খরচ'],['Income','আয়'],['Expenses','খরচ'],['Open OT ›','ওটি খুলুন ›'],['Open ›','খুলুন ›'],
+['Total OT','মোট ওটি'],['Days logged','দিন লেখা হয়েছে'],['Hours','ঘণ্টা'],['hrs','ঘণ্টা'],['Where the money goes','টাকা কোথায় যায়'],['spent','খরচ হয়েছে'],
+['House Rent','বাড়ি ভাড়া'],['Electricity Bill','বিদ্যুৎ বিল'],['Gas Bill','গ্যাস বিল'],['Internet Bill','ইন্টারনেট বিল'],['Foods & Grocery','খাবার ও বাজার'],['Medical Bills','চিকিৎসা খরচ'],['Shopping','কেনাকাটা'],['Miscellaneous','বিবিধ'],['Misc','বিবিধ'],
+['Insights','বিশ্লেষণ'],['Best month:','সেরা মাস:'],['Toughest month:','সবচেয়ে কঠিন মাস:'],['saved','সঞ্চয় হয়েছে'],
+['Months with no expenses entered are left out of savings totals, so numbers stay honest.','যেসব মাসে খরচ লেখা হয়নি, সেগুলো সঞ্চয়ের যোগফলে ধরা হয়নি, তাই হিসাব সঠিক থাকে।'],
+['Monthly table','মাসিক তালিকা'],['Month','মাস'],['Net','নিট'],['Balance','ব্যালেন্স'],['⬇️ Export CSV','⬇️ CSV এক্সপোর্ট'],['↺ Reset data','↺ ডেটা রিসেট'],
+['⚙️ Salary setup','⚙️ বেতন সেটআপ'],['Basic salary','মূল বেতন'],['House rent allowance','বাড়ি ভাড়া ভাতা'],['Medical allowance','চিকিৎসা ভাতা'],['Travel allowance','যাতায়াত ভাতা'],['Food allowance','খাবার ভাতা'],['OT rate per hour','প্রতি ঘণ্টা ওটি রেট'],
+['Default tiffin bill','ডিফল্ট টিফিন বিল'],['Tiffin when total duty reaches (hours)','মোট ডিউটি এতো ঘণ্টা হলে টিফিন'],['No tiffin','টিফিন নেই'],['Tiffin day','টিফিন আছে'],['Tiffin days','টিফিন দিন'],['Default night bill','ডিফল্ট নাইট বিল'],['Duty start time','ডিউটি শুরুর সময়'],['Duty end time','ডিউটি শেষের সময়'],['OT starts after this','এরপর থেকে ওটি শুরু'],
+['Monthly surplus','মাসিক উদ্বৃত্ত'],['HEALTHY SURPLUS','ভালো উদ্বৃত্ত'],['DEFICIT','ঘাটতি'],['NO EXPENSES YET','এখনো খরচ নেই'],
+['Gross','মোট বেতন'],['attendance','হাজিরা'],['absence','অনুপস্থিতি'],['Fixed expenses','নির্ধারিত খরচ'],['Fixed','নির্ধারিত'],['bills','বিল'],
+['Earnings & overtime','আয় ও ওভারটাইম'],['Attendance / tiffin','হাজিরা / টিফিন'],['Absent days','অনুপস্থিত দিন'],['No items yet.','এখনো কিছু নেই।'],['＋ Add item','＋ আইটেম যোগ করুন'],['From daily OT log','দৈনিক ওটি লগ থেকে'],['Note (optional)','নোট (ঐচ্ছিক)'],['Note','নোট'],['Item','আইটেম'],
+['Add OT entry','নতুন ওটি যোগ করুন'],['Edit OT entry','ওটি সম্পাদনা'],['Date','তারিখ'],['OT hours','ওটি ঘণ্টা'],['Left office at','অফিস ছাড়ার সময়'],['Optional · fills OT hours','ঐচ্ছিক · ওটি ঘণ্টা নিজে বসবে'],
+['Night OT that day','ঐ দিন নাইট ওটি'],['Past-midnight hours stay on this date','মধ্যরাতের পরের ঘণ্টাও এই তারিখেই ধরা হয়'],['Night OT hours','নাইট ওটি ঘণ্টা'],['Separate from day OT','দিনের ওটি থেকে আলাদা'],['Worked until','কখন পর্যন্ত কাজ'],['Next morning · fills night hours','পরদিন সকাল · নাইট ঘণ্টা নিজে বসবে'],
+['Night bill','নাইট বিল'],['night bill','নাইট বিল'],['Editable','সম্পাদনযোগ্য'],['Tiffin bill','টিফিন বিল'],['Total OT above 10 hours','মোট ওটি ১০ ঘণ্টার বেশি'],['＋ Add entry','＋ এন্ট্রি যোগ করুন'],['✓ Save changes','✓ পরিবর্তন সেভ করুন'],['Cancel','বাতিল'],
+['Please enter a date and OT hours first.','অনুগ্রহ করে আগে তারিখ ও ওটি ঘণ্টা দিন।'],['Total','মোট'],
+['Filter & search','ফিল্টার ও খোঁজ'],['From','থেকে'],['To','পর্যন্ত'],['This month','এই মাস'],['7 days','৭ দিন'],['30 days','৩০ দিন'],['All time','সব সময়'],['All logged:','মোট লেখা:'],['All','সব'],['🌙 Night only','🌙 শুধু নাইট'],['🍱 Tiffin only','🍱 শুধু টিফিন'],
+['Search date or note (Fri, Aug, 2026-10…)','তারিখ বা নোট খুঁজুন (শুক্র, আগস্ট, 2026-10…)'],
+['Smart summary','স্মার্ট সারসংক্ষেপ'],['Avg per day','গড় প্রতিদিন'],['Best day','সেরা দিন'],['Night days · hours','নাইট দিন · ঘণ্টা'],['Tiffin days (10h+)','টিফিন দিন (১০ঘ+)'],['Last 7 days','শেষ ৭ দিন'],['Avg earned / day','গড় আয় / দিন'],
+['Daily hours','দৈনিক ঘণ্টা'],['Up to 10h','১০ঘ পর্যন্ত'],['Above 10h (tiffin)','১০ঘ এর বেশি (টিফিন)'],['By month','মাস অনুযায়ী'],['Entries','এন্ট্রি'],
+['No entries match this filter.','এই ফিল্টারে কোনো এন্ট্রি মেলেনি।'],
+['No daily OT yet. Add your first day above. Months with daily entries use this log; other months keep their manual hours.','এখনো দৈনিক ওটি নেই। উপরে প্রথম দিনটি যোগ করুন। যে মাসে দৈনিক এন্ট্রি আছে সেখানে এই লগ ব্যবহার হবে, বাকি মাসে আগের ম্যানুয়াল ঘণ্টাই থাকবে।'],
+['Erase all data on this phone and start fresh?','এই ফোনের সব ডেটা মুছে নতুন করে শুরু করবেন?'],['Yes','হ্যাঁ'],['My Finances','আমার হিসাব'],['Salary, OT & expense tracker','বেতন, ওটি ও খরচের হিসাব'],
+['Welcome','স্বাগতম'],['Your pay, OT and expenses in one place','আপনার বেতন, ওটি ও খরচ এক জায়গায়'],['Data stays on this phone','ডেটা শুধু এই ফোনেই থাকে'],['About you','আপনার তথ্য'],['Your name','আপনার নাম'],['Factory / company (optional)','কারখানা / কোম্পানি (ঐচ্ছিক)'],['Section / designation (optional)','সেকশন / পদবি (ঐচ্ছিক)'],['Employee ID (optional)','কর্মী আইডি (ঐচ্ছিক)'],['Monthly salary (you can change later)','মাসিক বেতন (পরে বদলানো যাবে)'],['Get started ›','শুরু করুন ›'],['👤 Profile','👤 প্রোফাইল'],
+['Add a month','মাস যোগ করুন'],['＋ Add month','＋ মাস যোগ'],['Your data','আপনার ডেটা'],['Everything is saved only on this phone, in this browser. Nothing is uploaded. Clearing browser data erases it, so keep a backup.','সবকিছু শুধু এই ফোনের এই ব্রাউজারে সেভ থাকে। কিছুই আপলোড হয় না। ব্রাউজারের ডেটা মুছলে এটাও মুছে যাবে, তাই ব্যাকআপ রাখুন।'],['💾 Backup','💾 ব্যাকআপ'],['📂 Restore','📂 রিস্টোর'],['Restore from pasted text','পেস্ট করা লেখা থেকে রিস্টোর'],['Paste backup text here','ব্যাকআপের লেখা এখানে পেস্ট করুন'],['Restore','রিস্টোর'],
+['Copied to clipboard. Paste it into a note to keep it.','কপি হয়েছে। রাখতে কোনো নোটে পেস্ট করুন।'],['Could not save the file here.','এখানে ফাইল সেভ করা গেল না।'],['Replace the data on this phone with this backup?','এই ফোনের ডেটা এই ব্যাকআপ দিয়ে বদলাবেন?'],['This file is not a valid backup.','এটি সঠিক ব্যাকআপ ফাইল নয়।'],['Delete this OT entry?','এই ওটি এন্ট্রি মুছবেন?'],
+['Tiffin','টিফিন'],['tiffin','টিফিন'],['Night','নাইট'],['night','নাইট'],['/hr','/ঘণ্টা'],['rate','রেট'],['days','দিন'],['day','দিন'],
+['Absent that day','ঐ দিন অনুপস্থিত'],['No OT is counted','কোনো ওটি ধরা হবে না'],['No OT counted','কোনো ওটি ধরা হয়নি'],['Absent: no OT counted','অনুপস্থিত: কোনো ওটি ধরা হয়নি'],['🚫 Absent only','🚫 শুধু অনুপস্থিত'],['Absent','অনুপস্থিত'],['Scan salary sheet','বেতন শিট স্ক্যান করুন'],['Take or choose a photo of your salary sheet. Claude reads the numbers, you check them, then apply. The photo is not saved in this app.','আপনার বেতন শিটের ছবি তুলুন বা বাছাই করুন। Claude সংখ্যাগুলো পড়বে, আপনি মিলিয়ে নেবেন, তারপর বসাবেন। ছবি এই অ্যাপে সেভ হয় না।'],['📷 Choose photo','📷 ছবি বাছাই করুন'],['Reading your sheet…','আপনার শিট পড়া হচ্ছে…'],['Check the numbers','সংখ্যাগুলো মিলিয়ে নিন'],['Apply to month','যে মাসে বসাবেন'],['✓ Apply selected','✓ নির্বাচিতগুলো বসান'],['✕ Discard photo','✕ ছবি বাতিল করুন'],['Net pay on sheet','শিটে নিট বেতন'],['now','এখন'],
+['Photo scan is not available here. Open the app from its claude.ai link.','এখানে ছবি স্ক্যান চলছে না। অ্যাপটি claude.ai লিংক থেকে খুলুন।'],['Photo scan is not available for this account.','এই অ্যাকাউন্টে ছবি স্ক্যান চালু নেই।'],['Permission was declined.','অনুমতি দেওয়া হয়নি।'],['Could not read the sheet. Try a clearer, well-lit photo.','শিট পড়া যায়নি। আরও স্পষ্ট ও আলোকিত ছবি দিন।'],
+['This month uses the daily OT log, so overtime hours will not be changed.','এই মাসে দৈনিক ওটি লগ ব্যবহার হচ্ছে, তাই ওভারটাইম ঘণ্টা বদলাবে না।'],['Photo discarded. Nothing was saved.','ছবি বাতিল হয়েছে। কিছুই সেভ হয়নি।'],['OT hours were not changed because this month uses the daily OT log.','এই মাসে দৈনিক ওটি লগ থাকায় ওটি ঘণ্টা বদলানো হয়নি।'],
+['🤝 Loans','🤝 ঋণ'],['Loans','ঋণ'],['Loan account','ঋণের হিসাব'],['Net position','নিট অবস্থা'],['You will get more','আপনি বেশি পাবেন'],['You owe more','আপনার দেনা বেশি'],['Even','সমান'],['All clear','সব পরিশোধিত'],['You owe','আপনার দেনা'],['You will get','আপনি পাবেন'],['Open loans','চলমান ঋণ'],
+['Add a loan','ঋণ যোগ করুন'],['Edit loan','ঋণ সম্পাদনা'],['📥 I took a loan','📥 আমি ঋণ নিয়েছি'],['📤 I gave a loan','📤 আমি ঋণ দিয়েছি'],['Person name','ব্যক্তির নাম'],['Amount','পরিমাণ'],['Due date (optional)','ফেরতের তারিখ (ঐচ্ছিক)'],['Instalment per month (optional)','মাসিক কিস্তি (ঐচ্ছিক)'],['＋ Save loan','＋ ঋণ সেভ করুন'],
+['I took','আমি নিয়েছি'],['I gave','আমি দিয়েছি'],['Open','চলমান'],['Settled','পরিশোধিত'],['Search person or note','ব্যক্তি বা নোট খুঁজুন'],['Borrowed','ধার নেওয়া'],['Lent','ধার দেওয়া'],['Overdue','মেয়াদ পার'],['Remaining','বাকি'],['Paid','পরিশোধ'],['Due','ফেরত'],['Payments','পেমেন্ট'],
+['＋ Add payment','＋ পেমেন্ট যোগ'],['Add payment','পেমেন্ট যোগ করুন'],['✓ Full remaining','✓ পুরো বাকি'],['Save payment','পেমেন্ট সেভ'],['✏️ Edit','✏️ সম্পাদনা'],['Loan cash by month','মাস অনুযায়ী ঋণের নগদ'],['In','আসা'],['Out','যাওয়া'],
+['Loan cash','ঋণের নগদ'],['received','পেয়েছেন'],['paid','দিয়েছেন'],['not in surplus','উদ্বৃত্তে ধরা হয়নি'],['month','মাস'],['months','মাস'],['left','বাকি'],
+['ℹ️ How it is counted','ℹ️ কীভাবে হিসাব হয়'],
+['Remaining = loan amount − all payments made so far.','বাকি = ঋণের পরিমাণ − এখন পর্যন্ত সব পরিশোধ।'],
+['You owe = total remaining of the loans you took.','আপনার দেনা = যেসব ঋণ নিয়েছেন তার মোট বাকি।'],
+['You will get = total remaining of the loans you gave.','আপনি পাবেন = যেসব ঋণ দিয়েছেন তার মোট বাকি।'],
+['Net = You will get − You owe. Positive means others owe you more.','নিট = আপনি পাবেন − আপনার দেনা। ধনাত্মক মানে অন্যরা আপনার কাছে বেশি দেনা।'],
+['Pay in one go or in parts. Every payment reduces the remaining. A loan is settled when the remaining reaches ৳0.','একবারে বা কিস্তিতে পরিশোধ করা যায়। প্রতিটি পেমেন্টে বাকি কমে। বাকি ৳0 হলে ঋণ পরিশোধিত।'],
+['Loan money is added to or deducted from the month it happened in, so your monthly balance changes. You can turn this off in Overview → Salary setup.','ঋণের টাকা যে মাসে লেনদেন হয়েছে সে মাসের হিসাবে যোগ বা বাদ হয়, তাই মাসিক ব্যালেন্স বদলায়। ওভারভিউ → বেতন সেটআপ থেকে এটি বন্ধ করা যায়।'],
+['paid out','দিয়েছেন'],['(counted in balance)','(ব্যালেন্সে ধরা হয়েছে)'],['(not counted)','(ধরা হয়নি)'],['Count loan money in monthly balance','ঋণের টাকা মাসিক ব্যালেন্সে ধরুন'],['Loans you take, repay or give are added or deducted in the month they happen','ঋণ নেওয়া, শোধ করা বা দেওয়া টাকা যে মাসে হয় সে মাসে যোগ বা বাদ হয়'],['No','না'],
+['Example: you took ৳10,000 and paid ৳2,000 then ৳3,000. Remaining = ৳5,000.','উদাহরণ: আপনি ৳10,000 ঋণ নিয়ে ৳2,000 তারপর ৳3,000 দিলেন। বাকি = ৳5,000।'],
+['Enter the person and a loan amount.','ব্যক্তির নাম ও ঋণের পরিমাণ দিন।'],['Enter a payment amount.','পেমেন্টের পরিমাণ দিন।'],['More than the remaining. Reduced to the remaining balance.','বাকির চেয়ে বেশি। বাকি পরিমাণে কমানো হয়েছে।'],['Delete this loan and all its payments?','এই ঋণ ও এর সব পেমেন্ট মুছবেন?'],['Delete this payment?','এই পেমেন্ট মুছবেন?'],['No loans yet. Add one above.','এখনো কোনো ঋণ নেই। উপরে যোগ করুন।'],['No loans match this filter.','এই ফিল্টারে কোনো ঋণ মেলেনি।'],
+['This month’s work earns','এই মাসের কাজে আয় হয়েছে'],['Paid in','যে মাসে পাবেন:'],['Received this month:','এই মাসে পেয়েছেন:'],['(entered by you)','(আপনার দেওয়া)'],['(no last-month data)','(আগের মাসের তথ্য নেই)'],['ADD LAST MONTH PAY','আগের মাসের বেতন যোগ করুন'],
+['Pay received this month','এই মাসে পাওয়া বেতন'],['Auto from last month. Type to change, ↺ to use auto.','আগের মাস থেকে নিজে বসে। বদলাতে লিখুন, অটোতে ফিরতে ↺ চাপুন।'],['Waiting to be paid','পাওনা আছে'],['Salary is paid','বেতন দেওয়া হয়'],['OT, bills and pay of a month come together','এক মাসের বেতন, ওটি ও বিল একসাথে আসে'],['Next month','পরের মাসে'],['Same month','একই মাসে'],
+['Wife (monthly expenses)','স্ত্রী (মাসিক খরচ)'],['Cash in hand from last month:','আগের মাস থেকে হাতে নগদ:'],['Cash in hand from last month','আগের মাস থেকে হাতে নগদ'],['Cash in hand','হাতে নগদ'],['In hand','হাতে'],['Left at month end:','মাস শেষে অবশিষ্ট:'],['left at month end','মাস শেষে অবশিষ্ট'],['carried to','পরের মাসে যাবে:'],['Carry leftover money to next month','অবশিষ্ট টাকা পরের মাসে নিন'],['What is left at month end is added next month as cash in hand','মাস শেষে যা বাকি থাকে তা পরের মাসে হাতে নগদ হিসেবে যোগ হয়'],
+['Profile','প্রোফাইল'],['Done','সম্পন্ন'],['Sun','রবি'],['Mon','সোম'],['Tue','মঙ্গল'],['Wed','বুধ'],['Thu','বৃহস্পতি'],['Fri','শুক্র'],['Sat','শনি'],
+['Jan','জানুয়ারি'],['Feb','ফেব্রুয়ারি'],['Mar','মার্চ'],['Apr','এপ্রিল'],['May','মে'],['Jun','জুন'],['Jul','জুলাই'],['Aug','আগস্ট'],['Sep','সেপ্টেম্বর'],['Oct','অক্টোবর'],['Nov','নভেম্বর'],['Dec','ডিসেম্বর']];
+const DICT=Object.fromEntries(D);
+const esc2=x=>x.replace(/[.*+?^${}()|[\]\\\/›]/g,'\\$&');
+const PRE=new RegExp('(?<![A-Za-z])('+Object.keys(DICT).sort((a,b)=>b.length-a.length).map(esc2).join('|')+')(?![A-Za-z])','g');
+const RULES=[
+[/Total duty (\S+)\+ \(regular (\S+) \+ OT (\S+)\)/,'মোট ডিউটি $1+ (নিয়মিত $2 + ওটি $3)'],
+[/✓ Applied (\d+) fields to (.+?)\. The photo was not saved\./,'✓ $1টি ঘর বসানো হয়েছে ($2)। ছবি সেভ করা হয়নি।'],
+[/≈ (\d+) months? left/,'≈ $1 মাস বাকি'],
+[/from (\w{3} \d{4}) work/,'$1 এর কাজ থেকে'],
+[/(\w{3} \d{4}) work · pay in (\w{3} \d{4})/,'$1 এর কাজ · $2 এ পাবেন'],
+[/ · pay in (\w{3} \d{4})/,' · বেতন $1 এ'],
+[/(\d+) of (\d+) months tracked/,'$2 মাসের মধ্যে $1 মাসের হিসাব হয়েছে'],
+[/OT averages (\S+) hrs in months you worked it, adding up to (\S+) in one month\. Total OT earned: (\S+)\./,'যেসব মাসে ওটি করেছেন, সেখানে গড়ে $1 ঘণ্টা। এক মাসে সর্বোচ্চ $2 পর্যন্ত। মোট ওটি আয়: $3।'],
+[/House rent took (\d+)% of income in tracked months\./,'হিসাবকৃত মাসগুলোতে আয়ের $1% গেছে বাড়ি ভাড়ায়।'],
+[/@ (\S+)\/hr · or log daily in OT tab/,'@ $1/ঘণ্টা · অথবা ওটি ট্যাবে প্রতিদিন লিখুন'],
+[/After regular duty \(ends (\S+)\)/,'নিয়মিত ডিউটির পর ($1 এ শেষ)'],
+[/Night window: (\S+) → (\S+) next day \((\S+) max\)/,'নাইট সময়: $1 → পরদিন $2 (সর্বোচ্চ $3)'],
+[/\u26A0\uFE0F? (\S+) is more than the (\S+) window\./,'⚠️ $1 সময়সীমা $2 এর চেয়ে বেশি।'],
+[/\u26A0\uFE0F? (.+) already has (\S+?)\. Saving will replace it\./,'⚠️ $1 তারিখে আগে থেকেই $2 আছে। সেভ করলে সেটি বদলে যাবে।']];
+function tl(x){if(S.lang!=='bn')return x;RULES.forEach(([a,b])=>x=x.replace(a,b));x=x.replace(PRE,m=>DICT[m]);x=x.replace(/(\d+(?:\.\d+)?)h(?![A-Za-z])/g,'$1ঘ').replace(/(\d)k(?![A-Za-z])/g,'$1হা');return x.replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d])}
+const ORIG=new WeakMap(),SKIP=new Set(['TEXTAREA','SCRIPT','STYLE']);
+function trNode(n){const p=n.parentElement;if(!p||SKIP.has(p.tagName)||p.closest('[data-u]'))return;let o=ORIG.get(n);if(o===undefined){o=n.data;ORIG.set(n,o)}const v=tl(o);if(n.data!==v)n.data=v}
+function trTree(r){if(r.nodeType===3){trNode(r);return}if(r.nodeType!==1)return;
+const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())trNode(n);
+const els=[...r.querySelectorAll('[placeholder]')];if(r.hasAttribute('placeholder'))els.push(r);
+els.forEach(el=>{if(el.dataset.p0===undefined)el.dataset.p0=el.placeholder;el.placeholder=tl(el.dataset.p0)})}
+function setLang(l){S.lang=l;save();document.documentElement.lang=l;$('lang').textContent=l==='bn'?'EN':'বাংলা';trTree(document.body);hdr()}
+function toggleLang(){setLang(S.lang==='bn'?'en':'bn')}
+function startI18n(){hdr();document.documentElement.lang=S.lang||'en';$('lang').textContent=S.lang==='bn'?'EN':'বাংলা';trTree(document.body);
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(trTree))).observe(document.body,{childList:true,subtree:true})}
+render();
+startI18n();
+</script><script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script></body></html>

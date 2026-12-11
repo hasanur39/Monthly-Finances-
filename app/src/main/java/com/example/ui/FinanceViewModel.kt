@@ -1,0 +1,264 @@
+package com.example.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.data.backup.BackupManager
+import com.example.data.local.entity.LoanEntity
+import com.example.data.local.entity.LoanPaymentEntity
+import com.example.data.local.entity.MiscExpenseEntity
+import com.example.data.local.entity.MonthRecordEntity
+import com.example.data.local.entity.OtEntryEntity
+import com.example.data.local.entity.UserConfigEntity
+import com.example.data.repository.FinanceRepository
+import com.example.domain.FinanceCalculator
+import com.example.domain.model.FinanceDashboardState
+import com.example.domain.model.FixedExpenseKey
+import com.example.domain.model.MainTab
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+sealed class UiEvent {
+    data class ShowMessage(val message: String) : UiEvent()
+}
+
+class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() {
+
+    val dashboardState: StateFlow<FinanceDashboardState> = combine(
+        repository.configFlow,
+        repository.monthsFlow,
+        repository.otEntriesFlow,
+        repository.loansFlow
+    ) { config, months, otEntries, loans ->
+        FinanceCalculator.computeDashboard(
+            config = config ?: UserConfigEntity(),
+            monthsWithMisc = months,
+            otEntries = otEntries,
+            loansWithPayments = loans
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = FinanceDashboardState(isLoaded = false)
+        )
+
+    private val _activeTab = MutableStateFlow(MainTab.OVERVIEW)
+    val activeTab: StateFlow<MainTab> = _activeTab.asStateFlow()
+
+    private val _selectedMonthId = MutableStateFlow(FinanceCalculator.currentMonthId())
+    val selectedMonthId: StateFlow<String> = _selectedMonthId.asStateFlow()
+
+    private val _events = MutableSharedFlow<UiEvent>()
+    val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.ensureSeeded(FinanceCalculator.currentMonthId())
+        }
+    }
+
+    fun selectTab(tab: MainTab) {
+        _activeTab.value = tab
+    }
+
+    fun openMonth(monthId: String) {
+        _selectedMonthId.value = monthId
+        _activeTab.value = MainTab.MONTH
+    }
+
+    fun navigateBackToOverview() {
+        _activeTab.value = MainTab.OVERVIEW
+    }
+
+    fun toggleLanguage() {
+        val current = dashboardState.value.config
+        val nextLang = if (current.languageCode == "bn") "en" else "bn"
+        updateConfig(current.copy(languageCode = nextLang))
+    }
+
+    fun completeOnboarding(config: UserConfigEntity) {
+        updateConfig(config.copy(onboardingCompleted = true))
+    }
+
+    fun updateConfig(config: UserConfigEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.saveConfig(config)
+        }
+    }
+
+    fun addOrOpenMonth(monthId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.ensureMonthExists(monthId)
+            withContext(Dispatchers.Main) {
+                _selectedMonthId.value = monthId
+                _activeTab.value = MainTab.MONTH
+            }
+        }
+    }
+
+    fun addNextMonth() {
+        val months = dashboardState.value.months
+        val lastId = months.lastOrNull()?.record?.monthId ?: FinanceCalculator.currentMonthId()
+        val nextId = FinanceCalculator.nextMonthId(lastId)
+        addOrOpenMonth(nextId)
+    }
+
+    fun updateMonthField(
+        month: MonthRecordEntity,
+        update: (MonthRecordEntity) -> MonthRecordEntity
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.saveMonth(update(month))
+        }
+    }
+
+    fun updateFixedExpense(month: MonthRecordEntity, key: FixedExpenseKey, value: Double) {
+        val updated = when (key) {
+            FixedExpenseKey.RENT -> month.copy(rentExpense = value)
+            FixedExpenseKey.WIFE -> month.copy(wifeExpense = value)
+            FixedExpenseKey.ELECTRICITY -> month.copy(electricityExpense = value)
+            FixedExpenseKey.GAS -> month.copy(gasExpense = value)
+            FixedExpenseKey.INTERNET -> month.copy(internetExpense = value)
+            FixedExpenseKey.FOOD -> month.copy(foodExpense = value)
+            FixedExpenseKey.MEDICAL -> month.copy(medicalExpense = value)
+            FixedExpenseKey.SHOPPING -> month.copy(shoppingExpense = value)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.saveMonth(updated)
+        }
+    }
+
+    fun addMiscExpense(monthId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.addMiscExpense(monthId)
+        }
+    }
+
+    fun updateMiscExpense(item: MiscExpenseEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateMiscExpense(item)
+        }
+    }
+
+    fun deleteMiscExpense(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteMiscExpense(id)
+        }
+    }
+
+    fun saveOtEntry(entry: OtEntryEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.upsertOtEntry(entry)
+        }
+    }
+
+    fun deleteOtEntry(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteOtEntry(id)
+        }
+    }
+
+    fun saveLoan(loan: LoanEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.saveLoan(loan)
+        }
+    }
+
+    fun deleteLoan(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteLoan(id)
+        }
+    }
+
+    fun addLoanPayment(loanId: Long, amount: Double, date: String, note: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.addLoanPayment(
+                LoanPaymentEntity(
+                    loanId = loanId,
+                    amount = amount,
+                    date = date,
+                    note = note
+                )
+            )
+        }
+    }
+
+    fun deleteLoanPayment(paymentId: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteLoanPayment(paymentId)
+        }
+    }
+
+    suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
+        val snapshot = repository.getSnapshot()
+        BackupManager.exportToJson(snapshot)
+    }
+
+    fun exportCsvContent(): String {
+        return BackupManager.exportCsv(dashboardState.value.months)
+    }
+
+    fun restoreFromBackup(rawJson: String, invalidMessage: String, successMessage: String) {
+        viewModelScope.launch(Dispatchers.Default) {
+            val result = BackupManager.parseAndValidateBackup(rawJson)
+            result.fold(
+                onSuccess = { payload ->
+                    withContext(Dispatchers.IO) {
+                        repository.replaceAllData(
+                            config = payload.config,
+                            months = payload.months,
+                            otEntries = payload.otEntries,
+                            loans = payload.loans
+                        )
+                    }
+                    _selectedMonthId.value = payload.months.last().month.monthId
+                    _activeTab.value = MainTab.OVERVIEW
+                    _events.emit(UiEvent.ShowMessage(successMessage))
+                },
+                onFailure = {
+                    _events.emit(UiEvent.ShowMessage(invalidMessage))
+                }
+            )
+        }
+    }
+
+    fun resetAllData() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val currentId = FinanceCalculator.currentMonthId()
+            repository.resetAllData(currentId)
+            withContext(Dispatchers.Main) {
+                _selectedMonthId.value = currentId
+                _activeTab.value = MainTab.OVERVIEW
+            }
+        }
+    }
+
+    fun emitMessage(msg: String) {
+        viewModelScope.launch {
+            _events.emit(UiEvent.ShowMessage(msg))
+        }
+    }
+
+    class Factory(private val repository: FinanceRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(FinanceViewModel::class.java)) {
+                return FinanceViewModel(repository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}

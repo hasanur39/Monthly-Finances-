@@ -1,0 +1,154 @@
+package com.example
+
+import com.example.data.backup.BackupManager
+import com.example.data.local.entity.LoanEntity
+import com.example.data.local.entity.LoanWithPayments
+import com.example.data.local.entity.MonthRecordEntity
+import com.example.data.local.entity.MonthWithMisc
+import com.example.data.local.entity.OtEntryEntity
+import com.example.data.local.entity.UserConfigEntity
+import com.example.domain.FinanceCalculator
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FinanceUnitTest {
+
+    @Test
+    fun `backup manager validates legacy json and rejects malformed payloads`() {
+        val legacyJson = """
+            {
+              "p": {"name": "Rahim", "id": "42", "section": "QC", "company": "ABC"},
+              "s": {"basic": 10000, "house": 5000, "med": 750, "travel": 450, "food": 1250, "rate": 85, "lag": 1},
+              "months": [{"id": "2026-10", "ot": 10, "att": 500, "abs": 0, "fixed": {"rent": 4000, "wife": 1500, "elec": 500, "gas": 400, "net": 500, "food": 3000, "med": 0, "shop": 0}, "misc": [["Tea", 120]], "note": "Good"}],
+              "ot": [{"date": "2026-10-05", "hrs": 3, "night": false, "tif": true, "tifAmt": 100, "note": "Busy"}],
+              "loans": [{"dir": "took", "person": "Jamal", "amt": 2000, "date": "2026-10-02", "pays": [{"date": "2026-10-15", "amt": 500}]}],
+              "lang": "bn"
+            }
+        """.trimIndent()
+
+        val parsed = BackupManager.parseAndValidateBackup(legacyJson)
+        assertTrue(parsed.isSuccess)
+        val payload = parsed.getOrThrow()
+        assertEquals("Rahim", payload.config.name)
+        assertEquals("bn", payload.config.languageCode)
+        assertEquals(1500.0, payload.months[0].month.wifeExpense, 0.001)
+        assertEquals(1, payload.otEntries.size)
+        assertEquals(1, payload.loans.size)
+        assertEquals(1, payload.loans[0].payments.size)
+
+        val invalidResult = BackupManager.parseAndValidateBackup("{bad json")
+        assertTrue(invalidResult.isFailure)
+    }
+
+    @Test
+    fun `backup manager rejects oversized or invalid month format payloads`() {
+        val badMonthJson = """
+            {
+              "s": {"basic": 10000},
+              "months": [{"id": "not-a-month", "fixed": {}}]
+            }
+        """.trimIndent()
+        val res = BackupManager.parseAndValidateBackup(badMonthJson)
+        assertTrue(res.isFailure)
+    }
+
+    @Test
+    fun `csv exporter neutralizes formula injection prefixes`() {
+        val safe1 = BackupManager.csvSafeField("=CMD|'/C calc'!A0")
+        val safe2 = BackupManager.csvSafeField("+SUM(1,2)")
+        val safe3 = BackupManager.csvSafeField("-1+1")
+        val safe4 = BackupManager.csvSafeField("@SUM(A1)")
+        assertFalse(safe1.startsWith("="))
+        assertTrue(safe1.startsWith("'="))
+        assertEquals("\"'+SUM(1,2)\"", safe2)
+        assertTrue(safe3.startsWith("'-"))
+        assertTrue(safe4.startsWith("'@"))
+    }
+
+    @Test
+    fun `linear finance calculator computes lag salary carry over and bangla digits`() {
+        assertEquals("1250.5", FinanceCalculator.normalizeNumberInput("১২৫০.৫"))
+        val config = UserConfigEntity(
+            basicSalary = 12000.0,
+            houseAllowance = 6000.0,
+            medicalAllowance = 750.0,
+            travelAllowance = 450.0,
+            foodAllowance = 1250.0,
+            otRate = 100.0,
+            salaryLagMonths = 1,
+            carryOverCash = true
+        )
+        val m1 = MonthWithMisc(
+            month = MonthRecordEntity(monthId = "2026-10", rentExpense = 5000.0, receivedOverride = 20000.0),
+            miscExpenses = emptyList()
+        )
+        val m2 = MonthWithMisc(
+            month = MonthRecordEntity(monthId = "2026-11", rentExpense = 5000.0),
+            miscExpenses = emptyList()
+        )
+        val ot = listOf(
+            OtEntryEntity(date = "2026-10-12", dayOtHours = 4.0, hasTiffin = true, tiffinBill = 100.0)
+        )
+        val state = FinanceCalculator.computeDashboard(
+            config = config,
+            monthsWithMisc = listOf(m1, m2),
+            otEntries = ot,
+            loansWithPayments = listOf(
+                LoanWithPayments(
+                    LoanEntity(id = 1, direction = "TOOK", personName = "A", amount = 1000.0, date = "2026-11-01"),
+                    emptyList()
+                )
+            ),
+            todayDate = "2026-11-15"
+        )
+        assertEquals(2, state.months.size)
+        val oct = state.months[0]
+        val nov = state.months[1]
+        assertEquals(20950.0, oct.earnedThisMonth, 0.01) // 20450 gross + 400 OT + 100 tiffin
+        assertEquals(15000.0, oct.closingBalance, 0.01) // 20000 - 5000
+        assertEquals(20950.0, nov.income, 0.01) // paid from Oct work
+        assertEquals(15000.0, nov.openingBalance, 0.01) // carried from Oct
+        assertEquals(16950.0, nov.netSurplus, 0.01) // 20950 - 5000 + 1000 loan
+        assertEquals(31950.0, nov.closingBalance, 0.01) // 15000 + 16950
+    }
+
+    @Test
+    fun `ot time calculator handles evening and past-midnight night shifts accurately`() {
+        val config = UserConfigEntity(dutyStartTime = "08:00", dutyEndTime = "16:00", tiffinAfterHours = 10.0)
+        assertEquals(8.0, FinanceCalculator.regularDutyHours(config), 0.001)
+        assertEquals(2.0, FinanceCalculator.tiffinThresholdOtHours(config), 0.001)
+        assertEquals(3.5, FinanceCalculator.computeDayOtFromOutTime("19:30", config) ?: 0.0, 0.001)
+        assertEquals(10.0, FinanceCalculator.computeNightOtFromUntilTime("06:00", 4.0, config) ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun `native v2 backup export and import round-trip preserves all entities`() {
+        val snapshot = com.example.data.repository.DatabaseSnapshot(
+            config = UserConfigEntity(name = "Amina", basicSalary = 15000.0, otRate = 110.0, languageCode = "bn", onboardingCompleted = true),
+            months = listOf(
+                MonthWithMisc(
+                    MonthRecordEntity(monthId = "2026-12", rentExpense = 4200.0, wifeExpense = 1800.0, note = "Year end"),
+                    listOf(com.example.data.local.entity.MiscExpenseEntity(monthId = "2026-12", label = "Bus", amount = 300.0, sortOrder = 0))
+                )
+            ),
+            otEntries = listOf(OtEntryEntity(date = "2026-12-03", dayOtHours = 3.0, hasTiffin = true, tiffinBill = 100.0)),
+            loans = listOf(
+                LoanWithPayments(
+                    LoanEntity(id = 1, direction = "GAVE", personName = "Babul", amount = 2500.0, date = "2026-12-01"),
+                    listOf(com.example.data.local.entity.LoanPaymentEntity(loanId = 1, amount = 500.0, date = "2026-12-05"))
+                )
+            )
+        )
+        val json = BackupManager.exportToJson(snapshot)
+        val parsed = BackupManager.parseAndValidateBackup(json).getOrThrow()
+        assertEquals("Amina", parsed.config.name)
+        assertEquals("bn", parsed.config.languageCode)
+        assertEquals(1800.0, parsed.months[0].month.wifeExpense, 0.001)
+        assertEquals(300.0, parsed.months[0].miscExpenses[0].amount, 0.001)
+        assertEquals(1, parsed.otEntries.size)
+        assertEquals("GAVE", parsed.loans[0].loan.direction)
+        assertEquals(500.0, parsed.loans[0].payments[0].amount, 0.001)
+    }
+}
