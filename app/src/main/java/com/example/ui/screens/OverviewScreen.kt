@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,9 +22,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoGraph
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Download
@@ -43,9 +49,11 @@ import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
@@ -54,6 +62,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -74,10 +83,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.UserConfigEntity
 import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
+import com.example.ui.components.AdaptiveTwoColumn
+import com.example.ui.components.AppFooter
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.EspressoHeroCard
@@ -85,6 +97,7 @@ import com.example.ui.components.HeroChip
 import com.example.ui.components.IncomeExpenseBarChart
 import com.example.ui.components.MiniStatBox
 import com.example.ui.components.NumericInputRow
+import com.example.ui.components.QuickActionTile
 import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.SpendingDonutChart
 import com.example.ui.components.TimePickerFieldRow
@@ -96,6 +109,8 @@ import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.RoseTerracotta
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
 @Composable
 fun OverviewScreen(
@@ -105,7 +120,7 @@ fun OverviewScreen(
     onOpenLoans: () -> Unit,
     onOpenMonth: (String) -> Unit,
     onAddMonth: (String) -> Unit,
-    onUpdateConfig: (UserConfigEntity) -> Unit,
+    onUpdateConfigField: ((UserConfigEntity) -> UserConfigEntity) -> Unit,
     onBackupClick: () -> Unit,
     onRestoreFileClick: () -> Unit,
     onRestoreText: (String) -> Unit,
@@ -115,6 +130,7 @@ fun OverviewScreen(
 ) {
     val ext = LocalFinanceColors.current
     val ov = state.overview
+    val smart = ov.smartMetrics
     val cfg = state.config
     val isBn = strings.isBengali
 
@@ -123,6 +139,7 @@ fun OverviewScreen(
     var pasteText by remember { mutableStateOf("") }
     var showAddMonthDialog by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    var showPasteRestoreConfirm by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -130,7 +147,7 @@ fun OverviewScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = 840.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -157,172 +174,284 @@ fun OverviewScreen(
                 }
             }
 
-            if (ov.pendingPayAmount > 0.0 && ov.pendingSourceMonthId != null && ov.pendingPayMonthId != null) {
-                item {
-                    WarmCard {
-                        CardSectionHeader(
-                            icon = Icons.Rounded.HourglassBottom,
-                            title = strings.waitingToBePaid,
-                            iconTint = BurgundyDeep,
-                            iconContainerColor = ChampagnePeach.copy(alpha = 0.72f)
-                        )
-                        Text(
-                            text = FinanceCalculator.formatTaka(ov.pendingPayAmount, isBn),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = strings.workPayIn(ov.pendingSourceMonthId, ov.pendingPayMonthId),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ext.mutedText
-                        )
-                    }
-                }
-            }
-
-            if (ov.cashInHand != null && ov.cashInHandMonthId != null) {
-                item {
-                    val nextCarried = if (cfg.carryOverCash && ov.cashInHand > 0.0) {
-                        FinanceCalculator.nextMonthId(ov.cashInHandMonthId)
-                    } else null
-                    WarmCard {
-                        CardSectionHeader(
-                            icon = Icons.Rounded.AccountBalanceWallet,
-                            title = strings.cashInHand,
-                            iconTint = ext.positive,
-                            iconContainerColor = ext.positiveContainer
-                        )
-                        Text(
-                            text = FinanceCalculator.formatTaka(ov.cashInHand, isBn),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = strings.leftAtMonthEndNote(ov.cashInHandMonthId, nextCarried),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ext.mutedText
-                        )
-                    }
-                }
-            }
-
-            item {
-                WarmCard(
-                    onClick = onOpenOt,
-                    modifier = Modifier.testTag("overview_ot_card")
-                ) {
-                    CardSectionHeader(
-                        icon = Icons.Rounded.Schedule,
-                        title = strings.otAccount,
-                        trailing = {
-                            Text(
-                                text = "${strings.open} ›",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        MiniStatBox(
-                            label = strings.totalOt,
-                            value = FinanceCalculator.formatTaka(ov.totalOtPayAll, isBn),
-                            modifier = Modifier.weight(1f)
-                        )
-                        MiniStatBox(
-                            label = strings.hours,
-                            value = strings.hoursUnit(ov.totalOtHours),
-                            modifier = Modifier.weight(1f)
-                        )
-                        MiniStatBox(
-                            label = strings.daysLogged,
-                            value = if (isBn) FinanceCalculator.toBanglaDigits(state.otEntries.size.toString()) else state.otEntries.size.toString(),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            item {
-                val lt = state.loanTotals
-                WarmCard(
-                    onClick = onOpenLoans,
-                    modifier = Modifier.testTag("overview_loans_card")
-                ) {
-                    CardSectionHeader(
-                        icon = Icons.Rounded.Handshake,
-                        title = strings.loans,
-                        iconTint = BurgundyDeep,
-                        iconContainerColor = ChampagnePeach.copy(alpha = 0.72f),
-                        trailing = {
-                            Text(
-                                text = "${strings.open} ›",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        MiniStatBox(
-                            label = strings.youOwe,
-                            value = FinanceCalculator.formatTaka(lt.youOwe, isBn),
-                            modifier = Modifier.weight(1f)
-                        )
-                        MiniStatBox(
-                            label = strings.youWillGet,
-                            value = FinanceCalculator.formatTaka(lt.youWillGet, isBn),
-                            modifier = Modifier.weight(1f)
-                        )
-                        MiniStatBox(
-                            label = strings.net,
-                            value = FinanceCalculator.formatTaka(lt.netPosition, isBn),
-                            valueColor = if (lt.netPosition < 0) ext.negative else ext.positive,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            if (state.months.isNotEmpty()) {
-                item {
-                    WarmCard {
-                        CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.incomeVsExpenses)
-                        val chartMonths = state.months.takeLast(6)
-                        IncomeExpenseBarChart(
-                            labels = chartMonths.map { strings.shortMonthLabel(it.record.monthId) },
-                            incomes = chartMonths.map { it.income },
-                            expenses = chartMonths.map { it.totalExpenses },
-                            isBengali = isBn
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            LegendDot(color = BurgundyDeep, label = strings.income)
-                            LegendDot(color = RoseTerracotta, label = strings.expenses)
-                        }
-                    }
-                }
-            }
-
+            // Quick Actions Strip (1-tap access across any phone size)
             item {
                 WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
-                    val slices = ov.categoryBreakdowns.map { cb ->
-                        val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
-                        title to cb.amount
-                    }
-                    val totalSpent = ov.categoryBreakdowns.sumOf { it.amount }
-                    SpendingDonutChart(
-                        slices = slices,
-                        totalSpentText = FinanceCalculator.formatTaka(totalSpent, isBn),
-                        spentLabel = strings.spent
+                    CardSectionHeader(
+                        icon = Icons.Rounded.Bolt,
+                        title = strings.quickActions,
+                        iconTint = BurgundyDeep,
+                        iconContainerColor = ChampagnePeach.copy(alpha = 0.78f)
                     )
+                    val targetMonthId = state.months.lastOrNull()?.record?.monthId ?: FinanceCalculator.currentMonthId()
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val useTwoByTwo = maxWidth < 340.dp
+                        if (useTwoByTwo) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    QuickActionTile(
+                                        icon = Icons.Rounded.Schedule,
+                                        label = strings.actionLogOt,
+                                        iconTint = MaterialTheme.colorScheme.primary,
+                                        badgeColor = ChampagnePeach.copy(alpha = 0.48f),
+                                        onClick = onOpenOt,
+                                        modifier = Modifier.weight(1f).testTag("quick_action_ot")
+                                    )
+                                    QuickActionTile(
+                                        icon = Icons.Rounded.Handshake,
+                                        label = strings.actionAddLoan,
+                                        iconTint = BurgundyDeep,
+                                        badgeColor = ChampagnePeach.copy(alpha = 0.65f),
+                                        onClick = onOpenLoans,
+                                        modifier = Modifier.weight(1f).testTag("quick_action_loan")
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    QuickActionTile(
+                                        icon = Icons.Rounded.Today,
+                                        label = strings.actionThisMonth,
+                                        iconTint = ext.positive,
+                                        badgeColor = ext.positiveContainer,
+                                        onClick = { onOpenMonth(targetMonthId) },
+                                        modifier = Modifier.weight(1f).testTag("quick_action_month")
+                                    )
+                                    QuickActionTile(
+                                        icon = Icons.Rounded.Backup,
+                                        label = strings.actionBackup,
+                                        iconTint = MaterialTheme.colorScheme.primary,
+                                        badgeColor = MaterialTheme.colorScheme.surface,
+                                        onClick = onBackupClick,
+                                        modifier = Modifier.weight(1f).testTag("quick_action_backup")
+                                    )
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                QuickActionTile(
+                                    icon = Icons.Rounded.Schedule,
+                                    label = strings.actionLogOt,
+                                    iconTint = MaterialTheme.colorScheme.primary,
+                                    badgeColor = ChampagnePeach.copy(alpha = 0.48f),
+                                    onClick = onOpenOt,
+                                    modifier = Modifier.weight(1f).testTag("quick_action_ot")
+                                )
+                                QuickActionTile(
+                                    icon = Icons.Rounded.Handshake,
+                                    label = strings.actionAddLoan,
+                                    iconTint = BurgundyDeep,
+                                    badgeColor = ChampagnePeach.copy(alpha = 0.65f),
+                                    onClick = onOpenLoans,
+                                    modifier = Modifier.weight(1f).testTag("quick_action_loan")
+                                )
+                                QuickActionTile(
+                                    icon = Icons.Rounded.Today,
+                                    label = strings.actionThisMonth,
+                                    iconTint = ext.positive,
+                                    badgeColor = ext.positiveContainer,
+                                    onClick = { onOpenMonth(targetMonthId) },
+                                    modifier = Modifier.weight(1f).testTag("quick_action_month")
+                                )
+                                QuickActionTile(
+                                    icon = Icons.Rounded.Backup,
+                                    label = strings.actionBackup,
+                                    iconTint = MaterialTheme.colorScheme.primary,
+                                    badgeColor = MaterialTheme.colorScheme.surface,
+                                    onClick = onBackupClick,
+                                    modifier = Modifier.weight(1f).testTag("quick_action_backup")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Pending Pay & Cash in Hand (responsive 2-col on wide displays)
+            val showPending = ov.pendingPayAmount > 0.0 && ov.pendingSourceMonthId != null && ov.pendingPayMonthId != null
+            val showCash = ov.cashInHand != null && ov.cashInHandMonthId != null
+            if (showPending && showCash) {
+                item {
+                    AdaptiveTwoColumn(
+                        first = { PendingPayCard(ov, isBn, strings, ext) },
+                        second = { CashInHandCard(ov, cfg.carryOverCash, isBn, strings, ext) }
+                    )
+                }
+            } else if (showPending) {
+                item { PendingPayCard(ov, isBn, strings, ext) }
+            } else if (showCash) {
+                item { CashInHandCard(ov, cfg.carryOverCash, isBn, strings, ext) }
+            }
+
+            // Smart Daily Budget & Financial Health Advisor Card
+            item {
+                SmartAdvisorCard(
+                    smart = smart,
+                    otRate = cfg.otRate,
+                    isBn = isBn,
+                    strings = strings,
+                    ext = ext
+                )
+            }
+
+            // OT Account & Loans (responsive 2-col on wide displays)
+            item {
+                AdaptiveTwoColumn(
+                    first = {
+                        WarmCard(
+                            onClick = onOpenOt,
+                            modifier = Modifier.testTag("overview_ot_card")
+                        ) {
+                            CardSectionHeader(
+                                icon = Icons.Rounded.Schedule,
+                                title = strings.otAccount,
+                                trailing = {
+                                    Text(
+                                        text = "${strings.open} ›",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MiniStatBox(
+                                    label = strings.totalOt,
+                                    value = FinanceCalculator.formatTaka(ov.totalOtPayAll, isBn),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                MiniStatBox(
+                                    label = strings.hours,
+                                    value = strings.hoursUnit(ov.totalOtHours),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                MiniStatBox(
+                                    label = strings.daysLogged,
+                                    value = if (isBn) FinanceCalculator.toBanglaDigits(state.otEntries.size.toString()) else state.otEntries.size.toString(),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    },
+                    second = {
+                        val lt = state.loanTotals
+                        WarmCard(
+                            onClick = onOpenLoans,
+                            modifier = Modifier.testTag("overview_loans_card")
+                        ) {
+                            CardSectionHeader(
+                                icon = Icons.Rounded.Handshake,
+                                title = strings.loans,
+                                iconTint = BurgundyDeep,
+                                iconContainerColor = ChampagnePeach.copy(alpha = 0.72f),
+                                trailing = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        if (lt.overdueCount > 0 || lt.dueSoonCount > 0) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Warning,
+                                                contentDescription = strings.dueAlertsTitle,
+                                                tint = ext.negative,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = "${strings.open} ›",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MiniStatBox(
+                                    label = strings.youOwe,
+                                    value = FinanceCalculator.formatTaka(lt.youOwe, isBn),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                MiniStatBox(
+                                    label = strings.youWillGet,
+                                    value = FinanceCalculator.formatTaka(lt.youWillGet, isBn),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                MiniStatBox(
+                                    label = strings.net,
+                                    value = FinanceCalculator.formatTaka(lt.netPosition, isBn),
+                                    valueColor = if (lt.netPosition < 0) ext.negative else ext.positive,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                )
+            }
+
+            // Charts (responsive 2-col on wide displays)
+            if (state.months.isNotEmpty()) {
+                item {
+                    AdaptiveTwoColumn(
+                        first = {
+                            WarmCard {
+                                CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.incomeVsExpenses)
+                                val chartMonths = state.months.takeLast(6)
+                                IncomeExpenseBarChart(
+                                    labels = chartMonths.map { strings.shortMonthLabel(it.record.monthId) },
+                                    incomes = chartMonths.map { it.income },
+                                    expenses = chartMonths.map { it.totalExpenses },
+                                    isBengali = isBn
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    LegendDot(color = BurgundyDeep, label = strings.income)
+                                    LegendDot(color = RoseTerracotta, label = strings.expenses)
+                                }
+                            }
+                        },
+                        second = {
+                            WarmCard {
+                                CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
+                                val slices = ov.categoryBreakdowns.map { cb ->
+                                    val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
+                                    title to cb.amount
+                                }
+                                val totalSpent = ov.categoryBreakdowns.sumOf { it.amount }
+                                SpendingDonutChart(
+                                    slices = slices,
+                                    totalSpentText = FinanceCalculator.formatTaka(totalSpent, isBn),
+                                    spentLabel = strings.spent,
+                                    isBengali = isBn
+                                )
+                            }
+                        }
+                    )
+                }
+            } else {
+                item {
+                    WarmCard {
+                        CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
+                        val slices = ov.categoryBreakdowns.map { cb ->
+                            val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
+                            title to cb.amount
+                        }
+                        val totalSpent = ov.categoryBreakdowns.sumOf { it.amount }
+                        SpendingDonutChart(
+                            slices = slices,
+                            totalSpentText = FinanceCalculator.formatTaka(totalSpent, isBn),
+                            spentLabel = strings.spent,
+                            isBengali = isBn
+                        )
+                    }
                 }
             }
 
@@ -374,6 +503,18 @@ fun OverviewScreen(
                             }
                         )
                     }
+                    smart.currentMonthExpenseDeltaPct?.let { delta ->
+                        val absStr = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
+                        InsightBanner(
+                            icon = if (delta <= 0) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
+                            iconTint = if (delta <= 0) ext.positive else ext.negative,
+                            text = if (isBn) {
+                                if (delta <= 0) "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr কমেছে।" else "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr বেড়েছে।"
+                            } else {
+                                if (delta <= 0) "Latest tracked month spending dropped $absStr vs prior month." else "Latest tracked month spending rose $absStr vs prior month."
+                            }
+                        )
+                    }
                     InsightBanner(
                         icon = Icons.Rounded.Info,
                         iconTint = ext.mutedText,
@@ -388,10 +529,10 @@ fun OverviewScreen(
                     Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                         Row(
                             modifier = Modifier
-                                .width(520.dp)
+                                .width(540.dp)
                                 .padding(vertical = 6.dp)
                         ) {
-                            TableCell(strings.month, weight = 1.2f, alignStart = true, isHeader = true)
+                            TableCell(strings.month, weight = 1.25f, alignStart = true, isHeader = true)
                             TableCell(strings.navOt, weight = 0.7f, isHeader = true)
                             TableCell(strings.income, weight = 1f, isHeader = true)
                             TableCell(strings.expenses, weight = 1f, isHeader = true)
@@ -402,11 +543,11 @@ fun OverviewScreen(
                         state.months.forEach { m ->
                             Row(
                                 modifier = Modifier
-                                    .width(520.dp)
+                                    .width(540.dp)
                                     .clickable { onOpenMonth(m.record.monthId) }
                                     .padding(vertical = 9.dp)
                             ) {
-                                TableCell(strings.monthLabel(m.record.monthId), weight = 1.2f, alignStart = true, bold = true)
+                                TableCell(strings.monthLabel(m.record.monthId), weight = 1.25f, alignStart = true, bold = true)
                                 TableCell(strings.hoursUnit(m.otHours), weight = 0.7f)
                                 TableCell(FinanceCalculator.formatTaka(m.income, isBn), weight = 1f)
                                 TableCell(
@@ -450,47 +591,47 @@ fun OverviewScreen(
                     }
                     AnimatedVisibility(visible = salaryExpanded) {
                         Column(modifier = Modifier.padding(top = 12.dp)) {
-                            NumericInputRow(Icons.Rounded.Work, strings.basicSalary, cfg.basicSalary, { onUpdateConfig(cfg.copy(basicSalary = it)) })
-                            NumericInputRow(Icons.Rounded.Home, strings.houseAllowance, cfg.houseAllowance, { onUpdateConfig(cfg.copy(houseAllowance = it)) })
-                            NumericInputRow(Icons.Rounded.LocalHospital, strings.medAllowance, cfg.medicalAllowance, { onUpdateConfig(cfg.copy(medicalAllowance = it)) })
-                            NumericInputRow(Icons.Rounded.DirectionsBus, strings.travelAllowance, cfg.travelAllowance, { onUpdateConfig(cfg.copy(travelAllowance = it)) })
-                            NumericInputRow(Icons.Rounded.Fastfood, strings.foodAllowance, cfg.foodAllowance, { onUpdateConfig(cfg.copy(foodAllowance = it)) })
-                            NumericInputRow(Icons.Rounded.Schedule, strings.otRatePerHour, cfg.otRate, { onUpdateConfig(cfg.copy(otRate = it)) })
-                            NumericInputRow(Icons.Rounded.Restaurant, strings.defaultTiffinBill, cfg.defaultTiffinBill, { onUpdateConfig(cfg.copy(defaultTiffinBill = it)) })
-                            NumericInputRow(Icons.Rounded.Schedule, strings.tiffinAfterLabel, cfg.tiffinAfterHours, { onUpdateConfig(cfg.copy(tiffinAfterHours = if (it > 0) it else 10.0)) })
-                            NumericInputRow(Icons.Rounded.Nightlight, strings.defaultNightBill, cfg.defaultNightBill, { onUpdateConfig(cfg.copy(defaultNightBill = it)) })
+                            NumericInputRow(Icons.Rounded.Work, strings.basicSalary, cfg.basicSalary, { v -> onUpdateConfigField { it.copy(basicSalary = v) } })
+                            NumericInputRow(Icons.Rounded.Home, strings.houseAllowance, cfg.houseAllowance, { v -> onUpdateConfigField { it.copy(houseAllowance = v) } })
+                            NumericInputRow(Icons.Rounded.LocalHospital, strings.medAllowance, cfg.medicalAllowance, { v -> onUpdateConfigField { it.copy(medicalAllowance = v) } })
+                            NumericInputRow(Icons.Rounded.DirectionsBus, strings.travelAllowance, cfg.travelAllowance, { v -> onUpdateConfigField { it.copy(travelAllowance = v) } })
+                            NumericInputRow(Icons.Rounded.Fastfood, strings.foodAllowance, cfg.foodAllowance, { v -> onUpdateConfigField { it.copy(foodAllowance = v) } })
+                            NumericInputRow(Icons.Rounded.Schedule, strings.otRatePerHour, cfg.otRate, { v -> onUpdateConfigField { it.copy(otRate = v) } })
+                            NumericInputRow(Icons.Rounded.Restaurant, strings.defaultTiffinBill, cfg.defaultTiffinBill, { v -> onUpdateConfigField { it.copy(defaultTiffinBill = v) } })
+                            NumericInputRow(Icons.Rounded.Schedule, strings.tiffinAfterLabel, cfg.tiffinAfterHours, { v -> onUpdateConfigField { it.copy(tiffinAfterHours = if (v > 0) v else 10.0) } })
+                            NumericInputRow(Icons.Rounded.Nightlight, strings.defaultNightBill, cfg.defaultNightBill, { v -> onUpdateConfigField { it.copy(defaultNightBill = v) } })
                             TimePickerFieldRow(
                                 icon = Icons.Rounded.Schedule,
                                 label = strings.dutyStartTime,
                                 timeValue = cfg.dutyStartTime,
-                                onTimeSelected = { onUpdateConfig(cfg.copy(dutyStartTime = it)) }
+                                onTimeSelected = { t -> onUpdateConfigField { it.copy(dutyStartTime = t) } }
                             )
                             TimePickerFieldRow(
                                 icon = Icons.Rounded.Schedule,
                                 label = strings.dutyEndTime,
                                 subtitle = strings.otStartsAfter,
                                 timeValue = cfg.dutyEndTime,
-                                onTimeSelected = { onUpdateConfig(cfg.copy(dutyEndTime = it)) }
+                                onTimeSelected = { t -> onUpdateConfigField { it.copy(dutyEndTime = t) } }
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(strings.salaryIsPaid, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             Text(strings.salaryLagDesc, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                                FilterChip(selected = cfg.salaryLagMonths == 1, onClick = { onUpdateConfig(cfg.copy(salaryLagMonths = 1)) }, label = { Text(strings.nextMonth) })
-                                FilterChip(selected = cfg.salaryLagMonths == 0, onClick = { onUpdateConfig(cfg.copy(salaryLagMonths = 0)) }, label = { Text(strings.sameMonth) })
+                                FilterChip(selected = cfg.salaryLagMonths == 1, onClick = { onUpdateConfigField { it.copy(salaryLagMonths = 1) } }, label = { Text(strings.nextMonth) })
+                                FilterChip(selected = cfg.salaryLagMonths == 0, onClick = { onUpdateConfigField { it.copy(salaryLagMonths = 0) } }, label = { Text(strings.sameMonth) })
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             ToggleSettingRow(
                                 label = strings.countLoansLabel,
                                 description = strings.countLoansDesc,
                                 checked = cfg.countLoansInBalance,
-                                onCheckedChange = { onUpdateConfig(cfg.copy(countLoansInBalance = it)) }
+                                onCheckedChange = { c -> onUpdateConfigField { it.copy(countLoansInBalance = c) } }
                             )
                             ToggleSettingRow(
                                 label = strings.carryOverLabel,
                                 description = strings.carryOverDesc,
                                 checked = cfg.carryOverCash,
-                                onCheckedChange = { onUpdateConfig(cfg.copy(carryOverCash = it)) }
+                                onCheckedChange = { c -> onUpdateConfigField { it.copy(carryOverCash = c) } }
                             )
                         }
                     }
@@ -498,108 +639,112 @@ fun OverviewScreen(
             }
 
             item {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.addMonth)
-                    SilkGradientButton(
-                        text = strings.addMonth,
-                        icon = Icons.Rounded.Add,
-                        onClick = { showAddMonthDialog = true },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            item {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.Lock, title = strings.yourData)
-                    Text(
-                        text = strings.yourDataDesc,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ext.mutedText
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onBackupClick,
-                            modifier = Modifier.weight(1f).testTag("backup_button"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.backupJson)
-                        }
-                        OutlinedButton(
-                            onClick = onRestoreFileClick,
-                            modifier = Modifier.weight(1f).testTag("restore_button"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.restoreFile)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = strings.restoreTextTitle,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .clickable { pasteExpanded = !pasteExpanded }
-                            .padding(vertical = 4.dp)
-                    )
-                    AnimatedVisibility(visible = pasteExpanded) {
-                        Column(modifier = Modifier.padding(top = 6.dp)) {
-                            OutlinedTextField(
-                                value = pasteText,
-                                onValueChange = { pasteText = it },
-                                placeholder = { Text(strings.pasteBackupHint) },
-                                minLines = 3,
-                                maxLines = 5,
+                AdaptiveTwoColumn(
+                    first = {
+                        WarmCard {
+                            CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.addMonth)
+                            SilkGradientButton(
+                                text = strings.addMonth,
+                                icon = Icons.Rounded.Add,
+                                onClick = { showAddMonthDialog = true },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(
-                                onClick = {
-                                    onRestoreText(pasteText)
-                                    pasteText = ""
-                                    pasteExpanded = false
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                shape = RoundedCornerShape(999.dp)
+                        }
+                    },
+                    second = {
+                        WarmCard {
+                            CardSectionHeader(icon = Icons.Rounded.Lock, title = strings.yourData)
+                            Text(
+                                text = strings.yourDataDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ext.mutedText
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(strings.restore)
+                                OutlinedButton(
+                                    onClick = onBackupClick,
+                                    modifier = Modifier.weight(1f).testTag("backup_button"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(strings.backupJson, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                OutlinedButton(
+                                    onClick = onRestoreFileClick,
+                                    modifier = Modifier.weight(1f).testTag("restore_button"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(strings.restoreFile, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = strings.restoreTextTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clickable { pasteExpanded = !pasteExpanded }
+                                    .padding(vertical = 4.dp)
+                            )
+                            AnimatedVisibility(visible = pasteExpanded) {
+                                Column(modifier = Modifier.padding(top = 6.dp)) {
+                                    OutlinedTextField(
+                                        value = pasteText,
+                                        onValueChange = { pasteText = it },
+                                        placeholder = { Text(strings.pasteBackupHint) },
+                                        minLines = 3,
+                                        maxLines = 5,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Button(
+                                        onClick = { showPasteRestoreConfirm = true },
+                                        enabled = pasteText.isNotBlank(),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text(strings.restore)
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onExportCsvClick,
+                                    modifier = Modifier.weight(1f).testTag("export_csv_button"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(strings.exportCsv, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                OutlinedButton(
+                                    onClick = { showResetConfirm = true },
+                                    modifier = Modifier.weight(1f).testTag("reset_data_button"),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Text(strings.resetData, color = ext.negative, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onExportCsvClick,
-                            modifier = Modifier.weight(1f).testTag("export_csv_button"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.exportCsv)
-                        }
-                        OutlinedButton(
-                            onClick = { showResetConfirm = true },
-                            modifier = Modifier.weight(1f).testTag("reset_data_button"),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(strings.resetData, color = ext.negative)
-                        }
-                    }
-                }
+                )
+            }
+
+            item {
+                AppFooter(copyrightText = strings.copyrightNotice)
             }
         }
     }
@@ -614,6 +759,20 @@ fun OverviewScreen(
         )
     }
 
+    if (showPasteRestoreConfirm) {
+        ConfirmActionDialog(
+            message = strings.restoreConfirm,
+            confirmLabel = strings.yes,
+            cancelLabel = strings.cancel,
+            onConfirm = {
+                onRestoreText(pasteText)
+                pasteText = ""
+                pasteExpanded = false
+            },
+            onDismiss = { showPasteRestoreConfirm = false }
+        )
+    }
+
     if (showAddMonthDialog) {
         PickMonthDialog(
             strings = strings,
@@ -623,6 +782,210 @@ fun OverviewScreen(
             },
             onDismiss = { showAddMonthDialog = false }
         )
+    }
+}
+
+@Composable
+private fun PendingPayCard(
+    ov: com.example.domain.model.OverviewSummary,
+    isBn: Boolean,
+    strings: AppStrings,
+    ext: com.example.ui.theme.FinanceExtendedColors
+) {
+    WarmCard {
+        CardSectionHeader(
+            icon = Icons.Rounded.HourglassBottom,
+            title = strings.waitingToBePaid,
+            iconTint = BurgundyDeep,
+            iconContainerColor = ChampagnePeach.copy(alpha = 0.72f)
+        )
+        Text(
+            text = FinanceCalculator.formatTaka(ov.pendingPayAmount, isBn),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = strings.workPayIn(ov.pendingSourceMonthId!!, ov.pendingPayMonthId!!),
+            style = MaterialTheme.typography.bodySmall,
+            color = ext.mutedText
+        )
+    }
+}
+
+@Composable
+private fun CashInHandCard(
+    ov: com.example.domain.model.OverviewSummary,
+    carryOverCash: Boolean,
+    isBn: Boolean,
+    strings: AppStrings,
+    ext: com.example.ui.theme.FinanceExtendedColors
+) {
+    val cash = ov.cashInHand ?: return
+    val mId = ov.cashInHandMonthId ?: return
+    val nextCarried = if (carryOverCash && cash > 0.0) FinanceCalculator.nextMonthId(mId) else null
+    WarmCard {
+        CardSectionHeader(
+            icon = Icons.Rounded.AccountBalanceWallet,
+            title = strings.cashInHand,
+            iconTint = ext.positive,
+            iconContainerColor = ext.positiveContainer
+        )
+        Text(
+            text = FinanceCalculator.formatTaka(cash, isBn),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = strings.leftAtMonthEndNote(mId, nextCarried),
+            style = MaterialTheme.typography.bodySmall,
+            color = ext.mutedText
+        )
+    }
+}
+
+@Composable
+private fun SmartAdvisorCard(
+    smart: com.example.domain.model.SmartInsightsMetrics,
+    otRate: Double,
+    isBn: Boolean,
+    strings: AppStrings,
+    ext: com.example.ui.theme.FinanceExtendedColors
+) {
+    val gradeText = strings.healthGrade(smart.overallSavingsRatePct)
+    val isHealthy = (smart.overallSavingsRatePct ?: 0.0) >= 15.0
+    WarmCard(modifier = Modifier.testTag("smart_advisor_card")) {
+        CardSectionHeader(
+            icon = Icons.Rounded.AutoGraph,
+            title = strings.smartAdvisor,
+            iconTint = if (ext.isDark) BurgundyDeep else Color(0xFFFFF8F3),
+            trailing = {
+                Surface(
+                    color = if (isHealthy) ext.positiveContainer else ext.softSurface,
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = gradeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isHealthy) ext.positive else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        )
+
+        // Daily Safe Budget + Days Remaining
+        Surface(
+            color = ext.softSurface,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(ChampagnePeach.copy(alpha = 0.65f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Savings,
+                        contentDescription = null,
+                        tint = BurgundyDeep,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.dailySafeBudget,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ext.mutedText
+                    )
+                    Text(
+                        text = FinanceCalculator.formatTaka(smart.dailySafeBudget, isBn),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = strings.daysLeftLabel(smart.daysLeftInCurrentMonth),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Overall Savings Rate Bar
+        val ratePct = smart.overallSavingsRatePct
+        val rateText = if (ratePct == null) {
+            "—"
+        } else {
+            val formatted = ratePct.roundToLong().toString() + "%"
+            if (isBn) FinanceCalculator.toBanglaDigits(formatted) else formatted
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = strings.savingsRateLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = ext.mutedText
+            )
+            Text(
+                text = rateText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = if ((ratePct ?: 0.0) < 0) ext.negative else ext.positive
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        LinearProgressIndicator(
+            progress = { ((ratePct ?: 0.0) / 100.0).toFloat().coerceIn(0f, 1f) },
+            color = if ((ratePct ?: 0.0) < 0) ext.negative else if (ext.isDark) ChampagnePeach else BurgundyDeep,
+            trackColor = ext.border,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(6.dp))
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Hourly Wage vs OT Hourly Rate comparison
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MiniStatBox(
+                label = "${strings.hourlyValueLabel} · ${strings.regularHourly}",
+                value = "${FinanceCalculator.formatTaka(smart.effectiveHourlyWage, isBn)}/hr",
+                modifier = Modifier.weight(1f)
+            )
+            MiniStatBox(
+                label = strings.otHourly,
+                value = "${FinanceCalculator.formatTaka(otRate, isBn)}/hr",
+                valueColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -682,6 +1045,8 @@ private fun androidx.compose.foundation.layout.RowScope.TableCell(
         fontWeight = if (isHeader || bold) FontWeight.SemiBold else FontWeight.Normal,
         color = if (isHeader) ext.mutedText else color,
         textAlign = if (alignStart) TextAlign.Start else TextAlign.End,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .weight(weight)
             .padding(horizontal = 4.dp)
@@ -725,7 +1090,7 @@ private fun PickMonthDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.addMonth) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -738,7 +1103,7 @@ private fun PickMonthDialog(
                     )
                     OutlinedButton(onClick = { year += 1 }) { Text("+") }
                 }
-                val chunked = (1..12).chunked(4)
+                val chunked = (1..12).chunked(3)
                 chunked.forEach { rowMonths ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -749,7 +1114,14 @@ private fun PickMonthDialog(
                             FilterChip(
                                 selected = month == m,
                                 onClick = { month = m },
-                                label = { Text(strings.shortMonthLabel(mId)) },
+                                label = {
+                                    Text(
+                                        text = strings.shortMonthLabel(mId),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.weight(1f)
                             )
                         }

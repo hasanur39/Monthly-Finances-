@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -8,28 +9,36 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -64,6 +73,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.FinanceCalculator
@@ -139,50 +149,61 @@ fun EspressoHeroCard(
                 text = kicker.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = ChampagnePeach.copy(alpha = 0.92f),
-                letterSpacing = 1.1.sp
+                letterSpacing = 1.1.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = amountText,
-                        style = if (isHeadlineText) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayLarge,
-                        color = if (isNegative) NegativeChampagneTint else ChampagneBright,
-                        maxLines = if (isHeadlineText) 3 else 1,
-                        overflow = if (isHeadlineText) TextOverflow.Clip else TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    val pillBg = if (isNegative) {
-                        Color(0x52C92A42)
-                    } else {
-                        Color(0xFF3B0C10).copy(alpha = 0.34f)
-                    }
-                    val pillBorder = if (isNegative) {
-                        NegativeChampagneTint.copy(alpha = 0.65f)
-                    } else {
-                        ChampagnePeach.copy(alpha = 0.45f)
-                    }
-                    Surface(
-                        color = pillBg,
-                        shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.dp, pillBorder)
-                    ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val compactHero = maxWidth < 330.dp
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = pillText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChampagneSoft,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            text = amountText,
+                            style = when {
+                                isHeadlineText -> MaterialTheme.typography.headlineMedium
+                                compactHero -> MaterialTheme.typography.headlineLarge
+                                else -> MaterialTheme.typography.displayLarge
+                            },
+                            color = if (isNegative) NegativeChampagneTint else ChampagneBright,
+                            maxLines = if (isHeadlineText) 3 else 1,
+                            overflow = if (isHeadlineText) TextOverflow.Clip else TextOverflow.Ellipsis
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        val pillBg = if (isNegative) {
+                            Color(0x52C92A42)
+                        } else {
+                            Color(0xFF3B0C10).copy(alpha = 0.34f)
+                        }
+                        val pillBorder = if (isNegative) {
+                            NegativeChampagneTint.copy(alpha = 0.65f)
+                        } else {
+                            ChampagnePeach.copy(alpha = 0.45f)
+                        }
+                        Surface(
+                            color = pillBg,
+                            shape = RoundedCornerShape(999.dp),
+                            border = BorderStroke(1.dp, pillBorder)
+                        ) {
+                            Text(
+                                text = pillText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChampagneSoft,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
+                        }
                     }
-                }
-                if (trailingContent != null) {
-                    Spacer(modifier = Modifier.width(12.dp))
-                    trailingContent()
+                    if (trailingContent != null) {
+                        Spacer(modifier = Modifier.width(if (compactHero) 8.dp else 12.dp))
+                        trailingContent()
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
@@ -256,6 +277,7 @@ fun WarmCard(
         Column(
             modifier = Modifier
                 .background(sheenBrush)
+                .animateContentSize(animationSpec = spring(stiffness = 380f))
                 .padding(16.dp),
             content = content
         )
@@ -516,7 +538,7 @@ fun NumericInputRow(
                 unfocusedContainerColor = ext.softSurface.copy(alpha = 0.55f)
             ),
             modifier = Modifier
-                .width(108.dp)
+                .widthIn(min = 88.dp, max = 112.dp)
                 .onFocusChanged { isFocused = it.isFocused }
                 .let { m -> if (testTag.isNotEmpty()) m.testTag(testTag) else m }
         )
@@ -527,7 +549,7 @@ fun NumericInputRow(
     }
 }
 
-private fun formatEditableNumber(value: Double): String {
+fun formatEditableNumber(value: Double): String {
     if (!value.isFinite() || value == 0.0) return ""
     return if (abs(value - value.roundToLong()) < 1e-6) {
         value.roundToLong().toString()
@@ -686,90 +708,114 @@ fun SpendingDonutChart(
     slices: List<Pair<String, Double>>,
     totalSpentText: String,
     spentLabel: String,
+    isBengali: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val ext = LocalFinanceColors.current
     val total = slices.sumOf { it.second }.takeIf { it > 0.0 } ?: 1.0
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Box(
-            modifier = Modifier.size(128.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val stroke = 20.dp.toPx()
-                if (slices.isEmpty()) {
-                    drawArc(
-                        color = ext.border,
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = stroke)
-                    )
-                } else {
-                    var startAngle = -90f
-                    slices.forEachIndexed { idx, (_, value) ->
-                        val sweep = ((value / total) * 360.0).toFloat()
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val stackVertically = maxWidth < 300.dp
+        val donutBox: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier.size(124.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val stroke = 19.dp.toPx()
+                    if (slices.isEmpty()) {
                         drawArc(
-                            color = ChartPalette[idx % ChartPalette.size],
-                            startAngle = startAngle,
-                            sweepAngle = sweep,
+                            color = ext.border,
+                            startAngle = 0f,
+                            sweepAngle = 360f,
                             useCenter = false,
                             style = Stroke(width = stroke)
                         )
-                        startAngle += sweep
+                    } else {
+                        var startAngle = -90f
+                        slices.forEachIndexed { idx, (_, value) ->
+                            val sweep = ((value / total) * 360.0).toFloat()
+                            drawArc(
+                                color = ChartPalette[idx % ChartPalette.size],
+                                startAngle = startAngle,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                style = Stroke(width = stroke)
+                            )
+                            startAngle += sweep
+                        }
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = totalSpentText,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = spentLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ext.mutedText
+                    )
+                }
+            }
+        }
+        val legendCol: @Composable (Modifier) -> Unit = { colMod ->
+            Column(
+                modifier = colMod,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                slices.forEachIndexed { idx, (name, amt) ->
+                    val pct = ((amt / total) * 100.0).roundToLong()
+                    val pctStr = if (isBengali) FinanceCalculator.toBanglaDigits("$pct%") else "$pct%"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(ChartPalette[idx % ChartPalette.size])
+                        )
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = pctStr,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = totalSpentText,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = spentLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ext.mutedText
-                )
-            }
         }
 
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            slices.forEachIndexed { idx, (name, amt) ->
-                val pct = ((amt / total) * 100.0).roundToLong()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(ChartPalette[idx % ChartPalette.size])
-                    )
-                    Spacer(modifier = Modifier.width(7.dp))
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "$pct%",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+        if (stackVertically) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                donutBox()
+                legendCol(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                donutBox()
+                legendCol(Modifier.weight(1f))
             }
         }
     }
@@ -1085,4 +1131,132 @@ private fun formatMillisToIsoDate(millis: Long): String {
         timeZone = TimeZone.getTimeZone("UTC")
     }
     return sdf.format(Date(millis))
+}
+
+/**
+ * Responsive 2-column container on Medium/Expanded screens (>= 600.dp) and vertical stack on phones.
+ */
+@Composable
+fun AdaptiveTwoColumn(
+    modifier: Modifier = Modifier,
+    breakpoint: Dp = 600.dp,
+    spacing: Dp = 14.dp,
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth >= breakpoint) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(spacing)
+            ) {
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) { first() }
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) { second() }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing)
+            ) {
+                first()
+                second()
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickActionTile(
+    icon: ImageVector,
+    label: String,
+    iconTint: Color,
+    badgeColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalFinanceColors.current
+    Surface(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = ext.softSurface,
+        border = BorderStroke(0.8.dp, ext.border.copy(alpha = 0.85f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(badgeColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+fun AppFooter(
+    copyrightText: String,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalFinanceColors.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        HorizontalDivider(
+            color = ext.border.copy(alpha = 0.45f),
+            modifier = Modifier
+                .widthIn(max = 220.dp)
+                .padding(bottom = 10.dp)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.VerifiedUser,
+                contentDescription = null,
+                tint = ext.mutedText.copy(alpha = 0.78f),
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = copyrightText,
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 11.sp,
+                color = ext.mutedText.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("app_footer_copyright")
+            )
+        }
+    }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
@@ -66,6 +67,7 @@ import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
 import com.example.domain.model.LoanComputed
 import com.example.domain.model.LoanFilter
+import com.example.ui.components.AppFooter
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.DatePickerFieldRow
@@ -76,6 +78,7 @@ import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
+import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
 import java.util.Locale
 
@@ -142,13 +145,18 @@ fun LoansScreen(
                 LoanFilter.ALL -> true
                 LoanFilter.TOOK -> l.direction == "TOOK"
                 LoanFilter.GAVE -> l.direction == "GAVE"
-                LoanFilter.OPEN -> lc.remainingAmount > 0.0
-                LoanFilter.SETTLED -> lc.remainingAmount == 0.0
+                LoanFilter.OPEN -> !lc.isSettled
+                LoanFilter.SETTLED -> lc.isSettled
             }
             val matchesSearch = q.isEmpty() ||
                 (l.personName + " " + l.note).lowercase(Locale.getDefault()).contains(q)
             matchesFilter && matchesSearch
         }
+    }
+
+    val urgentLoans = remember(state.loans) {
+        state.loans.filter { !it.isSettled && it.daysUntilDue != null && it.daysUntilDue <= 7 }
+            .sortedBy { it.daysUntilDue ?: Int.MAX_VALUE }
     }
 
     Column(
@@ -157,7 +165,7 @@ fun LoansScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = 840.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -181,6 +189,53 @@ fun LoansScreen(
                         strings.openLoans,
                         if (isBn) FinanceCalculator.toBanglaDigits(totals.openCount.toString()) else totals.openCount.toString()
                     )
+                }
+            }
+
+            if (urgentLoans.isNotEmpty()) {
+                item {
+                    WarmCard(modifier = Modifier.testTag("loan_due_alerts_card")) {
+                        CardSectionHeader(
+                            icon = Icons.Rounded.NotificationsActive,
+                            title = strings.dueAlertsTitle,
+                            iconTint = ext.negative,
+                            iconContainerColor = ext.negativeContainer
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            urgentLoans.take(4).forEach { ul ->
+                                val dDays = ul.daysUntilDue ?: 0
+                                val isOver = dDays < 0
+                                Surface(
+                                    color = ext.softSurface,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = ul.data.loan.personName,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "${strings.remaining}: ${FinanceCalculator.formatTaka(ul.remainingAmount, isBn)}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = ext.mutedText
+                                            )
+                                        }
+                                        BadgePill(
+                                            text = strings.dueInDaysLabel(dDays),
+                                            bg = if (isOver) ext.negativeContainer else ChampagnePeach.copy(alpha = 0.72f),
+                                            fg = if (isOver) ext.negative else BurgundyDeep
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -420,6 +475,10 @@ fun LoansScreen(
                     }
                 }
             }
+
+            item {
+                AppFooter(copyrightText = strings.copyrightNotice)
+            }
         }
     }
 
@@ -490,6 +549,7 @@ private fun LoanItemCard(
                 Text(loan.personName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(top = 4.dp)
                 ) {
                     BadgePill(
@@ -499,9 +559,17 @@ private fun LoanItemCard(
                     )
                     if (item.isSettled) {
                         BadgePill("✓ ${strings.settled}", ext.positiveContainer, ext.positive)
-                    }
-                    if (item.isOverdue) {
-                        BadgePill("⚠️ ${strings.overdue}", ext.negativeContainer, ext.negative)
+                    } else {
+                        item.daysUntilDue?.let { dDays ->
+                            if (dDays < 0) {
+                                BadgePill("⚠️ ${strings.dueInDaysLabel(dDays)}", ext.negativeContainer, ext.negative)
+                            } else if (dDays <= 7) {
+                                BadgePill("⏰ ${strings.dueInDaysLabel(dDays)}", ChampagnePeach.copy(alpha = 0.72f), BurgundyDeep)
+                            }
+                        }
+                        if (item.monthsLeftEstimate > 0) {
+                            BadgePill(strings.estMonthsLeftLabel(item.monthsLeftEstimate), ext.softSurface, ext.mutedText)
+                        }
                     }
                 }
             }

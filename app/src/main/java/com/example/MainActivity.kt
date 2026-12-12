@@ -11,6 +11,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,10 +29,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -361,14 +367,14 @@ class MainActivity : ComponentActivity() {
                                 onComplete = { viewModel.completeOnboarding(it) },
                                 modifier = Modifier
                                     .padding(innerPadding)
-                                    .imePadding()
+                                    .consumeWindowInsets(innerPadding)
                             )
                         } else {
                             BoxWithConstraints(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(innerPadding)
-                                    .imePadding()
+                                    .consumeWindowInsets(innerPadding)
                             ) {
                                 val isWide = maxWidth >= 600.dp
                                 Row(modifier = Modifier.fillMaxSize()) {
@@ -390,63 +396,73 @@ class MainActivity : ComponentActivity() {
                                     }
 
                                     Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                                        when (activeTab) {
-                                            MainTab.OVERVIEW -> OverviewScreen(
-                                                state = state,
-                                                strings = strings,
-                                                onOpenOt = { viewModel.selectTab(MainTab.OT) },
-                                                onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
-                                                onOpenMonth = { mId -> viewModel.openMonth(mId) },
-                                                onAddMonth = { mId -> viewModel.addOrOpenMonth(mId) },
-                                                onUpdateConfig = { viewModel.updateConfig(it) },
-                                                onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
-                                                onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
-                                                onRestoreText = { txt ->
-                                                    viewModel.restoreFromBackup(
-                                                        rawJson = txt,
-                                                        invalidMessage = strings.invalidBackupMsg,
-                                                        successMessage = strings.restoreSuccessMsg
-                                                    )
-                                                },
-                                                onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
-                                                onResetData = { viewModel.resetAllData() }
-                                            )
+                                         AnimatedContent(
+                                             targetState = activeTab,
+                                             transitionSpec = {
+                                                 (fadeIn(animationSpec = tween(220)) +
+                                                     slideInVertically(animationSpec = tween(220)) { it / 28 })
+                                                     .togetherWith(fadeOut(animationSpec = tween(160)))
+                                             },
+                                             label = "main_tab_transition"
+                                         ) { tab ->
+                                             when (tab) {
+                                                 MainTab.OVERVIEW -> OverviewScreen(
+                                                     state = state,
+                                                     strings = strings,
+                                                     onOpenOt = { viewModel.selectTab(MainTab.OT) },
+                                                     onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
+                                                     onOpenMonth = { mId -> viewModel.openMonth(mId) },
+                                                     onAddMonth = { mId -> viewModel.addOrOpenMonth(mId) },
+                                                     onUpdateConfigField = { updater -> viewModel.updateConfigField(updater) },
+                                                     onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
+                                                     onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                                                     onRestoreText = { txt ->
+                                                         viewModel.restoreFromBackup(
+                                                             rawJson = txt,
+                                                             invalidMessage = strings.invalidBackupMsg,
+                                                             successMessage = strings.restoreSuccessMsg
+                                                         )
+                                                     },
+                                                     onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
+                                                     onResetData = { viewModel.resetAllData() }
+                                                 )
 
-                                            MainTab.OT -> OtScreen(
-                                                state = state,
-                                                strings = strings,
-                                                onSaveOt = { viewModel.saveOtEntry(it) },
-                                                onDeleteOt = { viewModel.deleteOtEntry(it) },
-                                                onShowMessage = { viewModel.emitMessage(it) }
-                                            )
+                                                 MainTab.OT -> OtScreen(
+                                                     state = state,
+                                                     strings = strings,
+                                                     onSaveOt = { viewModel.saveOtEntry(it) },
+                                                     onDeleteOt = { viewModel.deleteOtEntry(it) },
+                                                     onShowMessage = { viewModel.emitMessage(it) }
+                                                 )
 
-                                            MainTab.LOANS -> LoansScreen(
-                                                state = state,
-                                                strings = strings,
-                                                onSaveLoan = { viewModel.saveLoan(it) },
-                                                onDeleteLoan = { viewModel.deleteLoan(it) },
-                                                onAddPayment = { lId, amt, dt, nt ->
-                                                    viewModel.addLoanPayment(lId, amt, dt, nt)
-                                                },
-                                                onDeletePayment = { pId -> viewModel.deleteLoanPayment(pId) },
-                                                onShowMessage = { viewModel.emitMessage(it) }
-                                            )
+                                                 MainTab.LOANS -> LoansScreen(
+                                                     state = state,
+                                                     strings = strings,
+                                                     onSaveLoan = { viewModel.saveLoan(it) },
+                                                     onDeleteLoan = { viewModel.deleteLoan(it) },
+                                                     onAddPayment = { lId, amt, dt, nt ->
+                                                         viewModel.addLoanPayment(lId, amt, dt, nt)
+                                                     },
+                                                     onDeletePayment = { pId -> viewModel.deleteLoanPayment(pId) },
+                                                     onShowMessage = { viewModel.emitMessage(it) }
+                                                 )
 
-                                            MainTab.MONTH -> MonthDetailScreen(
-                                                state = state,
-                                                selectedMonthId = selectedMonthId,
-                                                strings = strings,
-                                                onSelectMonth = { mId -> viewModel.openMonth(mId) },
-                                                onAddNextMonth = { viewModel.addNextMonth() },
-                                                onOpenOtTab = { viewModel.selectTab(MainTab.OT) },
-                                                onUpdateMonth = { m, updater -> viewModel.updateMonthField(m, updater) },
-                                                onUpdateFixed = { m, key, v -> viewModel.updateFixedExpense(m, key, v) },
-                                                onAddMisc = { mId -> viewModel.addMiscExpense(mId) },
-                                                onUpdateMisc = { item -> viewModel.updateMiscExpense(item) },
-                                                onDeleteMisc = { id -> viewModel.deleteMiscExpense(id) }
-                                            )
-                                        }
-                                    }
+                                                 MainTab.MONTH -> MonthDetailScreen(
+                                                     state = state,
+                                                     selectedMonthId = selectedMonthId,
+                                                     strings = strings,
+                                                     onSelectMonth = { mId -> viewModel.openMonth(mId) },
+                                                     onAddNextMonth = { viewModel.addNextMonth() },
+                                                     onOpenOtTab = { viewModel.selectTab(MainTab.OT) },
+                                                     onUpdateMonth = { m, updater -> viewModel.updateMonthField(m, updater) },
+                                                     onUpdateFixed = { m, key, v -> viewModel.updateFixedExpense(m, key, v) },
+                                                     onAddMisc = { mId -> viewModel.addMiscExpense(mId) },
+                                                     onUpdateMisc = { item -> viewModel.updateMiscExpense(item) },
+                                                     onDeleteMisc = { id -> viewModel.deleteMiscExpense(id) }
+                                                 )
+                                             }
+                                         }
+                                     }
                                 }
                             }
                         }

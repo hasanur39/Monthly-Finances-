@@ -311,4 +311,54 @@ class AppStrings(val isBengali: Boolean) {
     val clampedPaymentMsg get() = if (isBengali) "বাকির চেয়ে বেশি। বাকি পরিমাণে কমানো হয়েছে।" else "More than the remaining. Reduced to the remaining balance."
     val noLoansYet get() = if (isBengali) "এখনো কোনো ঋণ নেই। উপরে যোগ করুন।" else "No loans yet. Add one above."
     val noLoansMatch get() = if (isBengali) "এই ফিল্টারে কোনো ঋণ মেলেনি।" else "No loans match this filter."
+
+    // Quick Actions & Smart Advisor Features
+    val quickActions get() = if (isBengali) "দ্রুত কাজ" else "Quick actions"
+    val actionLogOt get() = if (isBengali) "ওটি যোগ" else "Log OT"
+    val actionAddLoan get() = if (isBengali) "ঋণ যোগ" else "Add loan"
+    val actionThisMonth get() = if (isBengali) "এই মাস" else "This month"
+    val actionBackup get() = if (isBengali) "ব্যাকআপ" else "Backup"
+
+    val smartAdvisor get() = if (isBengali) "স্মার্ট আর্থিক উপদেষ্টা" else "Smart financial advisor"
+    val dailySafeBudget get() = if (isBengali) "দৈনিক নিরাপদ খরচ" else "Daily safe budget"
+    fun daysLeftLabel(days: Int): String {
+        val d = if (isBengali) FinanceCalculator.toBanglaDigits(days.toString()) else days.toString()
+        return if (isBengali) "$d দিন বাকি" else "$d days left"
+    }
+    val savingsRateLabel get() = if (isBengali) "সঞ্চয় হার" else "Savings rate"
+    val hourlyValueLabel get() = if (isBengali) "ঘণ্টা প্রতি আয়" else "Hourly value"
+    val regularHourly get() = if (isBengali) "নিয়মিত" else "Regular"
+    val otHourly get() = if (isBengali) "ওটি রেট" else "OT rate"
+
+    fun healthGrade(ratePct: Double?): String = when {
+        ratePct == null -> if (isBengali) "তথ্য দিন" else "Track expenses"
+        ratePct >= 30.0 -> if (isBengali) "অসাধারণ" else "Excellent"
+        ratePct >= 15.0 -> if (isBengali) "সুস্থ" else "Healthy"
+        ratePct >= 0.0 -> if (isBengali) "সুষম" else "Balanced"
+        else -> if (isBengali) "ঘাটতি" else "Tight"
+    }
+
+    val topSpendCategory get() = if (isBengali) "সর্বোচ্চ খরচ" else "Top expense"
+    val vsLastMonth get() = if (isBengali) "আগের মাসের চেয়ে" else "vs last month"
+    val quickPresets get() = if (isBengali) "দ্রুত প্রিসেট" else "Quick presets"
+    val presetNight4h get() = if (isBengali) "নাইট +৪ঘ" else "Night +4h"
+
+    val dueAlertsTitle get() = if (isBengali) "জরুরি ঋণের সতর্কতা" else "Urgent loan alerts"
+    fun dueInDaysLabel(days: Int): String = when {
+        days < 0 -> {
+            val d = if (isBengali) FinanceCalculator.toBanglaDigits((-days).toString()) else (-days).toString()
+            if (isBengali) "$d দিন মেয়াদ পার" else "${d}d overdue"
+        }
+        days == 0 -> if (isBengali) "আজই শেষ দিন" else "Due today"
+        else -> {
+            val d = if (isBengali) FinanceCalculator.toBanglaDigits(days.toString()) else days.toString()
+            if (isBengali) "$d দিন বাকি" else "Due in ${d}d"
+        }
+    }
+    fun estMonthsLeftLabel(months: Int): String {
+        val m = if (isBengali) FinanceCalculator.toBanglaDigits(months.toString()) else months.toString()
+        return if (isBengali) "~$m মাস বাকি" else "~${m} mo left"
+    }
+
+    val copyrightNotice get() = "All Rights Reserved by Hasanur Rahman"
 }

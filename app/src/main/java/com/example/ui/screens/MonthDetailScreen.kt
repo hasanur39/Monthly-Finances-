@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,9 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AttachMoney
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
@@ -30,6 +34,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Refresh
@@ -37,8 +42,6 @@ import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +60,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,6 +73,8 @@ import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
 import com.example.domain.model.FixedExpenseKey
 import com.example.domain.model.MonthComputed
+import com.example.ui.components.AdaptiveTwoColumn
+import com.example.ui.components.AppFooter
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.HeroChip
@@ -75,9 +82,10 @@ import com.example.ui.components.NumericInputRow
 import com.example.ui.components.SavingsRingGauge
 import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
+import com.example.ui.components.formatEditableNumber
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.LocalFinanceColors
-import kotlin.math.roundToLong
+import kotlin.math.abs
 
 @Composable
 fun MonthDetailScreen(
@@ -95,6 +103,7 @@ fun MonthDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val ext = LocalFinanceColors.current
+    val focusManager = LocalFocusManager.current
     val isBn = strings.isBengali
     val cfg = state.config
     val m = state.months.find { it.record.monthId == selectedMonthId }
@@ -109,7 +118,7 @@ fun MonthDetailScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = 840.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -169,178 +178,204 @@ fun MonthDetailScreen(
             }
 
             item {
-                MonthExplanationCard(m = m, cfgLag = cfg.salaryLagMonths, cfgLoans = cfg.countLoansInBalance, cfgCarry = cfg.carryOverCash, strings = strings)
+                MonthExplanationCard(
+                    m = m,
+                    cfgLag = cfg.salaryLagMonths,
+                    cfgCarry = cfg.carryOverCash,
+                    strings = strings
+                )
             }
 
             item {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.Schedule, title = strings.earningsAndOt)
-                    if (m.usesDailyOt) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${strings.overtime} · ${strings.hoursUnit(m.otHours)}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = strings.fromDailyOtLog,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = ext.mutedText
+                AdaptiveTwoColumn(
+                    first = {
+                        WarmCard {
+                            CardSectionHeader(icon = Icons.Rounded.Schedule, title = strings.earningsAndOt)
+                            if (m.usesDailyOt) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${strings.overtime} · ${strings.hoursUnit(m.otHours)}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Text(
+                                            text = strings.fromDailyOtLog,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ext.mutedText
+                                        )
+                                    }
+                                    OutlinedButton(onClick = onOpenOtTab) {
+                                        Text("${strings.open} ›")
+                                    }
+                                }
+                            } else {
+                                NumericInputRow(
+                                    icon = Icons.Rounded.Schedule,
+                                    label = strings.overtimeHours,
+                                    subtitle = "@ ${FinanceCalculator.formatTaka(cfg.otRate, isBn)}/hr",
+                                    value = rec.manualOtHours,
+                                    onValueChange = { v -> onUpdateMonth(rec) { it.copy(manualOtHours = v) } }
                                 )
                             }
-                            OutlinedButton(onClick = onOpenOtTab) {
-                                Text("${strings.open} ›")
+                            NumericInputRow(
+                                icon = Icons.Rounded.EmojiEvents,
+                                label = strings.attendanceTiffin,
+                                value = rec.attendanceBonus,
+                                onValueChange = { v -> onUpdateMonth(rec) { it.copy(attendanceBonus = v) } }
+                            )
+                            NumericInputRow(
+                                icon = Icons.Rounded.Block,
+                                label = strings.absentDays,
+                                value = rec.absentDays,
+                                onValueChange = { v -> onUpdateMonth(rec) { it.copy(absentDays = v) } }
+                            )
+                            if (cfg.salaryLagMonths == 1) {
+                                NumericInputRow(
+                                    icon = Icons.Rounded.Payments,
+                                    label = strings.payReceivedMonth,
+                                    subtitle = strings.autoFromLastMonthHint,
+                                    value = rec.receivedOverride ?: 0.0,
+                                    isNullableValue = rec.receivedOverride == null,
+                                    allowEmptyNull = true,
+                                    placeholder = FinanceCalculator.formatNumber(m.recvAuto, isBn, 0),
+                                    onValueChange = {},
+                                    onNullableChange = { ov -> onUpdateMonth(rec) { it.copy(receivedOverride = ov) } },
+                                    trailingAction = {
+                                        IconButton(onClick = {
+                                            focusManager.clearFocus()
+                                            onUpdateMonth(rec) { it.copy(receivedOverride = null) }
+                                        }) {
+                                            Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
+                                        }
+                                    }
+                                )
+                            }
+                            if (cfg.carryOverCash) {
+                                NumericInputRow(
+                                    icon = Icons.Rounded.AccountBalanceWallet,
+                                    label = strings.cashInHandLastMonth,
+                                    subtitle = strings.autoFromLastMonthHint,
+                                    value = rec.openingBalanceOverride ?: 0.0,
+                                    isNullableValue = rec.openingBalanceOverride == null,
+                                    allowEmptyNull = true,
+                                    placeholder = FinanceCalculator.formatNumber(m.carryAuto, isBn, 0),
+                                    onValueChange = {},
+                                    onNullableChange = { ov -> onUpdateMonth(rec) { it.copy(openingBalanceOverride = ov) } },
+                                    trailingAction = {
+                                        IconButton(onClick = {
+                                            focusManager.clearFocus()
+                                            onUpdateMonth(rec) { it.copy(openingBalanceOverride = null) }
+                                        }) {
+                                            Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
+                                        }
+                                    }
+                                )
                             }
                         }
-                    } else {
-                        NumericInputRow(
-                            icon = Icons.Rounded.Schedule,
-                            label = strings.overtimeHours,
-                            subtitle = "@ ${FinanceCalculator.formatTaka(cfg.otRate, isBn)}/hr",
-                            value = rec.manualOtHours,
-                            onValueChange = { v -> onUpdateMonth(rec) { it.copy(manualOtHours = v) } }
-                        )
-                    }
-                    NumericInputRow(
-                        icon = Icons.Rounded.EmojiEvents,
-                        label = strings.attendanceTiffin,
-                        value = rec.attendanceBonus,
-                        onValueChange = { v -> onUpdateMonth(rec) { it.copy(attendanceBonus = v) } }
-                    )
-                    NumericInputRow(
-                        icon = Icons.Rounded.Block,
-                        label = strings.absentDays,
-                        value = rec.absentDays,
-                        onValueChange = { v -> onUpdateMonth(rec) { it.copy(absentDays = v) } }
-                    )
-                    if (cfg.salaryLagMonths == 1) {
-                        NumericInputRow(
-                            icon = Icons.Rounded.Payments,
-                            label = strings.payReceivedMonth,
-                            subtitle = strings.autoFromLastMonthHint,
-                            value = rec.receivedOverride ?: 0.0,
-                            isNullableValue = rec.receivedOverride == null,
-                            allowEmptyNull = true,
-                            placeholder = m.recvAuto.roundToLong().toString(),
-                            onValueChange = {},
-                            onNullableChange = { ov -> onUpdateMonth(rec) { it.copy(receivedOverride = ov) } },
-                            trailingAction = {
-                                IconButton(onClick = { onUpdateMonth(rec) { it.copy(receivedOverride = null) } }) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
-                                }
+                    },
+                    second = {
+                        WarmCard {
+                            CardSectionHeader(icon = Icons.Rounded.PushPin, title = strings.fixedExpenses)
+                            val fixedMeta = listOf(
+                                Triple(FixedExpenseKey.RENT, Icons.Rounded.Home, rec.rentExpense),
+                                Triple(FixedExpenseKey.WIFE, Icons.Rounded.Face, rec.wifeExpense),
+                                Triple(FixedExpenseKey.ELECTRICITY, Icons.Rounded.Bolt, rec.electricityExpense),
+                                Triple(FixedExpenseKey.GAS, Icons.Rounded.LocalFireDepartment, rec.gasExpense),
+                                Triple(FixedExpenseKey.INTERNET, Icons.Rounded.Wifi, rec.internetExpense),
+                                Triple(FixedExpenseKey.FOOD, Icons.Rounded.Restaurant, rec.foodExpense),
+                                Triple(FixedExpenseKey.MEDICAL, Icons.Rounded.LocalHospital, rec.medicalExpense),
+                                Triple(FixedExpenseKey.SHOPPING, Icons.Rounded.ShoppingBag, rec.shoppingExpense)
+                            )
+                            fixedMeta.forEach { (key, icon, amount) ->
+                                NumericInputRow(
+                                    icon = icon,
+                                    label = strings.fixedExpenseName(key),
+                                    value = amount,
+                                    onValueChange = { v -> onUpdateFixed(rec, key, v) },
+                                    testTag = "fixed_${key.name.lowercase()}"
+                                )
                             }
-                        )
+                        }
                     }
-                    if (cfg.carryOverCash) {
-                        NumericInputRow(
-                            icon = Icons.Rounded.AccountBalanceWallet,
-                            label = strings.cashInHandLastMonth,
-                            subtitle = strings.autoFromLastMonthHint,
-                            value = rec.openingBalanceOverride ?: 0.0,
-                            isNullableValue = rec.openingBalanceOverride == null,
-                            allowEmptyNull = true,
-                            placeholder = m.carryAuto.roundToLong().toString(),
-                            onValueChange = {},
-                            onNullableChange = { ov -> onUpdateMonth(rec) { it.copy(openingBalanceOverride = ov) } },
-                            trailingAction = {
-                                IconButton(onClick = { onUpdateMonth(rec) { it.copy(openingBalanceOverride = null) } }) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
-                                }
-                            }
-                        )
-                    }
-                }
+                )
             }
 
             item {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.PushPin, title = strings.fixedExpenses)
-                    val fixedMeta = listOf(
-                        Triple(FixedExpenseKey.RENT, Icons.Rounded.Home, rec.rentExpense),
-                        Triple(FixedExpenseKey.WIFE, Icons.Rounded.Face, rec.wifeExpense),
-                        Triple(FixedExpenseKey.ELECTRICITY, Icons.Rounded.Bolt, rec.electricityExpense),
-                        Triple(FixedExpenseKey.GAS, Icons.Rounded.LocalFireDepartment, rec.gasExpense),
-                        Triple(FixedExpenseKey.INTERNET, Icons.Rounded.Wifi, rec.internetExpense),
-                        Triple(FixedExpenseKey.FOOD, Icons.Rounded.Restaurant, rec.foodExpense),
-                        Triple(FixedExpenseKey.MEDICAL, Icons.Rounded.LocalHospital, rec.medicalExpense),
-                        Triple(FixedExpenseKey.SHOPPING, Icons.Rounded.ShoppingBag, rec.shoppingExpense)
-                    )
-                    fixedMeta.forEach { (key, icon, amount) ->
-                        NumericInputRow(
-                            icon = icon,
-                            label = strings.fixedExpenseName(key),
-                            value = amount,
-                            onValueChange = { v -> onUpdateFixed(rec, key, v) },
-                            testTag = "fixed_${key.name.lowercase()}"
-                        )
-                    }
-                }
-            }
-
-            item {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.Receipt, title = strings.miscellaneous)
-                    if (m.miscExpenses.isEmpty()) {
-                        Text(strings.noItemsYet, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-                    } else {
-                        m.miscExpenses.forEach { misc ->
-                            MiscExpenseRow(
-                                item = misc,
-                                strings = strings,
-                                onUpdate = onUpdateMisc,
-                                onDelete = { onDeleteMisc(misc.id) }
+                AdaptiveTwoColumn(
+                    first = {
+                        WarmCard {
+                            CardSectionHeader(icon = Icons.Rounded.Receipt, title = strings.miscellaneous)
+                            if (m.miscExpenses.isEmpty()) {
+                                Text(strings.noItemsYet, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                            } else {
+                                m.miscExpenses.forEach { misc ->
+                                    MiscExpenseRow(
+                                        item = misc,
+                                        strings = strings,
+                                        onUpdate = onUpdateMisc,
+                                        onDelete = { onDeleteMisc(misc.id) }
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SilkGradientButton(
+                                text = strings.addItem,
+                                icon = Icons.Rounded.Add,
+                                onClick = { onAddMisc(rec.monthId) },
+                                modifier = Modifier.testTag("add_misc_button")
+                            )
+                        }
+                    },
+                    second = {
+                        WarmCard {
+                            CardSectionHeader(icon = Icons.Rounded.Description, title = strings.note)
+                            var noteText by remember(rec.monthId) { mutableStateOf(rec.note) }
+                            var isNoteFocused by remember { mutableStateOf(false) }
+                            LaunchedEffect(rec.note, isNoteFocused) {
+                                if (!isNoteFocused && noteText != rec.note) {
+                                    noteText = rec.note
+                                }
+                            }
+                            OutlinedTextField(
+                                value = noteText,
+                                onValueChange = {
+                                    noteText = it
+                                    onUpdateMonth(rec) { cur -> cur.copy(note = it) }
+                                },
+                                placeholder = { Text(strings.noteOptional) },
+                                minLines = 2,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = ext.border
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { isNoteFocused = it.isFocused }
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    SilkGradientButton(
-                        text = strings.addItem,
-                        icon = Icons.Rounded.Add,
-                        onClick = { onAddMisc(rec.monthId) },
-                        modifier = Modifier.testTag("add_misc_button")
-                    )
-                }
+                )
             }
 
             item {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.Description, title = strings.note)
-                    var noteText by remember(rec.monthId) { mutableStateOf(rec.note) }
-                    LaunchedEffect(rec.note) {
-                        if (noteText != rec.note) noteText = rec.note
-                    }
-                    OutlinedTextField(
-                        value = noteText,
-                        onValueChange = {
-                            noteText = it
-                            onUpdateMonth(rec) { cur -> cur.copy(note = it) }
-                        },
-                        placeholder = { Text(strings.noteOptional) },
-                        minLines = 2,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = ext.border
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                AppFooter(copyrightText = strings.copyrightNotice)
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthExplanationCard(
     m: MonthComputed,
     cfgLag: Int,
-    cfgLoans: Boolean,
     cfgCarry: Boolean,
     strings: AppStrings
 ) {
@@ -417,6 +452,77 @@ private fun MonthExplanationCard(
                     color = ext.positive
                 )
             }
+
+            // Smart Month Snapshot Pills (Top Spending Category + Delta vs Last Month)
+            if (m.topCategoryAmount > 0.0 || m.expenseDeltaVsPrevPct != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (m.topCategoryAmount > 0.0) {
+                        val topName = when {
+                            m.topCategoryIsMisc -> strings.miscellaneous
+                            m.topCategoryKey != null -> strings.fixedExpenseName(m.topCategoryKey)
+                            else -> ""
+                        }
+                        if (topName.isNotEmpty()) {
+                            Surface(
+                                color = ext.softSurface,
+                                shape = RoundedCornerShape(999.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PieChart,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "${strings.topSpendCategory}: $topName · ${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    m.expenseDeltaVsPrevPct?.let { delta ->
+                        val absPct = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
+                        val isLower = delta <= 0.0
+                        val sign = if (isLower) "▼" else "▲"
+                        Surface(
+                            color = if (isLower) ext.positiveContainer else ext.negativeContainer,
+                            shape = RoundedCornerShape(999.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (isLower) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
+                                    contentDescription = null,
+                                    tint = if (isLower) ext.positive else ext.negative,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "$sign $absPct ${strings.vsLastMonth}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isLower) ext.positive else ext.negative
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -429,9 +535,21 @@ private fun MiscExpenseRow(
     onDelete: () -> Unit
 ) {
     val ext = LocalFinanceColors.current
+    var isLabelFocused by remember { mutableStateOf(false) }
+    var isAmtFocused by remember { mutableStateOf(false) }
     var label by remember(item.id) { mutableStateOf(item.label) }
-    var amtText by remember(item.id) {
-        mutableStateOf(if (item.amount == 0.0) "" else item.amount.roundToLong().toString())
+    var amtText by remember(item.id) { mutableStateOf(formatEditableNumber(item.amount)) }
+
+    LaunchedEffect(item.id, item.label, isLabelFocused) {
+        if (!isLabelFocused && label != item.label) {
+            label = item.label
+        }
+    }
+    LaunchedEffect(item.id, item.amount, isAmtFocused) {
+        if (!isAmtFocused) {
+            val formatted = formatEditableNumber(item.amount)
+            if (amtText != formatted) amtText = formatted
+        }
     }
 
     Row(
@@ -450,7 +568,9 @@ private fun MiscExpenseRow(
             placeholder = { Text(strings.item) },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { isLabelFocused = it.isFocused }
         )
         OutlinedTextField(
             value = amtText,
@@ -464,7 +584,9 @@ private fun MiscExpenseRow(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             textStyle = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.End),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.width(96.dp)
+            modifier = Modifier
+                .widthIn(min = 84.dp, max = 104.dp)
+                .onFocusChanged { isAmtFocused = it.isFocused }
         )
         IconButton(onClick = onDelete) {
             Icon(Icons.Rounded.Close, contentDescription = "Remove item", tint = ext.negative)

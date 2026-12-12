@@ -13,9 +13,11 @@ import com.example.domain.model.LoanTotals
 import com.example.domain.model.MonthComputed
 import com.example.domain.model.OtComputed
 import com.example.domain.model.OverviewSummary
+import com.example.domain.model.SmartInsightsMetrics
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -39,10 +41,36 @@ object FinanceCalculator {
         return "%04d-%02d-%02d".format(Locale.US, y, m, d)
     }
 
+    fun daysLeftInCurrentMonth(calendar: Calendar = Calendar.getInstance()): Int {
+        val todayDay = calendar.get(Calendar.DAY_OF_MONTH)
+        val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+        return (maxDays - todayDay + 1).coerceAtLeast(1)
+    }
+
     fun daysAgoDateString(daysAgo: Int, calendar: Calendar = Calendar.getInstance()): String {
         val cal = calendar.clone() as Calendar
         cal.add(Calendar.DAY_OF_YEAR, -daysAgo)
         return currentDateString(cal)
+    }
+
+    fun daysBetweenIsoDates(fromDate: String, toDate: String): Int? {
+        val fromCal = parseIsoDateCalendar(fromDate) ?: return null
+        val toCal = parseIsoDateCalendar(toDate) ?: return null
+        val diffMs = toCal.timeInMillis - fromCal.timeInMillis
+        return TimeUnit.MILLISECONDS.toDays(diffMs).toInt()
+    }
+
+    private fun parseIsoDateCalendar(iso: String): Calendar? {
+        val parts = iso.trim().split("-")
+        if (parts.size != 3) return null
+        val y = parts[0].toIntOrNull() ?: return null
+        val m = parts[1].toIntOrNull() ?: return null
+        val d = parts[2].toIntOrNull() ?: return null
+        if (m !in 1..12 || d !in 1..31) return null
+        return Calendar.getInstance().apply {
+            set(y, m - 1, d, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
     }
 
     fun prevMonthId(monthId: String): String {
@@ -143,15 +171,15 @@ object FinanceCalculator {
     }
 
     /**
-     * Computes all dashboard, monthly, OT, and loan metrics in a single O(M + O + L + P) linear pass.
-     * Replaces the O(N^2) unmemoized recursive calculation from the original web app.
+     * Computes all dashboard, monthly, OT, loan, and smart advisor metrics in a single O(M + O + L + P) linear pass.
      */
     fun computeDashboard(
         config: UserConfigEntity,
         monthsWithMisc: List<MonthWithMisc>,
         otEntries: List<OtEntryEntity>,
         loansWithPayments: List<LoanWithPayments>,
-        todayDate: String = currentDateString()
+        todayDate: String = currentDateString(),
+        daysLeftInMonth: Int = daysLeftInCurrentMonth()
     ): FinanceDashboardState {
         val computedOt = otEntries.map { computeOtEntry(it, config) }
         val otByMonth = computedOt.groupBy { it.entry.date.take(7) }
@@ -163,6 +191,8 @@ object FinanceCalculator {
         var oweTotal = 0.0
         var getTotal = 0.0
         var openCount = 0
+        var overdueCount = 0
+        var dueSoonCount = 0
 
         val computedLoans = loansWithPayments.map { lwp ->
             val loan = lwp.loan
@@ -195,7 +225,15 @@ object FinanceCalculator {
             if (loan.direction == "TOOK") oweTotal += remaining else getTotal += remaining
 
             val progress = if (loan.amount > 0.0) min(1f, (paid / loan.amount).toFloat()) else 0f
+            val daysUntil = if (remaining > 0.0 && !loan.dueDate.isNullOrBlank()) {
+                daysBetweenIsoDates(todayDate, loan.dueDate)
+            } else null
             val overdue = remaining > 0.0 && !loan.dueDate.isNullOrBlank() && loan.dueDate < todayDate
+            if (overdue) {
+                overdueCount++
+            } else if (daysUntil != null && daysUntil in 0..7) {
+                dueSoonCount++
+            }
             val monthsLeft = if (loan.monthlyInstallment > 0.0 && remaining > 0.0) {
                 ceil(remaining / loan.monthlyInstallment).toInt()
             } else 0
@@ -207,10 +245,12 @@ object FinanceCalculator {
                 progressFraction = progress,
                 isSettled = remaining == 0.0,
                 isOverdue = overdue,
+                daysUntilDue = daysUntil,
                 monthsLeftEstimate = monthsLeft
             )
         }.sortedWith(
             compareByDescending<LoanComputed> { it.remainingAmount > 0.0 }
+                .thenByDescending { it.isOverdue }
                 .thenByDescending { it.data.loan.date }
         )
 
@@ -218,7 +258,9 @@ object FinanceCalculator {
             youOwe = oweTotal,
             youWillGet = getTotal,
             netPosition = getTotal - oweTotal,
-            openCount = openCount
+            openCount = openCount,
+            overdueCount = overdueCount,
+            dueSoonCount = dueSoonCount
         )
 
         val loanMonthlyCash = loanMonthsSet.sortedDescending().map { mId ->
@@ -262,9 +304,10 @@ object FinanceCalculator {
             otDetailsByMonth[m.monthId] = Triple(otHours, otPay, (tifTotal + ngtTotal) to usesDaily)
         }
 
-        // Single chronological pass for carry-over cash in hand O(M)
+        // Single chronological pass for carry-over cash in hand & month-over-month deltas O(M)
         val closingByMonth = HashMap<String, Double>(sortedMonths.size)
         val computedMonths = ArrayList<MonthComputed>(sortedMonths.size)
+        var lastTrackedExpenses: Double? = null
 
         sortedMonths.forEach { mwm ->
             val m = mwm.month
@@ -273,7 +316,6 @@ object FinanceCalculator {
             val details = otDetailsByMonth[m.monthId]!!
             val otHours = details.first
             val otPay = details.second
-            val otBills = details.third.first
             val usesDaily = details.third.second
             val dailyList = otByMonth[m.monthId].orEmpty()
             val tifTotal = if (usesDaily) dailyList.sumOf { it.tiffinAmount } else 0.0
@@ -285,17 +327,26 @@ object FinanceCalculator {
             val recvAuto = if (config.salaryLagMonths == 1) (prevEarned ?: 0.0) else earned
             val income = m.receivedOverride ?: recvAuto
 
-            val fixedTotal = m.rentExpense +
-                m.wifeExpense +
-                m.electricityExpense +
-                m.gasExpense +
-                m.internetExpense +
-                m.foodExpense +
-                m.medicalExpense +
-                m.shoppingExpense
+            val fixedPairs = listOf(
+                FixedExpenseKey.RENT to m.rentExpense,
+                FixedExpenseKey.WIFE to m.wifeExpense,
+                FixedExpenseKey.ELECTRICITY to m.electricityExpense,
+                FixedExpenseKey.GAS to m.gasExpense,
+                FixedExpenseKey.INTERNET to m.internetExpense,
+                FixedExpenseKey.FOOD to m.foodExpense,
+                FixedExpenseKey.MEDICAL to m.medicalExpense,
+                FixedExpenseKey.SHOPPING to m.shoppingExpense
+            )
+            val fixedTotal = fixedPairs.sumOf { it.second }
             val sortedMisc = mwm.miscExpenses.sortedBy { it.sortOrder }
             val miscTotal = sortedMisc.sumOf { it.amount }
             val totalExp = fixedTotal + miscTotal
+
+            val topFixed = fixedPairs.maxByOrNull { it.second }
+            val topFixedAmt = topFixed?.second ?: 0.0
+            val topIsMisc = miscTotal > topFixedAmt
+            val topCatKey = if (topIsMisc) null else topFixed?.takeIf { it.second > 0.0 }?.first
+            val topCatAmt = if (topIsMisc) miscTotal else topFixedAmt
 
             val lcIn = loanCashInByMonth[m.monthId] ?: 0.0
             val lcOut = loanCashOutByMonth[m.monthId] ?: 0.0
@@ -310,6 +361,12 @@ object FinanceCalculator {
             closingByMonth[m.monthId] = closing
 
             val ratio = if (totalExp > 0.0 && income > 0.0) net / income else null
+            val deltaPct = if (tracked && lastTrackedExpenses != null && lastTrackedExpenses!! > 0.0) {
+                ((totalExp - lastTrackedExpenses!!) / lastTrackedExpenses!!) * 100.0
+            } else null
+            if (tracked) {
+                lastTrackedExpenses = totalExp
+            }
 
             computedMonths.add(
                 MonthComputed(
@@ -339,7 +396,11 @@ object FinanceCalculator {
                     openingOverride = m.openingBalanceOverride != null,
                     openingBalance = opening,
                     closingBalance = closing,
-                    savingsRatio = ratio
+                    savingsRatio = ratio,
+                    expenseDeltaVsPrevPct = deltaPct,
+                    topCategoryKey = topCatKey,
+                    topCategoryIsMisc = topIsMisc && topCatAmt > 0.0,
+                    topCategoryAmount = topCatAmt
                 )
             )
         }
@@ -380,6 +441,18 @@ object FinanceCalculator {
             trackedMonths.sumOf { it.record.rentExpense } / trackedIncome
         } else 0.0
 
+        val dutyHrs = regularDutyHours(config).coerceAtLeast(1.0)
+        val effectiveHourly = if (gross > 0.0) gross / (26.0 * dutyHrs) else 0.0
+        val safeDaysLeft = daysLeftInMonth.coerceAtLeast(1)
+        val currentMonthId = todayDate.take(7)
+        val currentMonthComputed = computedMonths.find { it.record.monthId == currentMonthId } ?: lastMonth
+        val availableCashForDaily = when {
+            currentMonthComputed != null && currentMonthComputed.closingBalance > 0.0 -> currentMonthComputed.closingBalance
+            lastTracked != null && lastTracked.closingBalance > 0.0 -> lastTracked.closingBalance
+            else -> 0.0
+        }
+        val overallSavingsRate = if (trackedIncome > 0.0) (totalSaved / trackedIncome) * 100.0 else null
+
         return FinanceDashboardState(
             isLoaded = true,
             config = config,
@@ -407,7 +480,15 @@ object FinanceCalculator {
                 avgOtHoursPerOtMonth = if (otMonths.isNotEmpty()) totalOtHours / otMonths.size else 0.0,
                 maxOtPaySingleMonth = otMonths.maxOfOrNull { it.otPay } ?: 0.0,
                 rentShareOfIncome = rentShare,
-                categoryBreakdowns = breakdowns
+                categoryBreakdowns = breakdowns,
+                smartMetrics = SmartInsightsMetrics(
+                    grossMonthlySalary = gross,
+                    effectiveHourlyWage = effectiveHourly,
+                    daysLeftInCurrentMonth = safeDaysLeft,
+                    dailySafeBudget = availableCashForDaily / safeDaysLeft,
+                    overallSavingsRatePct = overallSavingsRate,
+                    currentMonthExpenseDeltaPct = lastTracked?.expenseDeltaVsPrevPct
+                )
             )
         )
     }

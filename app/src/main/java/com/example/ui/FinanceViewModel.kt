@@ -84,9 +84,12 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     }
 
     fun toggleLanguage() {
-        val current = dashboardState.value.config
-        val nextLang = if (current.languageCode == "bn") "en" else "bn"
-        updateConfig(current.copy(languageCode = nextLang))
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateConfig { current ->
+                val nextLang = if (current.languageCode == "bn") "en" else "bn"
+                current.copy(languageCode = nextLang)
+            }
+        }
     }
 
     fun completeOnboarding(config: UserConfigEntity) {
@@ -96,6 +99,12 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     fun updateConfig(config: UserConfigEntity) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.saveConfig(config)
+        }
+    }
+
+    fun updateConfigField(update: (UserConfigEntity) -> UserConfigEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateConfig(update)
         }
     }
 
@@ -121,23 +130,24 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         update: (MonthRecordEntity) -> MonthRecordEntity
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.saveMonth(update(month))
+            repository.updateMonth(month.monthId, update)
         }
     }
 
     fun updateFixedExpense(month: MonthRecordEntity, key: FixedExpenseKey, value: Double) {
-        val updated = when (key) {
-            FixedExpenseKey.RENT -> month.copy(rentExpense = value)
-            FixedExpenseKey.WIFE -> month.copy(wifeExpense = value)
-            FixedExpenseKey.ELECTRICITY -> month.copy(electricityExpense = value)
-            FixedExpenseKey.GAS -> month.copy(gasExpense = value)
-            FixedExpenseKey.INTERNET -> month.copy(internetExpense = value)
-            FixedExpenseKey.FOOD -> month.copy(foodExpense = value)
-            FixedExpenseKey.MEDICAL -> month.copy(medicalExpense = value)
-            FixedExpenseKey.SHOPPING -> month.copy(shoppingExpense = value)
-        }
         viewModelScope.launch(Dispatchers.IO) {
-            repository.saveMonth(updated)
+            repository.updateMonth(month.monthId) { latest ->
+                when (key) {
+                    FixedExpenseKey.RENT -> latest.copy(rentExpense = value)
+                    FixedExpenseKey.WIFE -> latest.copy(wifeExpense = value)
+                    FixedExpenseKey.ELECTRICITY -> latest.copy(electricityExpense = value)
+                    FixedExpenseKey.GAS -> latest.copy(gasExpense = value)
+                    FixedExpenseKey.INTERNET -> latest.copy(internetExpense = value)
+                    FixedExpenseKey.FOOD -> latest.copy(foodExpense = value)
+                    FixedExpenseKey.MEDICAL -> latest.copy(medicalExpense = value)
+                    FixedExpenseKey.SHOPPING -> latest.copy(shoppingExpense = value)
+                }
+            }
         }
     }
 

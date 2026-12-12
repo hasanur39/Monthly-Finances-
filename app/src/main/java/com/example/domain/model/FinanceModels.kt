@@ -54,7 +54,11 @@ data class MonthComputed(
     val openingOverride: Boolean,
     val openingBalance: Double,
     val closingBalance: Double,
-    val savingsRatio: Double?
+    val savingsRatio: Double?,
+    val expenseDeltaVsPrevPct: Double? = null,
+    val topCategoryKey: FixedExpenseKey? = null,
+    val topCategoryIsMisc: Boolean = false,
+    val topCategoryAmount: Double = 0.0
 )
 
 data class LoanComputed(
@@ -64,6 +68,7 @@ data class LoanComputed(
     val progressFraction: Float,
     val isSettled: Boolean,
     val isOverdue: Boolean,
+    val daysUntilDue: Int? = null,
     val monthsLeftEstimate: Int
 )
 
@@ -71,7 +76,9 @@ data class LoanTotals(
     val youOwe: Double,
     val youWillGet: Double,
     val netPosition: Double,
-    val openCount: Int
+    val openCount: Int,
+    val overdueCount: Int = 0,
+    val dueSoonCount: Int = 0
 )
 
 data class LoanMonthCash(
@@ -87,6 +94,15 @@ data class CategoryBreakdown(
     val isMisc: Boolean,
     val amount: Double,
     val percentage: Double
+)
+
+data class SmartInsightsMetrics(
+    val grossMonthlySalary: Double = 0.0,
+    val effectiveHourlyWage: Double = 0.0,
+    val daysLeftInCurrentMonth: Int = 1,
+    val dailySafeBudget: Double = 0.0,
+    val overallSavingsRatePct: Double? = null,
+    val currentMonthExpenseDeltaPct: Double? = null
 )
 
 data class OverviewSummary(
@@ -108,7 +124,8 @@ data class OverviewSummary(
     val avgOtHoursPerOtMonth: Double,
     val maxOtPaySingleMonth: Double,
     val rentShareOfIncome: Double,
-    val categoryBreakdowns: List<CategoryBreakdown>
+    val categoryBreakdowns: List<CategoryBreakdown>,
+    val smartMetrics: SmartInsightsMetrics = SmartInsightsMetrics()
 )
 
 data class FinanceDashboardState(

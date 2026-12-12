@@ -41,12 +41,26 @@ class FinanceRepository(private val db: AppDatabase) {
         configDao.upsertConfig(config.copy(id = 1))
     }
 
+    suspend fun updateConfig(transform: (UserConfigEntity) -> UserConfigEntity) {
+        db.withTransaction {
+            val current = configDao.getConfigOnce() ?: UserConfigEntity(id = 1)
+            configDao.upsertConfig(transform(current).copy(id = 1))
+        }
+    }
+
     suspend fun ensureMonthExists(monthId: String) {
         monthDao.insertMonthIfAbsent(MonthRecordEntity(monthId = monthId))
     }
 
     suspend fun saveMonth(month: MonthRecordEntity) {
         monthDao.upsertMonth(month)
+    }
+
+    suspend fun updateMonth(monthId: String, transform: (MonthRecordEntity) -> MonthRecordEntity) {
+        db.withTransaction {
+            val current = monthDao.getMonthOnce(monthId) ?: MonthRecordEntity(monthId = monthId)
+            monthDao.upsertMonth(transform(current).copy(monthId = monthId))
+        }
     }
 
     suspend fun addMiscExpense(monthId: String, label: String = "", amount: Double = 0.0) {

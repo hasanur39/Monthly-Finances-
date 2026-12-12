@@ -151,4 +151,67 @@ class FinanceUnitTest {
         assertEquals("GAVE", parsed.loans[0].loan.direction)
         assertEquals(500.0, parsed.loans[0].payments[0].amount, 0.001)
     }
+
+    @Test
+    fun `smart metrics compute daily safe budget hourly value due alerts and category deltas`() {
+        val config = UserConfigEntity(
+            basicSalary = 13000.0,
+            houseAllowance = 6500.0,
+            medicalAllowance = 750.0,
+            travelAllowance = 550.0,
+            foodAllowance = 0.0,
+            otRate = 120.0,
+            dutyStartTime = "08:00",
+            dutyEndTime = "16:00",
+            salaryLagMonths = 0,
+            carryOverCash = false
+        )
+        // gross = 20800 -> 26 * 8 = 208 hrs -> effectiveHourlyWage = 100.0
+        val m1 = MonthWithMisc(
+            month = MonthRecordEntity(monthId = "2026-10", rentExpense = 6000.0, foodExpense = 4000.0),
+            miscExpenses = emptyList()
+        )
+        val m2 = MonthWithMisc(
+            month = MonthRecordEntity(monthId = "2026-11", rentExpense = 6000.0, foodExpense = 2000.0),
+            miscExpenses = emptyList()
+        )
+        val loans = listOf(
+            LoanWithPayments(
+                LoanEntity(id = 1, direction = "TOOK", personName = "Karim", amount = 1000.0, date = "2026-11-01", dueDate = "2026-11-10"),
+                emptyList()
+            ),
+            LoanWithPayments(
+                LoanEntity(id = 2, direction = "GAVE", personName = "Sadia", amount = 2000.0, date = "2026-11-05", dueDate = "2026-11-18", monthlyInstallment = 500.0),
+                emptyList()
+            )
+        )
+        val state = FinanceCalculator.computeDashboard(
+            config = config,
+            monthsWithMisc = listOf(m1, m2),
+            otEntries = emptyList(),
+            loansWithPayments = loans,
+            todayDate = "2026-11-15",
+            daysLeftInMonth = 16
+        )
+
+        val smart = state.overview.smartMetrics
+        assertEquals(20800.0, smart.grossMonthlySalary, 0.01)
+        assertEquals(100.0, smart.effectiveHourlyWage, 0.01)
+        assertEquals(16, smart.daysLeftInCurrentMonth)
+        // Nov net: 20800 - 8000 (exp) + 1000 (took) - 2000 (gave) = 11800 -> / 16 = 737.5
+        assertEquals(737.5, smart.dailySafeBudget, 0.01)
+
+        val nov = state.months[1]
+        assertEquals(com.example.domain.model.FixedExpenseKey.RENT, nov.topCategoryKey)
+        assertEquals(6000.0, nov.topCategoryAmount, 0.01)
+        // Oct expenses = 10000, Nov expenses = 8000 -> delta = -20%
+        assertEquals(-20.0, nov.expenseDeltaVsPrevPct ?: 0.0, 0.01)
+
+        // Loans alerts: id=1 overdue by 5d (-5), id=2 due in 3d (+3) -> overdueCount=1, dueSoonCount=1
+        assertEquals(1, state.loanTotals.overdueCount)
+        assertEquals(1, state.loanTotals.dueSoonCount)
+        assertEquals(-5, state.loans.find { it.data.loan.id == 1L }?.daysUntilDue)
+        assertEquals(3, state.loans.find { it.data.loan.id == 2L }?.daysUntilDue)
+        assertEquals(4, state.loans.find { it.data.loan.id == 2L }?.monthsLeftEstimate)
+    }
 }

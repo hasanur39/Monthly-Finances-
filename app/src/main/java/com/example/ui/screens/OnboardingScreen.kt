@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.UserConfigEntity
+import com.example.ui.components.AppFooter
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.NumericInputRow
@@ -68,7 +69,7 @@ fun OnboardingScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 640.dp)
+                .widthIn(max = 840.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -206,6 +207,10 @@ fun OnboardingScreen(
                         .fillMaxWidth()
                         .testTag("get_started_button")
                 )
+            }
+
+            item {
+                AppFooter(copyrightText = strings.copyrightNotice)
             }
         }
     }
