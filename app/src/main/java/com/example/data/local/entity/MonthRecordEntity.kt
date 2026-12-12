@@ -15,6 +15,7 @@ data class MonthRecordEntity(
     val monthId: String,
     @ColumnInfo(name = "manual_ot_hours") val manualOtHours: Double = 0.0,
     @ColumnInfo(name = "attendance_bonus") val attendanceBonus: Double = 0.0,
+    @ColumnInfo(name = "tiffin_bonus") val tiffinBonus: Double = 0.0,
     @ColumnInfo(name = "absent_days") val absentDays: Double = 0.0,
     @ColumnInfo(name = "received_override") val receivedOverride: Double? = null,
     @ColumnInfo(name = "opening_balance_override") val openingBalanceOverride: Double? = null,

@@ -1,8 +1,10 @@
 package com.example.ui.strings
 
+import androidx.compose.runtime.Immutable
 import com.example.domain.FinanceCalculator
 import com.example.domain.model.FixedExpenseKey
 
+@Immutable
 class AppStrings(val isBengali: Boolean) {
 
     private val monthsEn = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -114,8 +116,15 @@ class AppStrings(val isBengali: Boolean) {
     val monthlySalaryLater get() = if (isBengali) "মাসিক বেতন (পরে বদলানো যাবে)" else "Monthly salary (you can change later)"
     val getStarted get() = if (isBengali) "শুরু করুন" else "Get started"
 
-    // Profile Dialog
+    // Profile & Setup Menu Dialogs
     val profile get() = if (isBengali) "প্রোফাইল" else "Profile"
+    val profileSetup get() = if (isBengali) "প্রোফাইল সেটআপ" else "Profile setup"
+    val otSetup get() = if (isBengali) "ওটি সেটআপ" else "OT setup"
+    val loanSetup get() = if (isBengali) "ঋণ সেটআপ" else "Loan setup"
+    val expensesSetup get() = if (isBengali) "খরচসমূহ" else "Expenses"
+    val openOtPage get() = if (isBengali) "ওটি পেজ খুলুন" else "Open OT page"
+    val openLoansPage get() = if (isBengali) "ঋণ পেজ খুলুন" else "Open Loans page"
+    val save get() = if (isBengali) "সেভ করুন" else "Save"
     val done get() = if (isBengali) "সম্পন্ন" else "Done"
 
     // Overview
@@ -209,7 +218,8 @@ class AppStrings(val isBengali: Boolean) {
     val overtime get() = if (isBengali) "ওভারটাইম" else "Overtime"
     val overtimeHours get() = if (isBengali) "ওভারটাইম ঘণ্টা" else "Overtime hours"
     val fromDailyOtLog get() = if (isBengali) "দৈনিক ওটি লগ থেকে" else "From daily OT log"
-    val attendanceTiffin get() = if (isBengali) "হাজিরা / টিফিন" else "Attendance / tiffin"
+    val attendanceBonus get() = if (isBengali) "হাজিরা বোনাস" else "Attendance bonus"
+    val tiffinAllowance get() = if (isBengali) "টিফিন বিল" else "Tiffin bill"
     val absentDays get() = if (isBengali) "অনুপস্থিত দিন" else "Absent days"
     val payReceivedMonth get() = if (isBengali) "এই মাসে পাওয়া বেতন" else "Pay received this month"
     val autoFromLastMonthHint get() = if (isBengali) "আগের মাস থেকে নিজে বসে। বদলাতে লিখুন, অটোতে ফিরতে ↺ চাপুন।" else "Auto from last month. Type to change, ↺ to use auto."

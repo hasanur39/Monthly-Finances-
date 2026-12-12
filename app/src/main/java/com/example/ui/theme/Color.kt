@@ -36,6 +36,30 @@ val ChampagneMuted = Color(0xFFD6B5A7)
 val BordeauxPositive = Color(0xFF6DD4AA)
 val BordeauxNegative = Color(0xFFFF8F9B)
 
+// Soft Glass & Drop-Shadow Tokens (Light Mode)
+val GlassLightTop = Color(0xE0FFFDFB)
+val GlassLightBottom = Color(0xC2FFEFE4)
+val GlassLightInnerTop = Color(0xC7FFF7F0)
+val GlassLightInnerBottom = Color(0x9EFFE7D6)
+val GlassLightInput = Color(0xB8FFF9F4)
+val GlassLightDialog = Color(0xF2FFF7F1)
+val GlassLightRimStart = Color(0xF5FFFFFF)
+val GlassLightRimEnd = Color(0x99E8C2AC)
+val GlassLightShadowSpot = Color(0xFF59171B)
+val GlassLightShadowAmbient = Color(0xFFC97868)
+
+// Soft Glass & Drop-Shadow Tokens (Dark Mode)
+val GlassDarkTop = Color(0xD4331116)
+val GlassDarkBottom = Color(0xBA21090D)
+val GlassDarkInnerTop = Color(0xBF42181E)
+val GlassDarkInnerBottom = Color(0x9E2B0D12)
+val GlassDarkInput = Color(0xA62D0F14)
+val GlassDarkDialog = Color(0xF0280C10)
+val GlassDarkRimStart = Color(0x5CFED7B8)
+val GlassDarkRimEnd = Color(0x3D6E2A31)
+val GlassDarkShadowSpot = Color(0xFF070102)
+val GlassDarkShadowAmbient = Color(0xFF59171B)
+
 val ChartPalette = listOf(
     BurgundyDeep,
     RoseTerracotta,

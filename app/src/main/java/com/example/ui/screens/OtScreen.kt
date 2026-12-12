@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -48,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -60,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +87,8 @@ import com.example.ui.components.NumericInputRow
 import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
+import com.example.ui.components.softGlassRimBrush
+import com.example.ui.components.softInnerGlassBrush
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.BurgundyMid
@@ -90,6 +98,9 @@ import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.RoseTerracotta
 import java.util.Calendar
 import java.util.Locale
+
+private val OtBadgeGradient = Brush.verticalGradient(listOf(BurgundyDeep, RoseTerracotta))
+private val OtBadgeShape = RoundedCornerShape(14.dp)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -173,62 +184,102 @@ fun OtScreen(
         }.sortedByDescending { it.entry.date }
     }
 
-    val absCount = filtered.count { it.entry.isAbsent }
-    val workDays = (filtered.size - absCount).coerceAtLeast(1)
-    val filtHours = filtered.sumOf { it.totalHours }
-    val filtPay = filtHours * cfg.otRate
-    val filtTif = filtered.sumOf { it.tiffinAmount }
-    val filtNgt = filtered.sumOf { it.nightAmount }
-    val filtTotal = filtPay + filtTif + filtNgt
-    val allHours = state.otEntries.sumOf { it.totalHours }
-    val allTotal = state.otEntries.sumOf { it.totalAmount }
+    val stats = remember(filtered, state.otEntries, cfg.otRate) {
+        val absCount = filtered.count { it.entry.isAbsent }
+        val workDays = (filtered.size - absCount).coerceAtLeast(1)
+        val filtHours = filtered.sumOf { it.totalHours }
+        val filtPay = filtHours * cfg.otRate
+        val filtTif = filtered.sumOf { it.tiffinAmount }
+        val filtNgt = filtered.sumOf { it.nightAmount }
+        val filtTotal = filtPay + filtTif + filtNgt
+        val allHours = state.otEntries.sumOf { it.totalHours }
+        val allTotal = state.otEntries.sumOf { it.totalAmount }
+        OtScreenStats(
+            absCount = absCount,
+            workDays = workDays,
+            filtHours = filtHours,
+            filtPay = filtPay,
+            filtTif = filtTif,
+            filtNgt = filtNgt,
+            filtTotal = filtTotal,
+            allHours = allHours,
+            allTotal = allTotal
+        )
+    }
+
+    val summaryData = remember(filtered, state.otEntries, isBn) {
+        val best = filtered.filter { !it.entry.isAbsent && it.totalHours > 0.0 }.maxByOrNull { it.totalHours }
+        val weekStart = FinanceCalculator.daysAgoDateString(6)
+        val hrs7 = state.otEntries.filter { it.entry.date >= weekStart }.sumOf { it.totalHours }
+        val nightDays = filtered.count { it.entry.hasNightOt }
+        val tiffinDaysCount = filtered.count { it.tiffinEligible && it.entry.hasTiffin }
+        val nightHrsSum = filtered.sumOf { if (it.entry.hasNightOt) it.entry.nightOtHours else 0.0 }
+        val chartItems = filtered.reversed().takeLast(14).map { item ->
+            Triple(strings.dayNumber(item.entry.date), item.totalHours, item.tiffinEligible)
+        }
+        val grouped = filtered.groupBy { it.entry.date.take(7) }.toSortedMap(compareByDescending { it })
+        OtSummaryData(
+            best = best,
+            hrs7 = hrs7,
+            nightDays = nightDays,
+            tiffinDaysCount = tiffinDaysCount,
+            nightHrsSum = nightHrsSum,
+            chartItems = chartItems,
+            grouped = grouped
+        )
+    }
+
+    val listState = rememberLazyListState()
 
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            item(key = "ot_hero", contentType = "hero") {
                 val rangeStr = if (filterFrom.isNotEmpty() || filterTo.isNotEmpty()) {
                     "${filterFrom.ifEmpty { "…" }} → ${filterTo.ifEmpty { "…" }}"
                 } else strings.allTime
                 val countStr = if (isBn) FinanceCalculator.toBanglaDigits(filtered.size.toString()) else filtered.size.toString()
-                val absStr = if (isBn) FinanceCalculator.toBanglaDigits(absCount.toString()) else absCount.toString()
+                val absStr = if (isBn) FinanceCalculator.toBanglaDigits(stats.absCount.toString()) else stats.absCount.toString()
                 EspressoHeroCard(
                     kicker = "${strings.otAccount} · $rangeStr",
-                    amountText = FinanceCalculator.formatTaka(filtTotal, isBn),
+                    amountText = FinanceCalculator.formatTaka(stats.filtTotal, isBn),
                     isNegative = false,
-                    pillText = "$countStr · ${strings.hoursUnit(filtHours)}" + if (absCount > 0) " · 🚫 $absStr" else ""
+                    pillText = "$countStr · ${strings.hoursUnit(stats.filtHours)}" + if (stats.absCount > 0) " · 🚫 $absStr" else ""
                 ) {
-                    HeroChip(strings.otPay, FinanceCalculator.formatTaka(filtPay, isBn))
-                    HeroChip(strings.tiffinBill, FinanceCalculator.formatTaka(filtTif, isBn))
-                    HeroChip(strings.nightBill, FinanceCalculator.formatTaka(filtNgt, isBn))
+                    HeroChip(strings.otPay, FinanceCalculator.formatTaka(stats.filtPay, isBn))
+                    HeroChip(strings.tiffinBill, FinanceCalculator.formatTaka(stats.filtTif, isBn))
+                    HeroChip(strings.nightBill, FinanceCalculator.formatTaka(stats.filtNgt, isBn))
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${strings.totalOt}: ${strings.hoursUnit(allHours)} · ${FinanceCalculator.formatTaka(allTotal, isBn)} (${FinanceCalculator.formatTaka(cfg.otRate, isBn)}/hr)",
+                    text = "${strings.totalOt}: ${strings.hoursUnit(stats.allHours)} · ${FinanceCalculator.formatTaka(stats.allTotal, isBn)} (${FinanceCalculator.formatTaka(cfg.otRate, isBn)}/hr)",
                     style = MaterialTheme.typography.bodySmall,
                     color = ext.mutedText,
                     modifier = Modifier.padding(horizontal = 6.dp)
                 )
             }
 
-            item {
+            item(key = "ot_form", contentType = "form") {
                 val totalOtPreview = if (isAbsent) 0.0 else dayHours + if (hasNight) nightHours else 0.0
                 val threshold = FinanceCalculator.tiffinThresholdOtHours(cfg)
                 val showTiffin = !isAbsent && totalOtPreview > 0.0 && totalOtPreview >= threshold
                 val previewTif = if (showTiffin && hasTiffin) tiffinBill else 0.0
                 val previewNight = if (!isAbsent && hasNight) nightBill else 0.0
                 val previewPay = totalOtPreview * cfg.otRate + previewTif + previewNight
-                val duplicateEntry = state.otEntries.find { it.entry.date == formDate && it.entry.id != editingId }
+                val duplicateEntry = remember(state.otEntries, formDate, editingId) {
+                    state.otEntries.find { it.entry.date == formDate && it.entry.id != editingId }
+                }
 
-                WarmCard {
+                WarmCard(animateSize = true) {
                     CardSectionHeader(
                         icon = if (editingId == null) Icons.Rounded.Add else Icons.Rounded.Edit,
                         title = if (editingId == null) strings.addOtEntry else strings.editOtEntry
@@ -299,8 +350,10 @@ fun OtScreen(
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
+                                .shadow(2.dp, RoundedCornerShape(12.dp), clip = false, spotColor = ext.glassShadowSpot)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(ext.softSurface),
+                                .background(softInnerGlassBrush(ext.isDark))
+                                .border(0.8.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Rounded.Block, contentDescription = null, tint = ext.negative, modifier = Modifier.size(18.dp))
@@ -354,8 +407,10 @@ fun OtScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
+                                        .shadow(2.dp, RoundedCornerShape(12.dp), clip = false, spotColor = ext.glassShadowSpot)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(ext.softSurface),
+                                        .background(softInnerGlassBrush(ext.isDark))
+                                        .border(0.8.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(12.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(Icons.Rounded.Nightlight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -425,19 +480,31 @@ fun OtScreen(
                         leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
+                            focusedContainerColor = ext.glassSurfaceTop,
+                            unfocusedContainerColor = ext.glassInputBg
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp)
                     )
 
                     Surface(
-                        color = ext.softSurface,
+                        color = Color.Transparent,
                         shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp)
+                            .shadow(4.dp, RoundedCornerShape(16.dp), clip = false, spotColor = ext.glassShadowSpot)
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .background(softInnerGlassBrush(ext.isDark))
+                                .padding(12.dp)
+                        ) {
                             Text(
                                 text = if (isAbsent) {
                                     strings.noOtCounted
@@ -506,7 +573,7 @@ fun OtScreen(
                 }
             }
 
-            item {
+            item(key = "ot_filter", contentType = "filter") {
                 WarmCard {
                     CardSectionHeader(icon = Icons.Rounded.Search, title = strings.filterSearch)
                     DatePickerFieldRow(
@@ -572,6 +639,12 @@ fun OtScreen(
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
+                            focusedContainerColor = ext.glassSurfaceTop,
+                            unfocusedContainerColor = ext.glassInputBg
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
@@ -585,7 +658,7 @@ fun OtScreen(
             }
 
             if (filtered.isEmpty()) {
-                item {
+                item(key = "ot_empty", contentType = "empty") {
                     WarmCard {
                         Text(
                             text = if (state.otEntries.isNotEmpty()) strings.noOtMatch else strings.noOtYet,
@@ -595,46 +668,38 @@ fun OtScreen(
                     }
                 }
             } else {
-                item {
-                    val best = filtered.filter { !it.entry.isAbsent && it.totalHours > 0.0 }.maxByOrNull { it.totalHours }
-                    val weekStart = FinanceCalculator.daysAgoDateString(6)
-                    val hrs7 = state.otEntries.filter { it.entry.date >= weekStart }.sumOf { it.totalHours }
-                    val nightDays = filtered.count { it.entry.hasNightOt }
-                    val nightDaysStr = if (isBn) FinanceCalculator.toBanglaDigits(nightDays.toString()) else nightDays.toString()
-                    val tiffinDaysCount = filtered.count { it.tiffinEligible && it.entry.hasTiffin }
-                    val nightHrsSum = filtered.sumOf { if (it.entry.hasNightOt) it.entry.nightOtHours else 0.0 }
-                    val chartItems = filtered.reversed().takeLast(14).map { item ->
-                        Triple(strings.dayNumber(item.entry.date), item.totalHours, item.tiffinEligible)
-                    }
+                item(key = "ot_summary_charts", contentType = "summary_charts") {
+                    val nightDaysStr = if (isBn) FinanceCalculator.toBanglaDigits(summaryData.nightDays.toString()) else summaryData.nightDays.toString()
+                    val tiffinDaysStr = if (isBn) FinanceCalculator.toBanglaDigits(summaryData.tiffinDaysCount.toString()) else summaryData.tiffinDaysCount.toString()
 
                     AdaptiveTwoColumn(
                         first = {
                             WarmCard {
                                 CardSectionHeader(icon = Icons.Rounded.Insights, title = strings.smartSummary)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    MiniStatBox(strings.avgPerDay, strings.hoursUnit(filtHours / workDays), modifier = Modifier.weight(1f))
+                                    MiniStatBox(strings.avgPerDay, strings.hoursUnit(stats.filtHours / stats.workDays), modifier = Modifier.weight(1f))
                                     MiniStatBox(
                                         strings.bestDay,
-                                        best?.let { "${strings.hoursUnit(it.totalHours)} · ${strings.dayNumber(it.entry.date)}" } ?: "—",
+                                        summaryData.best?.let { "${strings.hoursUnit(it.totalHours)} · ${strings.dayNumber(it.entry.date)}" } ?: "—",
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    MiniStatBox(strings.nightDaysHours, "$nightDaysStr · ${strings.hoursUnit(nightHrsSum)}", modifier = Modifier.weight(1f))
-                                    MiniStatBox(strings.tiffinDays, if (isBn) FinanceCalculator.toBanglaDigits(tiffinDaysCount.toString()) else tiffinDaysCount.toString(), modifier = Modifier.weight(1f))
+                                    MiniStatBox(strings.nightDaysHours, "$nightDaysStr · ${strings.hoursUnit(summaryData.nightHrsSum)}", modifier = Modifier.weight(1f))
+                                    MiniStatBox(strings.tiffinDays, tiffinDaysStr, modifier = Modifier.weight(1f))
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    MiniStatBox(strings.last7Days, strings.hoursUnit(hrs7), modifier = Modifier.weight(1f))
-                                    MiniStatBox(strings.avgEarnedDay, FinanceCalculator.formatTaka(filtTotal / workDays, isBn), modifier = Modifier.weight(1f))
+                                    MiniStatBox(strings.last7Days, strings.hoursUnit(summaryData.hrs7), modifier = Modifier.weight(1f))
+                                    MiniStatBox(strings.avgEarnedDay, FinanceCalculator.formatTaka(stats.filtTotal / stats.workDays, isBn), modifier = Modifier.weight(1f))
                                 }
                             }
                         },
                         second = {
                             WarmCard {
                                 CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.dailyHours)
-                                DailyOtHoursChart(items = chartItems, isBengali = isBn)
+                                DailyOtHoursChart(items = summaryData.chartItems, isBengali = isBn)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -653,11 +718,10 @@ fun OtScreen(
                     )
                 }
 
-                item {
-                    val grouped = filtered.groupBy { it.entry.date.take(7) }.toSortedMap(compareByDescending { it })
+                item(key = "ot_by_month", contentType = "by_month") {
                     WarmCard {
                         CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.byMonth)
-                        grouped.forEach { (mId, list) ->
+                        summaryData.grouped.forEach { (mId, list) ->
                             val sumH = list.sumOf { it.totalHours }
                             val sumAmt = list.sumOf { it.totalAmount }
                             Row(
@@ -677,97 +741,35 @@ fun OtScreen(
                     }
                 }
 
-                item {
+                item(key = "ot_entries_header", contentType = "section_header") {
                     WarmCard {
-                        CardSectionHeader(icon = Icons.Rounded.FormatListBulleted, title = strings.entries)
-                        filtered.forEachIndexed { idx, item ->
-                            val e = item.entry
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(width = 48.dp, height = 52.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(
-                                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                listOf(BurgundyDeep, RoseTerracotta)
-                                            )
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = strings.dayNumber(e.date),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = ChampagneBright,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = strings.dayOfWeek(e.date),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = ChampagnePeach
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (e.isAbsent) "🚫 ${strings.absentThatDay}" else strings.hoursUnit(item.totalHours),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = strings.monthLabel(e.date.take(7)),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ext.mutedText
-                                    )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        modifier = Modifier.padding(top = 4.dp)
-                                    ) {
-                                        if (e.hasNightOt && !e.isAbsent) {
-                                            SmallTag("🌙 ${strings.hoursUnit(e.nightOtHours)}")
-                                        }
-                                        if (item.tiffinEligible && e.hasTiffin) {
-                                            SmallTag("🍱 ${FinanceCalculator.formatTaka(item.tiffinAmount, isBn)}")
-                                        }
-                                        if (e.note.isNotBlank()) {
-                                            SmallTag(e.note)
-                                        }
-                                    }
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = FinanceCalculator.formatTaka(item.totalAmount, isBn),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Row {
-                                        IconButton(onClick = { startEdit(item) }) {
-                                            Icon(Icons.Rounded.Edit, contentDescription = strings.edit, modifier = Modifier.size(18.dp))
-                                        }
-                                        IconButton(onClick = { pendingDeleteId = e.id }) {
-                                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = ext.negative, modifier = Modifier.size(18.dp))
-                                        }
-                                    }
-                                }
+                        val totalEntriesText = if (isBn) FinanceCalculator.toBanglaDigits(filtered.size.toString()) else filtered.size.toString()
+                        CardSectionHeader(
+                            icon = Icons.Rounded.FormatListBulleted,
+                            title = strings.entries,
+                            trailing = {
+                                SmallTag(totalEntriesText)
                             }
-                            if (idx < filtered.lastIndex) {
-                                HorizontalDivider(color = ext.border.copy(alpha = 0.6f))
-                            }
-                        }
+                        )
                     }
+                }
+
+                items(
+                    items = filtered,
+                    key = { "ot_${it.entry.id}" },
+                    contentType = { "ot_entry" }
+                ) { item ->
+                    OtEntryCard(
+                        item = item,
+                        strings = strings,
+                        isBn = isBn,
+                        onEdit = { startEdit(item) },
+                        onDelete = { pendingDeleteId = item.entry.id }
+                    )
                 }
             }
 
-            item {
+            item(key = "ot_footer", contentType = "footer") {
                 AppFooter(copyrightText = strings.copyrightNotice)
             }
         }
@@ -787,12 +789,125 @@ fun OtScreen(
     }
 }
 
+private data class OtScreenStats(
+    val absCount: Int,
+    val workDays: Int,
+    val filtHours: Double,
+    val filtPay: Double,
+    val filtTif: Double,
+    val filtNgt: Double,
+    val filtTotal: Double,
+    val allHours: Double,
+    val allTotal: Double
+)
+
+private data class OtSummaryData(
+    val best: OtComputed?,
+    val hrs7: Double,
+    val nightDays: Int,
+    val tiffinDaysCount: Int,
+    val nightHrsSum: Double,
+    val chartItems: List<Triple<String, Double, Boolean>>,
+    val grouped: Map<String, List<OtComputed>>
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OtEntryCard(
+    item: OtComputed,
+    strings: AppStrings,
+    isBn: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    val e = item.entry
+    WarmCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 48.dp, height = 52.dp)
+                    .shadow(5.dp, OtBadgeShape, clip = false, spotColor = BurgundyDeep)
+                    .clip(OtBadgeShape)
+                    .background(OtBadgeGradient)
+                    .border(0.9.dp, ChampagnePeach.copy(alpha = 0.45f), OtBadgeShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = strings.dayNumber(e.date),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ChampagneBright,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = strings.dayOfWeek(e.date),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChampagnePeach
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (e.isAbsent) "🚫 ${strings.absentThatDay}" else strings.hoursUnit(item.totalHours),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = strings.monthLabel(e.date.take(7)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ext.mutedText
+                )
+                if ((e.hasNightOt && !e.isAbsent) || (item.tiffinEligible && e.hasTiffin) || e.note.isNotBlank()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 4.dp)
+                    ) {
+                        if (e.hasNightOt && !e.isAbsent) {
+                            SmallTag("🌙 ${strings.hoursUnit(e.nightOtHours)}")
+                        }
+                        if (item.tiffinEligible && e.hasTiffin) {
+                            SmallTag("🍱 ${FinanceCalculator.formatTaka(item.tiffinAmount, isBn)}")
+                        }
+                        if (e.note.isNotBlank()) {
+                            SmallTag(e.note)
+                        }
+                    }
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = FinanceCalculator.formatTaka(item.totalAmount, isBn),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Rounded.Edit, contentDescription = strings.edit, modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = ext.negative, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SmallTag(text: String) {
     val ext = LocalFinanceColors.current
     Surface(
-        color = ext.softSurface,
-        shape = RoundedCornerShape(999.dp)
+        color = ext.glassInputBg,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(0.7.dp, softGlassRimBrush(ext.isDark))
     ) {
         Text(
             text = text,

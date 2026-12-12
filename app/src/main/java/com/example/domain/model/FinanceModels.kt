@@ -1,5 +1,6 @@
 package com.example.domain.model
 
+import androidx.compose.runtime.Immutable
 import com.example.data.local.entity.LoanWithPayments
 import com.example.data.local.entity.MiscExpenseEntity
 import com.example.data.local.entity.MonthRecordEntity
@@ -18,6 +19,7 @@ enum class LoanFilter {
     ALL, TOOK, GAVE, OPEN, SETTLED
 }
 
+@Immutable
 data class OtComputed(
     val entry: OtEntryEntity,
     val totalHours: Double,
@@ -27,6 +29,7 @@ data class OtComputed(
     val totalAmount: Double
 )
 
+@Immutable
 data class MonthComputed(
     val record: MonthRecordEntity,
     val miscExpenses: List<MiscExpenseEntity>,
@@ -61,6 +64,7 @@ data class MonthComputed(
     val topCategoryAmount: Double = 0.0
 )
 
+@Immutable
 data class LoanComputed(
     val data: LoanWithPayments,
     val paidAmount: Double,
@@ -72,6 +76,7 @@ data class LoanComputed(
     val monthsLeftEstimate: Int
 )
 
+@Immutable
 data class LoanTotals(
     val youOwe: Double,
     val youWillGet: Double,
@@ -81,6 +86,7 @@ data class LoanTotals(
     val dueSoonCount: Int = 0
 )
 
+@Immutable
 data class LoanMonthCash(
     val monthId: String,
     val cashIn: Double,
@@ -89,6 +95,7 @@ data class LoanMonthCash(
     val net: Double get() = cashIn - cashOut
 }
 
+@Immutable
 data class CategoryBreakdown(
     val key: FixedExpenseKey?,
     val isMisc: Boolean,
@@ -96,6 +103,7 @@ data class CategoryBreakdown(
     val percentage: Double
 )
 
+@Immutable
 data class SmartInsightsMetrics(
     val grossMonthlySalary: Double = 0.0,
     val effectiveHourlyWage: Double = 0.0,
@@ -105,6 +113,7 @@ data class SmartInsightsMetrics(
     val currentMonthExpenseDeltaPct: Double? = null
 )
 
+@Immutable
 data class OverviewSummary(
     val totalSavedTracked: Double,
     val trackedCount: Int,
@@ -128,6 +137,7 @@ data class OverviewSummary(
     val smartMetrics: SmartInsightsMetrics = SmartInsightsMetrics()
 )
 
+@Immutable
 data class FinanceDashboardState(
     val isLoaded: Boolean = false,
     val config: UserConfigEntity = UserConfigEntity(),

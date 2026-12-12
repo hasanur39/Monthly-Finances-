@@ -1,12 +1,13 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,33 +31,22 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Fastfood
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Nightlight
 import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -66,8 +57,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,13 +70,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.local.entity.UserConfigEntity
 import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
 import com.example.ui.components.AdaptiveTwoColumn
@@ -96,12 +87,11 @@ import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.HeroChip
 import com.example.ui.components.IncomeExpenseBarChart
 import com.example.ui.components.MiniStatBox
-import com.example.ui.components.NumericInputRow
-import com.example.ui.components.QuickActionTile
 import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.SpendingDonutChart
-import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
+import com.example.ui.components.softGlassRimBrush
+import com.example.ui.components.softInnerGlassBrush
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.ChampagnePeach
@@ -120,7 +110,6 @@ fun OverviewScreen(
     onOpenLoans: () -> Unit,
     onOpenMonth: (String) -> Unit,
     onAddMonth: (String) -> Unit,
-    onUpdateConfigField: ((UserConfigEntity) -> UserConfigEntity) -> Unit,
     onBackupClick: () -> Unit,
     onRestoreFileClick: () -> Unit,
     onRestoreText: (String) -> Unit,
@@ -134,25 +123,42 @@ fun OverviewScreen(
     val cfg = state.config
     val isBn = strings.isBengali
 
-    var salaryExpanded by remember { mutableStateOf(false) }
     var pasteExpanded by remember { mutableStateOf(false) }
     var pasteText by remember { mutableStateOf("") }
     var showAddMonthDialog by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showPasteRestoreConfirm by remember { mutableStateOf(false) }
 
+    val listState = rememberLazyListState()
+    val chartMonths = remember(state.months) { state.months.takeLast(6) }
+    val chartLabels = remember(chartMonths, isBn) {
+        chartMonths.map { strings.shortMonthLabel(it.record.monthId) }
+    }
+    val chartIncomes = remember(chartMonths) { chartMonths.map { it.income } }
+    val chartExpenses = remember(chartMonths) { chartMonths.map { it.totalExpenses } }
+    val donutSlices = remember(ov.categoryBreakdowns, isBn) {
+        ov.categoryBreakdowns.map { cb ->
+            val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
+            title to cb.amount
+        }
+    }
+    val totalSpentText = remember(ov.categoryBreakdowns, isBn) {
+        FinanceCalculator.formatTaka(ov.categoryBreakdowns.sumOf { it.amount }, isBn)
+    }
+
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            item(key = "ov_hero", contentType = "hero") {
                 EspressoHeroCard(
                     kicker = strings.totalSavedTracked,
                     amountText = FinanceCalculator.formatTaka(ov.totalSavedTracked, isBn),
@@ -174,124 +180,24 @@ fun OverviewScreen(
                 }
             }
 
-            // Quick Actions Strip (1-tap access across any phone size)
-            item {
-                WarmCard {
-                    CardSectionHeader(
-                        icon = Icons.Rounded.Bolt,
-                        title = strings.quickActions,
-                        iconTint = BurgundyDeep,
-                        iconContainerColor = ChampagnePeach.copy(alpha = 0.78f)
-                    )
-                    val targetMonthId = state.months.lastOrNull()?.record?.monthId ?: FinanceCalculator.currentMonthId()
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val useTwoByTwo = maxWidth < 340.dp
-                        if (useTwoByTwo) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    QuickActionTile(
-                                        icon = Icons.Rounded.Schedule,
-                                        label = strings.actionLogOt,
-                                        iconTint = MaterialTheme.colorScheme.primary,
-                                        badgeColor = ChampagnePeach.copy(alpha = 0.48f),
-                                        onClick = onOpenOt,
-                                        modifier = Modifier.weight(1f).testTag("quick_action_ot")
-                                    )
-                                    QuickActionTile(
-                                        icon = Icons.Rounded.Handshake,
-                                        label = strings.actionAddLoan,
-                                        iconTint = BurgundyDeep,
-                                        badgeColor = ChampagnePeach.copy(alpha = 0.65f),
-                                        onClick = onOpenLoans,
-                                        modifier = Modifier.weight(1f).testTag("quick_action_loan")
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    QuickActionTile(
-                                        icon = Icons.Rounded.Today,
-                                        label = strings.actionThisMonth,
-                                        iconTint = ext.positive,
-                                        badgeColor = ext.positiveContainer,
-                                        onClick = { onOpenMonth(targetMonthId) },
-                                        modifier = Modifier.weight(1f).testTag("quick_action_month")
-                                    )
-                                    QuickActionTile(
-                                        icon = Icons.Rounded.Backup,
-                                        label = strings.actionBackup,
-                                        iconTint = MaterialTheme.colorScheme.primary,
-                                        badgeColor = MaterialTheme.colorScheme.surface,
-                                        onClick = onBackupClick,
-                                        modifier = Modifier.weight(1f).testTag("quick_action_backup")
-                                    )
-                                }
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                QuickActionTile(
-                                    icon = Icons.Rounded.Schedule,
-                                    label = strings.actionLogOt,
-                                    iconTint = MaterialTheme.colorScheme.primary,
-                                    badgeColor = ChampagnePeach.copy(alpha = 0.48f),
-                                    onClick = onOpenOt,
-                                    modifier = Modifier.weight(1f).testTag("quick_action_ot")
-                                )
-                                QuickActionTile(
-                                    icon = Icons.Rounded.Handshake,
-                                    label = strings.actionAddLoan,
-                                    iconTint = BurgundyDeep,
-                                    badgeColor = ChampagnePeach.copy(alpha = 0.65f),
-                                    onClick = onOpenLoans,
-                                    modifier = Modifier.weight(1f).testTag("quick_action_loan")
-                                )
-                                QuickActionTile(
-                                    icon = Icons.Rounded.Today,
-                                    label = strings.actionThisMonth,
-                                    iconTint = ext.positive,
-                                    badgeColor = ext.positiveContainer,
-                                    onClick = { onOpenMonth(targetMonthId) },
-                                    modifier = Modifier.weight(1f).testTag("quick_action_month")
-                                )
-                                QuickActionTile(
-                                    icon = Icons.Rounded.Backup,
-                                    label = strings.actionBackup,
-                                    iconTint = MaterialTheme.colorScheme.primary,
-                                    badgeColor = MaterialTheme.colorScheme.surface,
-                                    onClick = onBackupClick,
-                                    modifier = Modifier.weight(1f).testTag("quick_action_backup")
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             // Pending Pay & Cash in Hand (responsive 2-col on wide displays)
             val showPending = ov.pendingPayAmount > 0.0 && ov.pendingSourceMonthId != null && ov.pendingPayMonthId != null
             val showCash = ov.cashInHand != null && ov.cashInHandMonthId != null
             if (showPending && showCash) {
-                item {
+                item(key = "ov_pending_cash", contentType = "two_col_stat") {
                     AdaptiveTwoColumn(
                         first = { PendingPayCard(ov, isBn, strings, ext) },
                         second = { CashInHandCard(ov, cfg.carryOverCash, isBn, strings, ext) }
                     )
                 }
             } else if (showPending) {
-                item { PendingPayCard(ov, isBn, strings, ext) }
+                item(key = "ov_pending", contentType = "stat") { PendingPayCard(ov, isBn, strings, ext) }
             } else if (showCash) {
-                item { CashInHandCard(ov, cfg.carryOverCash, isBn, strings, ext) }
+                item(key = "ov_cash", contentType = "stat") { CashInHandCard(ov, cfg.carryOverCash, isBn, strings, ext) }
             }
 
             // Smart Daily Budget & Financial Health Advisor Card
-            item {
+            item(key = "ov_smart_advisor", contentType = "advisor") {
                 SmartAdvisorCard(
                     smart = smart,
                     otRate = cfg.otRate,
@@ -302,7 +208,7 @@ fun OverviewScreen(
             }
 
             // OT Account & Loans (responsive 2-col on wide displays)
-            item {
+            item(key = "ov_ot_loans", contentType = "ot_loans") {
                 AdaptiveTwoColumn(
                     first = {
                         WarmCard(
@@ -398,17 +304,16 @@ fun OverviewScreen(
             }
 
             // Charts (responsive 2-col on wide displays)
-            if (state.months.isNotEmpty()) {
-                item {
+            if (chartMonths.isNotEmpty()) {
+                item(key = "ov_charts", contentType = "charts") {
                     AdaptiveTwoColumn(
                         first = {
                             WarmCard {
                                 CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.incomeVsExpenses)
-                                val chartMonths = state.months.takeLast(6)
                                 IncomeExpenseBarChart(
-                                    labels = chartMonths.map { strings.shortMonthLabel(it.record.monthId) },
-                                    incomes = chartMonths.map { it.income },
-                                    expenses = chartMonths.map { it.totalExpenses },
+                                    labels = chartLabels,
+                                    incomes = chartIncomes,
+                                    expenses = chartExpenses,
                                     isBengali = isBn
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -421,14 +326,9 @@ fun OverviewScreen(
                         second = {
                             WarmCard {
                                 CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
-                                val slices = ov.categoryBreakdowns.map { cb ->
-                                    val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
-                                    title to cb.amount
-                                }
-                                val totalSpent = ov.categoryBreakdowns.sumOf { it.amount }
                                 SpendingDonutChart(
-                                    slices = slices,
-                                    totalSpentText = FinanceCalculator.formatTaka(totalSpent, isBn),
+                                    slices = donutSlices,
+                                    totalSpentText = totalSpentText,
                                     spentLabel = strings.spent,
                                     isBengali = isBn
                                 )
@@ -437,17 +337,12 @@ fun OverviewScreen(
                     )
                 }
             } else {
-                item {
+                item(key = "ov_donut_only", contentType = "charts") {
                     WarmCard {
                         CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
-                        val slices = ov.categoryBreakdowns.map { cb ->
-                            val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
-                            title to cb.amount
-                        }
-                        val totalSpent = ov.categoryBreakdowns.sumOf { it.amount }
                         SpendingDonutChart(
-                            slices = slices,
-                            totalSpentText = FinanceCalculator.formatTaka(totalSpent, isBn),
+                            slices = donutSlices,
+                            totalSpentText = totalSpentText,
                             spentLabel = strings.spent,
                             isBengali = isBn
                         )
@@ -455,7 +350,7 @@ fun OverviewScreen(
                 }
             }
 
-            item {
+            item(key = "ov_insights", contentType = "insights") {
                 WarmCard {
                     CardSectionHeader(icon = Icons.Rounded.Lightbulb, title = strings.insights)
                     ov.bestMonth?.let { best ->
@@ -523,7 +418,7 @@ fun OverviewScreen(
                 }
             }
 
-            item {
+            item(key = "ov_monthly_table", contentType = "monthly_table") {
                 WarmCard {
                     CardSectionHeader(icon = Icons.Rounded.TableChart, title = strings.monthlyTable)
                     Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -570,75 +465,7 @@ fun OverviewScreen(
                 }
             }
 
-            item {
-                WarmCard {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { salaryExpanded = !salaryExpanded },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CardSectionHeader(
-                            icon = Icons.Rounded.Settings,
-                            title = strings.salarySetup,
-                            trailing = {
-                                Icon(
-                                    imageVector = if (salaryExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                    }
-                    AnimatedVisibility(visible = salaryExpanded) {
-                        Column(modifier = Modifier.padding(top = 12.dp)) {
-                            NumericInputRow(Icons.Rounded.Work, strings.basicSalary, cfg.basicSalary, { v -> onUpdateConfigField { it.copy(basicSalary = v) } })
-                            NumericInputRow(Icons.Rounded.Home, strings.houseAllowance, cfg.houseAllowance, { v -> onUpdateConfigField { it.copy(houseAllowance = v) } })
-                            NumericInputRow(Icons.Rounded.LocalHospital, strings.medAllowance, cfg.medicalAllowance, { v -> onUpdateConfigField { it.copy(medicalAllowance = v) } })
-                            NumericInputRow(Icons.Rounded.DirectionsBus, strings.travelAllowance, cfg.travelAllowance, { v -> onUpdateConfigField { it.copy(travelAllowance = v) } })
-                            NumericInputRow(Icons.Rounded.Fastfood, strings.foodAllowance, cfg.foodAllowance, { v -> onUpdateConfigField { it.copy(foodAllowance = v) } })
-                            NumericInputRow(Icons.Rounded.Schedule, strings.otRatePerHour, cfg.otRate, { v -> onUpdateConfigField { it.copy(otRate = v) } })
-                            NumericInputRow(Icons.Rounded.Restaurant, strings.defaultTiffinBill, cfg.defaultTiffinBill, { v -> onUpdateConfigField { it.copy(defaultTiffinBill = v) } })
-                            NumericInputRow(Icons.Rounded.Schedule, strings.tiffinAfterLabel, cfg.tiffinAfterHours, { v -> onUpdateConfigField { it.copy(tiffinAfterHours = if (v > 0) v else 10.0) } })
-                            NumericInputRow(Icons.Rounded.Nightlight, strings.defaultNightBill, cfg.defaultNightBill, { v -> onUpdateConfigField { it.copy(defaultNightBill = v) } })
-                            TimePickerFieldRow(
-                                icon = Icons.Rounded.Schedule,
-                                label = strings.dutyStartTime,
-                                timeValue = cfg.dutyStartTime,
-                                onTimeSelected = { t -> onUpdateConfigField { it.copy(dutyStartTime = t) } }
-                            )
-                            TimePickerFieldRow(
-                                icon = Icons.Rounded.Schedule,
-                                label = strings.dutyEndTime,
-                                subtitle = strings.otStartsAfter,
-                                timeValue = cfg.dutyEndTime,
-                                onTimeSelected = { t -> onUpdateConfigField { it.copy(dutyEndTime = t) } }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(strings.salaryIsPaid, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                            Text(strings.salaryLagDesc, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                                FilterChip(selected = cfg.salaryLagMonths == 1, onClick = { onUpdateConfigField { it.copy(salaryLagMonths = 1) } }, label = { Text(strings.nextMonth) })
-                                FilterChip(selected = cfg.salaryLagMonths == 0, onClick = { onUpdateConfigField { it.copy(salaryLagMonths = 0) } }, label = { Text(strings.sameMonth) })
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ToggleSettingRow(
-                                label = strings.countLoansLabel,
-                                description = strings.countLoansDesc,
-                                checked = cfg.countLoansInBalance,
-                                onCheckedChange = { c -> onUpdateConfigField { it.copy(countLoansInBalance = c) } }
-                            )
-                            ToggleSettingRow(
-                                label = strings.carryOverLabel,
-                                description = strings.carryOverDesc,
-                                checked = cfg.carryOverCash,
-                                onCheckedChange = { c -> onUpdateConfigField { it.copy(carryOverCash = c) } }
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
+            item(key = "ov_add_backup", contentType = "add_backup") {
                 AdaptiveTwoColumn(
                     first = {
                         WarmCard {
@@ -652,7 +479,7 @@ fun OverviewScreen(
                         }
                     },
                     second = {
-                        WarmCard {
+                        WarmCard(animateSize = true) {
                             CardSectionHeader(icon = Icons.Rounded.Lock, title = strings.yourData)
                             Text(
                                 text = strings.yourDataDesc,
@@ -666,8 +493,13 @@ fun OverviewScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = onBackupClick,
-                                    modifier = Modifier.weight(1f).testTag("backup_button"),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .testTag("backup_button")
                                 ) {
                                     Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -675,8 +507,13 @@ fun OverviewScreen(
                                 }
                                 OutlinedButton(
                                     onClick = onRestoreFileClick,
-                                    modifier = Modifier.weight(1f).testTag("restore_button"),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .testTag("restore_button")
                                 ) {
                                     Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -700,6 +537,13 @@ fun OverviewScreen(
                                         placeholder = { Text(strings.pasteBackupHint) },
                                         minLines = 3,
                                         maxLines = 5,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
+                                            focusedContainerColor = ext.glassSurfaceTop,
+                                            unfocusedContainerColor = ext.glassInputBg
+                                        ),
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -723,8 +567,13 @@ fun OverviewScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = onExportCsvClick,
-                                    modifier = Modifier.weight(1f).testTag("export_csv_button"),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .testTag("export_csv_button")
                                 ) {
                                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -732,8 +581,13 @@ fun OverviewScreen(
                                 }
                                 OutlinedButton(
                                     onClick = { showResetConfirm = true },
-                                    modifier = Modifier.weight(1f).testTag("reset_data_button"),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .testTag("reset_data_button")
                                 ) {
                                     Text(strings.resetData, color = ext.negative, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -743,7 +597,7 @@ fun OverviewScreen(
                 )
             }
 
-            item {
+            item(key = "ov_footer", contentType = "footer") {
                 AppFooter(copyrightText = strings.copyrightNotice)
             }
         }
@@ -862,8 +716,10 @@ private fun SmartAdvisorCard(
             iconTint = if (ext.isDark) BurgundyDeep else Color(0xFFFFF8F3),
             trailing = {
                 Surface(
-                    color = if (isHealthy) ext.positiveContainer else ext.softSurface,
-                    shape = RoundedCornerShape(999.dp)
+                    color = if (isHealthy) ext.positiveContainer else ext.glassInputBg,
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(0.8.dp, softGlassRimBrush(ext.isDark)),
+                    modifier = Modifier.shadow(2.dp, RoundedCornerShape(999.dp), clip = false, spotColor = ext.glassShadowSpot)
                 ) {
                     Text(
                         text = gradeText,
@@ -878,19 +734,26 @@ private fun SmartAdvisorCard(
 
         // Daily Safe Budget + Days Remaining
         Surface(
-            color = ext.softSurface,
+            color = Color.Transparent,
             shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
+            border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(4.dp, RoundedCornerShape(16.dp), clip = false, spotColor = ext.glassShadowSpot)
         ) {
             Row(
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier
+                    .background(softInnerGlassBrush(ext.isDark))
+                    .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(38.dp)
+                        .shadow(3.dp, RoundedCornerShape(12.dp), clip = false, spotColor = BurgundyDeep)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(ChampagnePeach.copy(alpha = 0.65f)),
+                        .background(ChampagnePeach.copy(alpha = 0.72f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -915,8 +778,10 @@ private fun SmartAdvisorCard(
                     )
                 }
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(999.dp)
+                    color = ext.glassInputBg,
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(0.8.dp, softGlassRimBrush(ext.isDark)),
+                    modifier = Modifier.shadow(2.dp, RoundedCornerShape(999.dp), clip = false, spotColor = ext.glassShadowSpot)
                 ) {
                     Text(
                         text = strings.daysLeftLabel(smart.daysLeftInCurrentMonth),
@@ -1012,14 +877,18 @@ private fun InsightBanner(
 ) {
     val ext = LocalFinanceColors.current
     Surface(
-        color = ext.softSurface,
+        color = Color.Transparent,
         shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(0.9.dp, softGlassRimBrush(ext.isDark)),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
+            .shadow(3.dp, RoundedCornerShape(16.dp), clip = false, spotColor = ext.glassShadowSpot)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+                .background(softInnerGlassBrush(ext.isDark))
+                .padding(12.dp),
             verticalAlignment = Alignment.Top
         ) {
             Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
@@ -1054,40 +923,21 @@ private fun androidx.compose.foundation.layout.RowScope.TableCell(
 }
 
 @Composable
-private fun ToggleSettingRow(
-    label: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    val ext = LocalFinanceColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-        }
-        Spacer(modifier = Modifier.width(10.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
 private fun PickMonthDialog(
     strings: AppStrings,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val ext = LocalFinanceColors.current
     val cal = Calendar.getInstance()
     var year by remember { mutableIntStateOf(cal.get(Calendar.YEAR)) }
     var month by remember { mutableIntStateOf(cal.get(Calendar.MONTH) + 1) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
+        containerColor = ext.glassDialogBg,
+        tonalElevation = 0.dp,
         title = { Text(strings.addMonth) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

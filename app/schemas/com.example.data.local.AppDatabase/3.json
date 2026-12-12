@@ -1,0 +1,544 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "58fcfa54e054c5823ce73375facb9341",
+    "entities": [
+      {
+        "tableName": "user_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `employee_id` TEXT NOT NULL, `section` TEXT NOT NULL, `company` TEXT NOT NULL, `basic_salary` REAL NOT NULL, `house_allowance` REAL NOT NULL, `medical_allowance` REAL NOT NULL, `travel_allowance` REAL NOT NULL, `food_allowance` REAL NOT NULL, `ot_rate` REAL NOT NULL, `default_tiffin_bill` REAL NOT NULL, `tiffin_after_hours` REAL NOT NULL, `default_night_bill` REAL NOT NULL, `duty_start_time` TEXT NOT NULL, `duty_end_time` TEXT NOT NULL, `salary_lag_months` INTEGER NOT NULL, `count_loans_in_balance` INTEGER NOT NULL, `carry_over_cash` INTEGER NOT NULL, `language_code` TEXT NOT NULL, `onboarding_completed` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "employeeId",
+            "columnName": "employee_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "section",
+            "columnName": "section",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "company",
+            "columnName": "company",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "basicSalary",
+            "columnName": "basic_salary",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "houseAllowance",
+            "columnName": "house_allowance",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medicalAllowance",
+            "columnName": "medical_allowance",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "travelAllowance",
+            "columnName": "travel_allowance",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "foodAllowance",
+            "columnName": "food_allowance",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otRate",
+            "columnName": "ot_rate",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defaultTiffinBill",
+            "columnName": "default_tiffin_bill",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tiffinAfterHours",
+            "columnName": "tiffin_after_hours",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defaultNightBill",
+            "columnName": "default_night_bill",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dutyStartTime",
+            "columnName": "duty_start_time",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dutyEndTime",
+            "columnName": "duty_end_time",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "salaryLagMonths",
+            "columnName": "salary_lag_months",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "countLoansInBalance",
+            "columnName": "count_loans_in_balance",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "carryOverCash",
+            "columnName": "carry_over_cash",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "languageCode",
+            "columnName": "language_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "onboardingCompleted",
+            "columnName": "onboarding_completed",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "month_records",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`month_id` TEXT NOT NULL, `manual_ot_hours` REAL NOT NULL, `attendance_bonus` REAL NOT NULL, `tiffin_bonus` REAL NOT NULL, `absent_days` REAL NOT NULL, `received_override` REAL, `opening_balance_override` REAL, `rent_expense` REAL NOT NULL, `wife_expense` REAL NOT NULL, `electricity_expense` REAL NOT NULL, `gas_expense` REAL NOT NULL, `internet_expense` REAL NOT NULL, `food_expense` REAL NOT NULL, `medical_expense` REAL NOT NULL, `shopping_expense` REAL NOT NULL, `note` TEXT NOT NULL, PRIMARY KEY(`month_id`))",
+        "fields": [
+          {
+            "fieldPath": "monthId",
+            "columnName": "month_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "manualOtHours",
+            "columnName": "manual_ot_hours",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attendanceBonus",
+            "columnName": "attendance_bonus",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tiffinBonus",
+            "columnName": "tiffin_bonus",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "absentDays",
+            "columnName": "absent_days",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedOverride",
+            "columnName": "received_override",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "openingBalanceOverride",
+            "columnName": "opening_balance_override",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rentExpense",
+            "columnName": "rent_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wifeExpense",
+            "columnName": "wife_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "electricityExpense",
+            "columnName": "electricity_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gasExpense",
+            "columnName": "gas_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "internetExpense",
+            "columnName": "internet_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "foodExpense",
+            "columnName": "food_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medicalExpense",
+            "columnName": "medical_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shoppingExpense",
+            "columnName": "shopping_expense",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "month_id"
+          ]
+        }
+      },
+      {
+        "tableName": "misc_expenses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `month_id` TEXT NOT NULL, `label` TEXT NOT NULL, `amount` REAL NOT NULL, `sort_order` INTEGER NOT NULL, FOREIGN KEY(`month_id`) REFERENCES `month_records`(`month_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "monthId",
+            "columnName": "month_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_misc_expenses_month_id",
+            "unique": false,
+            "columnNames": [
+              "month_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_misc_expenses_month_id` ON `${TABLE_NAME}` (`month_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "month_records",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "month_id"
+            ],
+            "referencedColumns": [
+              "month_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "ot_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `is_absent` INTEGER NOT NULL, `day_ot_hours` REAL NOT NULL, `has_night_ot` INTEGER NOT NULL, `night_ot_hours` REAL NOT NULL, `night_bill` REAL NOT NULL, `has_tiffin` INTEGER NOT NULL, `tiffin_bill` REAL NOT NULL, `note` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isAbsent",
+            "columnName": "is_absent",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dayOtHours",
+            "columnName": "day_ot_hours",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasNightOt",
+            "columnName": "has_night_ot",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nightOtHours",
+            "columnName": "night_ot_hours",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nightBill",
+            "columnName": "night_bill",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasTiffin",
+            "columnName": "has_tiffin",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tiffinBill",
+            "columnName": "tiffin_bill",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ot_entries_date",
+            "unique": true,
+            "columnNames": [
+              "date"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_ot_entries_date` ON `${TABLE_NAME}` (`date`)"
+          }
+        ]
+      },
+      {
+        "tableName": "loans",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `direction` TEXT NOT NULL, `person_name` TEXT NOT NULL, `amount` REAL NOT NULL, `date` TEXT NOT NULL, `due_date` TEXT, `monthly_installment` REAL NOT NULL, `note` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "personName",
+            "columnName": "person_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dueDate",
+            "columnName": "due_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "monthlyInstallment",
+            "columnName": "monthly_installment",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_loans_direction_date",
+            "unique": false,
+            "columnNames": [
+              "direction",
+              "date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_loans_direction_date` ON `${TABLE_NAME}` (`direction`, `date`)"
+          }
+        ]
+      },
+      {
+        "tableName": "loan_payments",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `loan_id` INTEGER NOT NULL, `amount` REAL NOT NULL, `date` TEXT NOT NULL, `note` TEXT NOT NULL, FOREIGN KEY(`loan_id`) REFERENCES `loans`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loanId",
+            "columnName": "loan_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_loan_payments_loan_id_date",
+            "unique": false,
+            "columnNames": [
+              "loan_id",
+              "date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_loan_payments_loan_id_date` ON `${TABLE_NAME}` (`loan_id`, `date`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "loans",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "loan_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '58fcfa54e054c5823ce73375facb9341')"
+    ]
+  }
+}

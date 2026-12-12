@@ -129,7 +129,14 @@ class FinanceUnitTest {
             config = UserConfigEntity(name = "Amina", basicSalary = 15000.0, otRate = 110.0, languageCode = "bn", onboardingCompleted = true),
             months = listOf(
                 MonthWithMisc(
-                    MonthRecordEntity(monthId = "2026-12", rentExpense = 4200.0, wifeExpense = 1800.0, note = "Year end"),
+                    MonthRecordEntity(
+                        monthId = "2026-12",
+                        attendanceBonus = 500.0,
+                        tiffinBonus = 350.0,
+                        rentExpense = 4200.0,
+                        wifeExpense = 1800.0,
+                        note = "Year end"
+                    ),
                     listOf(com.example.data.local.entity.MiscExpenseEntity(monthId = "2026-12", label = "Bus", amount = 300.0, sortOrder = 0))
                 )
             ),
@@ -145,11 +152,24 @@ class FinanceUnitTest {
         val parsed = BackupManager.parseAndValidateBackup(json).getOrThrow()
         assertEquals("Amina", parsed.config.name)
         assertEquals("bn", parsed.config.languageCode)
+        assertEquals(500.0, parsed.months[0].month.attendanceBonus, 0.001)
+        assertEquals(350.0, parsed.months[0].month.tiffinBonus, 0.001)
         assertEquals(1800.0, parsed.months[0].month.wifeExpense, 0.001)
         assertEquals(300.0, parsed.months[0].miscExpenses[0].amount, 0.001)
         assertEquals(1, parsed.otEntries.size)
         assertEquals("GAVE", parsed.loans[0].loan.direction)
         assertEquals(500.0, parsed.loans[0].payments[0].amount, 0.001)
+
+        val dash = FinanceCalculator.computeDashboard(
+            config = snapshot.config.copy(salaryLagMonths = 0),
+            monthsWithMisc = snapshot.months,
+            otEntries = snapshot.otEntries,
+            loansWithPayments = emptyList(),
+            todayDate = "2026-12-10"
+        )
+        assertEquals(500.0, dash.months[0].record.attendanceBonus, 0.001)
+        assertEquals(450.0, dash.months[0].tiffinTotal, 0.001) // 350 month tiffinBonus + 100 OT tiffinBill
+        assertEquals(15000.0 + 330.0 + 500.0 + 450.0, dash.months[0].earnedThisMonth, 0.001)
     }
 
     @Test

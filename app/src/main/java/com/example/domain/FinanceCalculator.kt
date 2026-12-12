@@ -287,7 +287,7 @@ object FinanceCalculator {
             val dailyList = otByMonth[m.monthId].orEmpty()
             val usesDaily = dailyList.isNotEmpty()
             var otHours = m.manualOtHours
-            var tifTotal = 0.0
+            var tifTotal = m.tiffinBonus
             var ngtTotal = 0.0
             if (usesDaily) {
                 otHours = 0.0
@@ -318,7 +318,7 @@ object FinanceCalculator {
             val otPay = details.second
             val usesDaily = details.third.second
             val dailyList = otByMonth[m.monthId].orEmpty()
-            val tifTotal = if (usesDaily) dailyList.sumOf { it.tiffinAmount } else 0.0
+            val tifTotal = (if (usesDaily) dailyList.sumOf { it.tiffinAmount } else 0.0) + m.tiffinBonus
             val ngtTotal = if (usesDaily) dailyList.sumOf { it.nightAmount } else 0.0
             val ded = m.absentDays * config.basicSalary / 30.0
 

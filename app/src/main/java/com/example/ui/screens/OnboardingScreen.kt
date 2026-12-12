@@ -224,6 +224,7 @@ private fun ProfileTextField(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     borderColor: androidx.compose.ui.graphics.Color
 ) {
+    val ext = LocalFinanceColors.current
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -233,7 +234,9 @@ private fun ProfileTextField(
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = borderColor
+            unfocusedBorderColor = borderColor.copy(alpha = 0.85f),
+            focusedContainerColor = ext.glassSurfaceTop,
+            unfocusedContainerColor = ext.glassInputBg
         ),
         modifier = Modifier.fillMaxWidth()
     )

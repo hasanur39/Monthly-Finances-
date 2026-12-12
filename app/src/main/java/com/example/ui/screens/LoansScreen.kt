@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -46,6 +49,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +81,8 @@ import com.example.ui.components.HeroChip
 import com.example.ui.components.NumericInputRow
 import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
+import com.example.ui.components.softGlassRimBrush
+import com.example.ui.components.softInnerGlassBrush
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.ChampagnePeach
@@ -159,18 +166,21 @@ fun LoansScreen(
             .sortedBy { it.daysUntilDue ?: Int.MAX_VALUE }
     }
 
+    val listState = rememberLazyListState()
+
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            item(key = "loans_hero", contentType = "hero") {
                 val pill = when {
                     totals.openCount == 0 -> strings.allClear
                     totals.netPosition > 0 -> strings.youWillGetMore
@@ -193,7 +203,7 @@ fun LoansScreen(
             }
 
             if (urgentLoans.isNotEmpty()) {
-                item {
+                item(key = "loans_due_alerts", contentType = "due_alerts") {
                     WarmCard(modifier = Modifier.testTag("loan_due_alerts_card")) {
                         CardSectionHeader(
                             icon = Icons.Rounded.NotificationsActive,
@@ -206,12 +216,17 @@ fun LoansScreen(
                                 val dDays = ul.daysUntilDue ?: 0
                                 val isOver = dDays < 0
                                 Surface(
-                                    color = ext.softSurface,
+                                    color = Color.Transparent,
                                     shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                                    border = BorderStroke(0.9.dp, softGlassRimBrush(ext.isDark)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .shadow(3.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier
+                                            .background(softInnerGlassBrush(ext.isDark))
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
@@ -239,7 +254,7 @@ fun LoansScreen(
                 }
             }
 
-            item {
+            item(key = "loans_form", contentType = "form") {
                 WarmCard {
                     CardSectionHeader(
                         icon = if (editingId == null) Icons.Rounded.Add else Icons.Rounded.Edit,
@@ -273,6 +288,12 @@ fun LoansScreen(
                         leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
+                            focusedContainerColor = ext.glassSurfaceTop,
+                            unfocusedContainerColor = ext.glassInputBg
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("loan_person_input")
@@ -313,6 +334,12 @@ fun LoansScreen(
                         leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
+                            focusedContainerColor = ext.glassSurfaceTop,
+                            unfocusedContainerColor = ext.glassInputBg
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp)
@@ -353,7 +380,7 @@ fun LoansScreen(
                 }
             }
 
-            item {
+            item(key = "loans_filter", contentType = "filter") {
                 WarmCard {
                     CardSectionHeader(icon = Icons.Rounded.Search, title = strings.filterSearch)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -379,6 +406,12 @@ fun LoansScreen(
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
+                            focusedContainerColor = ext.glassSurfaceTop,
+                            unfocusedContainerColor = ext.glassInputBg
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp)
@@ -387,7 +420,7 @@ fun LoansScreen(
             }
 
             if (filtered.isEmpty()) {
-                item {
+                item(key = "loans_empty", contentType = "empty") {
                     WarmCard {
                         Text(
                             text = if (state.loans.isNotEmpty()) strings.noLoansMatch else strings.noLoansYet,
@@ -397,7 +430,11 @@ fun LoansScreen(
                     }
                 }
             } else {
-                items(filtered, key = { it.data.loan.id }) { item ->
+                items(
+                    items = filtered,
+                    key = { "loan_${it.data.loan.id}" },
+                    contentType = { "loan_card" }
+                ) { item ->
                     LoanItemCard(
                         item = item,
                         strings = strings,
@@ -410,7 +447,7 @@ fun LoansScreen(
             }
 
             if (state.loanMonthlyCash.isNotEmpty()) {
-                item {
+                item(key = "loans_monthly_cash", contentType = "cash_table") {
                     WarmCard {
                         CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.loanCashByMonth)
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -433,8 +470,8 @@ fun LoansScreen(
                 }
             }
 
-            item {
-                WarmCard {
+            item(key = "loans_guide", contentType = "guide") {
+                WarmCard(animateSize = true) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -476,7 +513,7 @@ fun LoansScreen(
                 }
             }
 
-            item {
+            item(key = "loans_footer", contentType = "footer") {
                 AppFooter(copyrightText = strings.copyrightNotice)
             }
         }
@@ -536,10 +573,10 @@ private fun LoanItemCard(
     val ext = LocalFinanceColors.current
     val isBn = strings.isBengali
     val loan = item.data.loan
-    val pays = item.data.payments.sortedByDescending { it.date }
+    val pays = remember(item.data.payments) { item.data.payments.sortedByDescending { it.date } }
     var paysExpanded by remember { mutableStateOf(false) }
 
-    WarmCard {
+    WarmCard(animateSize = true) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -663,7 +700,12 @@ private fun LoanItemCard(
 
 @Composable
 private fun BadgePill(text: String, bg: Color, fg: Color) {
-    Surface(color = bg, shape = RoundedCornerShape(999.dp)) {
+    val ext = LocalFinanceColors.current
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(0.6.dp, softGlassRimBrush(ext.isDark))
+    ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
@@ -682,12 +724,16 @@ private fun AddLoanPaymentDialog(
     onInvalid: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val ext = LocalFinanceColors.current
     var payAmt by remember { mutableDoubleStateOf(0.0) }
     var payDate by remember { mutableStateOf(FinanceCalculator.currentDateString()) }
     var payNote by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
+        containerColor = ext.glassDialogBg,
+        tonalElevation = 0.dp,
         title = { Text(strings.addPayment) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -713,6 +759,13 @@ private fun AddLoanPaymentDialog(
                     onValueChange = { payNote = it },
                     placeholder = { Text(strings.noteOptional) },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
+                        focusedContainerColor = ext.glassSurfaceTop,
+                        unfocusedContainerColor = ext.glassInputBg
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedButton(

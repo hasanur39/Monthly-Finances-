@@ -24,7 +24,7 @@ import com.example.data.local.entity.UserConfigEntity
         LoanEntity::class,
         LoanPaymentEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -70,6 +70,14 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_misc_expenses_month_id ON misc_expenses (month_id)"
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE month_records ADD COLUMN tiffin_bonus REAL NOT NULL DEFAULT 0.0"
                 )
             }
         }
