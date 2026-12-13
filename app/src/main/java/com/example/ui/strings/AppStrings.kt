@@ -370,5 +370,29 @@ class AppStrings(val isBengali: Boolean) {
         return if (isBengali) "~$m মাস বাকি" else "~${m} mo left"
     }
 
+    // GitHub App Updates
+    val appUpdates get() = if (isBengali) "অ্যাপ আপডেট" else "App updates"
+    val checkForUpdates get() = if (isBengali) "আপডেট দেখুন" else "Check updates"
+    val checkingUpdates get() = if (isBengali) "গিটহাবে আপডেট খোঁজা হচ্ছে…" else "Checking GitHub releases…"
+    val updateAvailableTitle get() = if (isBengali) "নতুন আপডেট এসেছে" else "Update available"
+    fun updateAvailableMsg(newVer: String, curVer: String): String =
+        if (isBengali) "গিটহাবে নতুন সংস্করণ $newVer পাওয়া গেছে (বর্তমান: $curVer)।"
+        else "Version $newVer is ready on GitHub (installed: $curVer)."
+    val updateNow get() = if (isBengali) "এখনই আপডেট করুন" else "Update now"
+    val updateLater get() = if (isBengali) "পরে" else "Later"
+    val skipThisVersion get() = if (isBengali) "এই সংস্করণ বাদ দিন" else "Skip version"
+    fun installedVersionLabel(ver: String): String =
+        if (isBengali) "ইনস্টল করা সংস্করণ: v$ver" else "Installed version: v$ver"
+    val githubRepoLabel get() = if (isBengali) "গিটহাব রিপোজিটরি (owner/repo বা লিংক)" else "GitHub repository (owner/repo or URL)"
+    val githubRepoHint get() = if (isBengali) "যেমন: username/my-finances" else "e.g. username/my-finances"
+    val saveAndCheck get() = if (isBengali) "সেভ করে দেখুন" else "Save & check"
+    val upToDateMsg get() = if (isBengali) "আপনার অ্যাপটি সর্বশেষ সংস্করণে আছে।" else "You are on the latest version."
+    val needsRepoSetupMsg get() = if (isBengali) "আপডেট খুঁজতে আপনার গিটহাব রিপোজিটরি যোগ করুন।" else "Add your GitHub repository to check for updates."
+    val updateKeepDataNote get() = if (isBengali) "একই কী দিয়ে সাইন করা APK আনইনস্টল ছাড়াই সরাসরি ইনস্টল হবে এবং সব ডেটা সুরক্ষিত থাকবে।" else "Same-key GitHub release APKs install right over your app without uninstalling and keep all data intact."
+    val updateInvalidRepoMsg get() = if (isBengali) "সঠিক গিটহাব রিপো (owner/repo) দিন।" else "Enter a valid GitHub repo (owner/repo)."
+    val updateNotFoundMsg get() = if (isBengali) "রিপো বা কোনো পাবলিশ করা রিলিজ পাওয়া যায়নি।" else "Repository or published GitHub release not found."
+    val updateNetworkErrorMsg get() = if (isBengali) "ইন্টারনেট সংযোগ নেই বা গিটহাব পাওয়া যাচ্ছে না।" else "No internet connection or GitHub is unreachable."
+    val updateRateLimitMsg get() = if (isBengali) "গিটহাব সীমা পূর্ণ হয়েছে, একটু পরে আবার চেষ্টা করুন।" else "GitHub rate limit reached. Try again later."
+
     val copyrightNotice get() = "All Rights Reserved by Hasanur Rahman"
 }

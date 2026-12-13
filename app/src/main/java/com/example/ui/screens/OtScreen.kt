@@ -64,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -88,6 +87,7 @@ import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
 import com.example.ui.components.softGlassRimBrush
+import com.example.ui.components.softRoundedShadow
 import com.example.ui.components.softInnerGlassBrush
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
@@ -350,7 +350,7 @@ fun OtScreen(
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
-                                .shadow(2.dp, RoundedCornerShape(12.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                .softRoundedShadow(12.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(softInnerGlassBrush(ext.isDark))
                                 .border(0.8.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(12.dp)),
@@ -407,7 +407,7 @@ fun OtScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .shadow(2.dp, RoundedCornerShape(12.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .softRoundedShadow(12.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(softInnerGlassBrush(ext.isDark))
                                         .border(0.8.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(12.dp)),
@@ -491,20 +491,17 @@ fun OtScreen(
                             .padding(vertical = 6.dp)
                     )
 
-                    Surface(
-                        color = Color.Transparent,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                    val previewShape = RoundedCornerShape(16.dp)
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp)
-                            .shadow(4.dp, RoundedCornerShape(16.dp), clip = false, spotColor = ext.glassShadowSpot)
+                            .softRoundedShadow(16.dp, ext.glassShadowSpot, 5.dp, if (ext.isDark) 0.22f else 0.065f, 2.dp)
+                            .clip(previewShape)
+                            .background(softInnerGlassBrush(ext.isDark))
+                            .border(1.dp, softGlassRimBrush(ext.isDark), previewShape)
+                            .padding(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .background(softInnerGlassBrush(ext.isDark))
-                                .padding(12.dp)
-                        ) {
                             Text(
                                 text = if (isAbsent) {
                                     strings.noOtCounted
@@ -530,7 +527,6 @@ fun OtScreen(
                                     color = ext.negative
                                 )
                             }
-                        }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -830,7 +826,7 @@ private fun OtEntryCard(
             Box(
                 modifier = Modifier
                     .size(width = 48.dp, height = 52.dp)
-                    .shadow(5.dp, OtBadgeShape, clip = false, spotColor = BurgundyDeep)
+                    .softRoundedShadow(14.dp, BurgundyDeep, 5.dp, if (ext.isDark) 0.26f else 0.11f, 2.dp)
                     .clip(OtBadgeShape)
                     .background(OtBadgeGradient)
                     .border(0.9.dp, ChampagnePeach.copy(alpha = 0.45f), OtBadgeShape),

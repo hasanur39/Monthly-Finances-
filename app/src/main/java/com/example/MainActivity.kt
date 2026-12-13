@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.AlertDialog
@@ -92,9 +94,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -105,16 +104,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.entity.UserConfigEntity
+import com.example.data.update.AppUpdateChecker
+import com.example.data.update.UpdateCheckStatus
 import com.example.domain.model.MainTab
 import com.example.ui.FinanceViewModel
 import com.example.ui.UiEvent
+import com.example.ui.components.AppUpdateDialog
 import com.example.ui.components.LoanSetupDialog
 import com.example.ui.components.LocalScreenLayout
 import com.example.ui.components.OtSetupDialog
 import com.example.ui.components.SalarySetupDialog
 import com.example.ui.components.ScreenLayoutInfo
+import com.example.ui.components.UpdateAvailablePromptDialog
 import com.example.ui.components.softGlassCardBrush
 import com.example.ui.components.softGlassRimBrush
+import com.example.ui.components.softRoundedShadow
 import com.example.ui.screens.LoansScreen
 import com.example.ui.screens.MonthDetailScreen
 import com.example.ui.screens.OnboardingScreen
@@ -122,13 +126,11 @@ import com.example.ui.screens.OtScreen
 import com.example.ui.screens.OverviewScreen
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
-import com.example.ui.theme.BurgundyMid
 import com.example.ui.theme.BurgundyRich
 import com.example.ui.theme.ChampagneBright
 import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MyFinancesTheme
-import com.example.ui.theme.RoseTerracotta
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -180,16 +182,57 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.dashboardState.collectAsStateWithLifecycle()
             val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
             val selectedMonthId by viewModel.selectedMonthId.collectAsStateWithLifecycle()
+            val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
             val isBn = state.config.languageCode == "bn"
             val strings = remember(isBn) { AppStrings(isBn) }
 
             MyFinancesTheme(darkTheme = isDarkTheme, isBengali = isBn) {
                 val snackbarHostState = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
+                val updatePrefs = remember(context) {
+                    context.getSharedPreferences("app_update_prefs", Context.MODE_PRIVATE)
+                }
+                var savedGithubRepo by remember {
+                    mutableStateOf(updatePrefs.getString("github_repo", "") ?: "")
+                }
+                var skippedUpdateTag by remember {
+                    mutableStateOf(updatePrefs.getString("skipped_tag", "") ?: "")
+                }
+                var promptedSessionTag by remember { mutableStateOf("") }
                 var showProfileDialog by remember { mutableStateOf(false) }
                 var showSalarySetupDialog by remember { mutableStateOf(false) }
                 var showOtSetupDialog by remember { mutableStateOf(false) }
                 var showLoanSetupDialog by remember { mutableStateOf(false) }
+                var showAppUpdateDialog by remember { mutableStateOf(false) }
+                var showUpdatePromptDialog by remember { mutableStateOf(false) }
+
+                fun openReleaseLink(url: String) {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                        viewModel.emitMessage(strings.updateNetworkErrorMsg)
+                    }
+                }
+
+                LaunchedEffect(state.isLoaded, state.config.onboardingCompleted) {
+                    if (state.isLoaded && state.config.onboardingCompleted && savedGithubRepo.isNotBlank()) {
+                        viewModel.checkForUpdates(savedGithubRepo, silent = true)
+                    }
+                }
+
+                LaunchedEffect(updateStatus, skippedUpdateTag, showAppUpdateDialog) {
+                    val available = updateStatus as? UpdateCheckStatus.UpdateAvailable
+                    if (
+                        available != null &&
+                        !showAppUpdateDialog &&
+                        available.release.tagName != skippedUpdateTag &&
+                        available.release.tagName != promptedSessionTag
+                    ) {
+                        promptedSessionTag = available.release.tagName
+                        showUpdatePromptDialog = true
+                    }
+                }
 
                 LaunchedEffect(Unit) {
                     viewModel.events.collect { event ->
@@ -265,58 +308,12 @@ class MainActivity : ComponentActivity() {
                     BackHandler { viewModel.navigateBackToOverview() }
                 }
 
-                // Whole-app ambient #59171B <-> #FED7B8 silk gradient backdrop + single root screen layout measurement
+                // Plain solid backdrop behind frosted soft-glass cards + single root screen layout measurement
                 val bgColor = MaterialTheme.colorScheme.background
-                val ext = LocalFinanceColors.current
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(bgColor)
-                        .drawWithCache {
-                            val topCenter = Offset(size.width * 0.12f, size.height * 0.08f)
-                            val topRadius = size.width * 0.96f
-                            val midCenter = Offset(size.width * 0.95f, size.height * 0.42f)
-                            val midRadius = size.width * 0.78f
-                            val botCenter = Offset(size.width * 0.16f, size.height * 0.86f)
-                            val botRadius = size.width * 0.90f
-                            val baseWash = Brush.verticalGradient(
-                                colors = if (isDarkTheme) {
-                                    listOf(BurgundyDeep.copy(alpha = 0.24f), Color.Transparent, BurgundyRich.copy(alpha = 0.14f))
-                                } else {
-                                    listOf(ChampagnePeach.copy(alpha = 0.34f), Color.Transparent, ChampagnePeach.copy(alpha = 0.24f))
-                                }
-                            )
-                            val topBrush = Brush.radialGradient(
-                                colors = listOf(
-                                    if (isDarkTheme) BurgundyDeep.copy(alpha = 0.82f) else ChampagnePeach.copy(alpha = 0.70f),
-                                    Color.Transparent
-                                ),
-                                center = topCenter,
-                                radius = topRadius
-                            )
-                            val midBrush = Brush.radialGradient(
-                                colors = listOf(
-                                    if (isDarkTheme) RoseTerracotta.copy(alpha = 0.16f) else RoseTerracotta.copy(alpha = 0.18f),
-                                    Color.Transparent
-                                ),
-                                center = midCenter,
-                                radius = midRadius
-                            )
-                            val botBrush = Brush.radialGradient(
-                                colors = listOf(
-                                    if (isDarkTheme) ChampagnePeach.copy(alpha = 0.16f) else BurgundyMid.copy(alpha = 0.18f),
-                                    Color.Transparent
-                                ),
-                                center = botCenter,
-                                radius = botRadius
-                            )
-                            onDrawBehind {
-                                drawRect(brush = baseWash)
-                                drawCircle(brush = topBrush, center = topCenter, radius = topRadius)
-                                drawCircle(brush = midBrush, center = midCenter, radius = midRadius)
-                                drawCircle(brush = botBrush, center = botCenter, radius = botRadius)
-                            }
-                        }
                 ) {
                     val layoutInfo = remember(maxWidth) {
                         ScreenLayoutInfo(
@@ -347,6 +344,7 @@ class MainActivity : ComponentActivity() {
                                         strings = strings,
                                         isDarkTheme = isDarkTheme,
                                         canOpenSetupMenu = state.config.onboardingCompleted,
+                                        hasAvailableUpdate = updateStatus is UpdateCheckStatus.UpdateAvailable,
                                         onOpenProfileSetup = { showProfileDialog = true },
                                         onOpenSalarySetup = { showSalarySetupDialog = true },
                                         onOpenLoanSetup = { showLoanSetupDialog = true },
@@ -357,6 +355,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                             if (targetId.isNotEmpty()) viewModel.openMonth(targetId)
                                         },
+                                        onOpenAppUpdates = { showAppUpdateDialog = true },
                                         onToggleTheme = {
                                             val next = !isDarkTheme
                                             isDarkTheme = next
@@ -437,6 +436,7 @@ class MainActivity : ComponentActivity() {
                                                 MainTab.OVERVIEW -> OverviewScreen(
                                                     state = state,
                                                     strings = strings,
+                                                    updateStatus = updateStatus,
                                                     onOpenOt = { viewModel.selectTab(MainTab.OT) },
                                                     onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
                                                     onOpenMonth = { mId -> viewModel.openMonth(mId) },
@@ -451,6 +451,7 @@ class MainActivity : ComponentActivity() {
                                                         )
                                                     },
                                                     onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
+                                                    onCheckUpdatesClick = { showAppUpdateDialog = true },
                                                     onResetData = { viewModel.resetAllData() }
                                                 )
 
@@ -552,6 +553,41 @@ class MainActivity : ComponentActivity() {
                         onDismiss = { showLoanSetupDialog = false }
                     )
                 }
+
+                if (showAppUpdateDialog) {
+                    AppUpdateDialog(
+                        savedRepo = savedGithubRepo,
+                        updateStatus = updateStatus,
+                        strings = strings,
+                        onSaveAndCheck = { rawRepo ->
+                            val cleanRepo = AppUpdateChecker.normalizeGitHubRepo(rawRepo) ?: rawRepo
+                            savedGithubRepo = cleanRepo
+                            updatePrefs.edit().putString("github_repo", cleanRepo).apply()
+                            viewModel.checkForUpdates(cleanRepo, silent = false)
+                        },
+                        onOpenDownloadUrl = { url -> openReleaseLink(url) },
+                        onDismiss = { showAppUpdateDialog = false }
+                    )
+                }
+
+                val availableUpdate = updateStatus as? UpdateCheckStatus.UpdateAvailable
+                if (showUpdatePromptDialog && availableUpdate != null) {
+                    UpdateAvailablePromptDialog(
+                        currentVersion = availableUpdate.currentVersion,
+                        release = availableUpdate.release,
+                        strings = strings,
+                        onUpdateNow = {
+                            showUpdatePromptDialog = false
+                            openReleaseLink(availableUpdate.release.downloadUrl)
+                        },
+                        onSkipVersion = {
+                            skippedUpdateTag = availableUpdate.release.tagName
+                            updatePrefs.edit().putString("skipped_tag", availableUpdate.release.tagName).apply()
+                            showUpdatePromptDialog = false
+                        },
+                        onLater = { showUpdatePromptDialog = false }
+                    )
+                }
             }
         }
     }
@@ -563,11 +599,13 @@ private fun ScaffoldTopHeader(
     strings: AppStrings,
     isDarkTheme: Boolean,
     canOpenSetupMenu: Boolean,
+    hasAvailableUpdate: Boolean,
     onOpenProfileSetup: () -> Unit,
     onOpenSalarySetup: () -> Unit,
     onOpenLoanSetup: () -> Unit,
     onOpenOtSetup: () -> Unit,
     onOpenExpenses: () -> Unit,
+    onOpenAppUpdates: () -> Unit,
     onToggleTheme: () -> Unit,
     onToggleLanguage: () -> Unit
 ) {
@@ -584,27 +622,22 @@ private fun ScaffoldTopHeader(
     ).joinToString(" · ").ifEmpty { strings.appSubtitle }
 
     val headerShape = RoundedCornerShape(22.dp)
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
+            .softRoundedShadow(
+                cornerRadius = 22.dp,
+                color = ext.glassShadowSpot,
                 elevation = 10.dp,
-                shape = headerShape,
-                clip = false,
-                ambientColor = ext.glassShadowAmbient,
-                spotColor = ext.glassShadowSpot
-            ),
-        shape = headerShape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark))
+                maxAlpha = if (ext.isDark) 0.30f else 0.085f,
+                offsetY = 3.dp
+            )
+            .clip(headerShape)
+            .background(softGlassCardBrush(ext.isDark))
+            .border(1.dp, softGlassRimBrush(ext.isDark), headerShape)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(softGlassCardBrush(ext.isDark))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
             Box(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier
@@ -625,7 +658,13 @@ private fun ScaffoldTopHeader(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .shadow(4.dp, RoundedCornerShape(15.dp), clip = false, spotColor = BurgundyDeep)
+                                .softRoundedShadow(
+                                    cornerRadius = 15.dp,
+                                    color = BurgundyDeep,
+                                    elevation = 4.dp,
+                                    maxAlpha = if (ext.isDark) 0.28f else 0.11f,
+                                    offsetY = 2.dp
+                                )
                                 .clip(RoundedCornerShape(15.dp))
                                 .background(HeaderAvatarBrush)
                                 .border(0.9.dp, ChampagneBright.copy(alpha = 0.45f), RoundedCornerShape(15.dp)),
@@ -643,7 +682,6 @@ private fun ScaffoldTopHeader(
                                 modifier = Modifier
                                     .size(19.dp)
                                     .align(Alignment.BottomEnd)
-                                    .shadow(2.dp, CircleShape, clip = false, spotColor = BurgundyDeep)
                                     .clip(CircleShape)
                                     .background(ChampagnePeach)
                                     .border(0.8.dp, Color.White.copy(alpha = 0.7f), CircleShape),
@@ -696,7 +734,7 @@ private fun ScaffoldTopHeader(
                         onDismissRequest = { menuExpanded = false },
                         shape = RoundedCornerShape(20.dp),
                         containerColor = ext.glassDialogBg,
-                        shadowElevation = 12.dp,
+                        shadowElevation = 0.dp,
                         border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark))
                     ) {
                         DropdownMenuItem(
@@ -750,6 +788,34 @@ private fun ScaffoldTopHeader(
                                 onOpenExpenses()
                             }
                         )
+                        HorizontalDivider(color = ext.border.copy(alpha = 0.55f))
+                        DropdownMenuItem(
+                            text = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(strings.appUpdates, fontWeight = FontWeight.Medium)
+                                    if (hasAvailableUpdate) {
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(ext.positive)
+                                        )
+                                    }
+                                }
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.SystemUpdateAlt,
+                                    contentDescription = null,
+                                    tint = if (hasAvailableUpdate) ext.positive else MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onOpenAppUpdates()
+                            }
+                        )
                     }
                 }
             }
@@ -758,7 +824,13 @@ private fun ScaffoldTopHeader(
                 onClick = onToggleTheme,
                 modifier = Modifier
                     .size(44.dp)
-                    .shadow(3.dp, CircleShape, clip = false, spotColor = ext.glassShadowSpot)
+                    .softRoundedShadow(
+                        cornerRadius = 999.dp,
+                        color = ext.glassShadowSpot,
+                        elevation = 3.dp,
+                        maxAlpha = if (ext.isDark) 0.22f else 0.06f,
+                        offsetY = 1.5.dp
+                    )
                     .clip(CircleShape)
                     .background(ext.glassInputBg)
                     .border(0.9.dp, softGlassRimBrush(ext.isDark), CircleShape)
@@ -780,7 +852,13 @@ private fun ScaffoldTopHeader(
                 ),
                 contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
                 modifier = Modifier
-                    .shadow(3.dp, RoundedCornerShape(999.dp), clip = false, spotColor = ext.glassShadowSpot)
+                    .softRoundedShadow(
+                        cornerRadius = 999.dp,
+                        color = ext.glassShadowSpot,
+                        elevation = 3.dp,
+                        maxAlpha = if (ext.isDark) 0.22f else 0.06f,
+                        offsetY = 1.5.dp
+                    )
                     .testTag("language_toggle_button")
             ) {
                 Text(
@@ -789,7 +867,6 @@ private fun ScaffoldTopHeader(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-        }
     }
 }
 
@@ -808,25 +885,24 @@ private fun BottomNavBar(
         unselectedIconColor = ext.mutedText,
         unselectedTextColor = ext.mutedText
     )
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 14.dp,
-                shape = navShape,
-                clip = false,
-                ambientColor = ext.glassShadowAmbient,
-                spotColor = ext.glassShadowSpot
-            ),
-        shape = navShape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark))
+            .softRoundedShadow(
+                cornerRadius = 24.dp,
+                color = ext.glassShadowSpot,
+                elevation = 10.dp,
+                maxAlpha = if (ext.isDark) 0.30f else 0.08f,
+                offsetY = (-2).dp
+            )
+            .clip(navShape)
+            .background(softGlassCardBrush(ext.isDark))
+            .border(1.dp, softGlassRimBrush(ext.isDark), navShape)
     ) {
         NavigationBar(
             containerColor = Color.Transparent,
             tonalElevation = 0.dp,
-            windowInsets = NavigationBarDefaults.windowInsets,
-            modifier = Modifier.background(softGlassCardBrush(ext.isDark))
+            windowInsets = NavigationBarDefaults.windowInsets
         ) {
             NavigationBarItem(
                 selected = activeTab == MainTab.OVERVIEW,
@@ -877,7 +953,13 @@ private fun SideNavRail(
     NavigationRail(
         containerColor = Color.Transparent,
         modifier = Modifier
-            .shadow(10.dp, RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp), clip = false, spotColor = ext.glassShadowSpot)
+            .softRoundedShadow(
+                cornerRadius = 24.dp,
+                color = ext.glassShadowSpot,
+                elevation = 10.dp,
+                maxAlpha = if (ext.isDark) 0.30f else 0.08f,
+                offsetY = 2.dp
+            )
             .clip(RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
             .background(softGlassCardBrush(ext.isDark))
             .border(1.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))

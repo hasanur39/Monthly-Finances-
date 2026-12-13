@@ -59,9 +59,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -158,6 +159,58 @@ fun softGlassCardBrush(isDark: Boolean): Brush = if (isDark) DarkCardSheenBrush 
 fun softGlassRimBrush(isDark: Boolean): Brush = if (isDark) DarkGlassRimBrush else LightGlassRimBrush
 fun softInnerGlassBrush(isDark: Boolean): Brush = if (isDark) DarkInnerGlassBrush else LightInnerGlassBrush
 
+private val ShadowLayerSpreadFactors = floatArrayOf(1.0f, 0.78f, 0.56f, 0.36f, 0.20f, 0.08f)
+private val ShadowLayerAlphaWeights = floatArrayOf(0.06f, 0.09f, 0.14f, 0.20f, 0.24f, 0.27f)
+
+/**
+ * Pure Canvas feathered rounded drop shadow.
+ * Avoids Android HWUI RenderNode elevation bounding-box artifacts on translucent glass cards.
+ */
+fun Modifier.softRoundedShadow(
+    cornerRadius: Dp,
+    color: Color,
+    elevation: Dp = 8.dp,
+    maxAlpha: Float = 0.09f,
+    offsetY: Dp = 3.dp
+): Modifier = if (elevation <= 0.dp || maxAlpha <= 0f) {
+    this
+} else {
+    this.drawWithCache {
+        val elevPx = elevation.toPx()
+        val yShiftPx = offsetY.toPx()
+        val baseRadiusPx = cornerRadius.toPx().coerceAtMost(minOf(size.width, size.height) / 2f)
+        val count = ShadowLayerSpreadFactors.size
+        val topLefts = Array(count) { i ->
+            val spread = elevPx * ShadowLayerSpreadFactors[i]
+            val yRatio = 1f - i / count.toFloat() * 0.45f
+            Offset(-spread, -spread * 0.45f + yShiftPx * yRatio)
+        }
+        val sizes = Array(count) { i ->
+            val spread = elevPx * ShadowLayerSpreadFactors[i]
+            Size(size.width + spread * 2f, size.height + spread * 1.45f)
+        }
+        val radii = Array(count) { i ->
+            val spread = elevPx * ShadowLayerSpreadFactors[i]
+            val c = (baseRadiusPx + spread * 0.78f).coerceAtLeast(0f)
+            CornerRadius(c, c)
+        }
+        val colors = Array(count) { i ->
+            val a = (color.alpha * maxAlpha * ShadowLayerAlphaWeights[i]).coerceIn(0f, 1f)
+            color.copy(alpha = a)
+        }
+        onDrawBehind {
+            for (i in 0 until count) {
+                drawRoundRect(
+                    color = colors[i],
+                    topLeft = topLefts[i],
+                    size = sizes[i],
+                    cornerRadius = radii[i]
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun EspressoHeroCard(
     kicker: String,
@@ -174,12 +227,12 @@ fun EspressoHeroCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 14.dp,
-                shape = HeroShape,
-                clip = false,
-                ambientColor = ext.glassShadowAmbient,
-                spotColor = if (ext.isDark) ext.glassShadowSpot else BurgundyDeep
+            .softRoundedShadow(
+                cornerRadius = 28.dp,
+                color = if (ext.isDark) ext.glassShadowSpot else BurgundyDeep,
+                elevation = 12.dp,
+                maxAlpha = if (ext.isDark) 0.34f else 0.13f,
+                offsetY = 4.dp
             )
             .clip(HeroShape)
             .background(HeroGradientBrush)
@@ -285,32 +338,30 @@ fun RowScope.HeroChip(
     value: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Column(
         modifier = modifier
             .weight(1f)
-            .shadow(3.dp, StatBoxShape, clip = false, spotColor = BurgundyDeep),
-        color = HeroChipBg,
-        shape = StatBoxShape,
-        border = BorderStroke(1.dp, HeroChipBorderBrush)
+            .clip(StatBoxShape)
+            .background(HeroChipBg)
+            .border(1.dp, HeroChipBorderBrush, StatBoxShape)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = ChampagnePeach.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                color = ChampagneBright,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ChampagnePeach.copy(alpha = 0.85f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            color = ChampagneBright,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -325,43 +376,37 @@ fun WarmCard(
     val sheenBrush = softGlassCardBrush(ext.isDark)
     val rimBrush = softGlassRimBrush(ext.isDark)
 
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 9.dp,
-                shape = CardShape,
-                clip = false,
-                ambientColor = ext.glassShadowAmbient,
-                spotColor = ext.glassShadowSpot
+            .softRoundedShadow(
+                cornerRadius = 24.dp,
+                color = ext.glassShadowSpot,
+                elevation = 10.dp,
+                maxAlpha = if (ext.isDark) 0.30f else 0.085f,
+                offsetY = 3.dp
             )
             .clip(CardShape)
-            .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m },
-        shape = CardShape,
-        color = Color.Transparent,
-        border = BorderStroke(1.1.dp, rimBrush)
-    ) {
-        Column(
-            modifier = Modifier
-                .background(sheenBrush)
-                .drawWithCache {
-                    val topGloss = Brush.verticalGradient(
-                        colors = listOf(
-                            if (ext.isDark) ChampagnePeach.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.45f),
-                            Color.Transparent
-                        ),
-                        startY = 0f,
-                        endY = size.height * 0.28f
-                    )
-                    onDrawBehind {
-                        drawRect(brush = topGloss)
-                    }
+            .background(sheenBrush)
+            .border(1.1.dp, rimBrush, CardShape)
+            .drawWithCache {
+                val topGloss = Brush.verticalGradient(
+                    colors = listOf(
+                        if (ext.isDark) ChampagnePeach.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.45f),
+                        Color.Transparent
+                    ),
+                    startY = 0f,
+                    endY = size.height * 0.28f
+                )
+                onDrawBehind {
+                    drawRect(brush = topGloss)
                 }
-                .let { m -> if (animateSize) m.animateContentSize(animationSpec = spring(stiffness = 380f)) else m }
-                .padding(16.dp),
-            content = content
-        )
-    }
+            }
+            .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
+            .let { m -> if (animateSize) m.animateContentSize(animationSpec = spring(stiffness = 380f)) else m }
+            .padding(16.dp),
+        content = content
+    )
 }
 
 @Composable
@@ -380,17 +425,18 @@ fun SilkGradientButton(
         onClick = onClick,
         enabled = enabled,
         shape = PillShape,
+        elevation = null,
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
             contentColor = contentColor
         ),
         contentPadding = PaddingValues(0.dp),
-        modifier = modifier.shadow(
+        modifier = modifier.softRoundedShadow(
+            cornerRadius = 999.dp,
+            color = if (ext.isDark) ext.glassShadowSpot else BurgundyDeep,
             elevation = buttonElevation,
-            shape = PillShape,
-            clip = false,
-            ambientColor = ext.glassShadowAmbient,
-            spotColor = if (ext.isDark) ext.glassShadowSpot else BurgundyDeep
+            maxAlpha = if (ext.isDark) 0.28f else 0.14f,
+            offsetY = 3.dp
         )
     ) {
         Box(
@@ -439,14 +485,26 @@ fun CardSectionHeader(
     val iconBoxModifier = if (iconContainerColor != null) {
         Modifier
             .size(32.dp)
-            .shadow(4.dp, iconShape, clip = false, spotColor = ext.glassShadowSpot)
+            .softRoundedShadow(
+                cornerRadius = 11.dp,
+                color = ext.glassShadowSpot,
+                elevation = 4.dp,
+                maxAlpha = if (ext.isDark) 0.24f else 0.08f,
+                offsetY = 2.dp
+            )
             .clip(iconShape)
             .background(iconContainerColor)
             .border(0.8.dp, ext.glassRimHighlight.copy(alpha = 0.55f), iconShape)
     } else {
         Modifier
             .size(32.dp)
-            .shadow(4.dp, iconShape, clip = false, spotColor = ext.glassShadowSpot)
+            .softRoundedShadow(
+                cornerRadius = 11.dp,
+                color = ext.glassShadowSpot,
+                elevation = 4.dp,
+                maxAlpha = if (ext.isDark) 0.24f else 0.10f,
+                offsetY = 2.dp
+            )
             .clip(iconShape)
             .background(if (ext.isDark) DarkBadgeBrush else LightBadgeBrush)
             .border(0.8.dp, Color.White.copy(alpha = 0.25f), iconShape)
@@ -493,40 +551,36 @@ fun MiniStatBox(
     val ext = LocalFinanceColors.current
     val fillBrush = softInnerGlassBrush(ext.isDark)
     val rimBrush = softGlassRimBrush(ext.isDark)
-    Surface(
-        modifier = modifier.shadow(
-            elevation = 4.dp,
-            shape = StatBoxShape,
-            clip = false,
-            ambientColor = ext.glassShadowAmbient,
-            spotColor = ext.glassShadowSpot
-        ),
-        color = containerColor,
-        shape = StatBoxShape,
-        border = BorderStroke(0.9.dp, rimBrush)
+    Column(
+        modifier = modifier
+            .softRoundedShadow(
+                cornerRadius = 16.dp,
+                color = ext.glassShadowSpot,
+                elevation = 5.dp,
+                maxAlpha = if (ext.isDark) 0.22f else 0.065f,
+                offsetY = 2.dp
+            )
+            .clip(StatBoxShape)
+            .let { m -> if (containerColor == Color.Transparent) m.background(fillBrush) else m.background(containerColor) }
+            .border(0.9.dp, rimBrush, StatBoxShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .let { m -> if (containerColor == Color.Transparent) m.background(fillBrush) else m }
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = ext.mutedText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                color = valueColor,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ext.mutedText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = valueColor,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -576,7 +630,13 @@ fun NumericInputRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .shadow(2.dp, RoundedCornerShape(12.dp), clip = false, spotColor = ext.glassShadowSpot)
+                .softRoundedShadow(
+                    cornerRadius = 12.dp,
+                    color = ext.glassShadowSpot,
+                    elevation = 3.dp,
+                    maxAlpha = if (ext.isDark) 0.20f else 0.06f,
+                    offsetY = 1.5.dp
+                )
                 .clip(RoundedCornerShape(12.dp))
                 .background(softInnerGlassBrush(ext.isDark))
                 .border(0.8.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(12.dp)),
@@ -1000,7 +1060,13 @@ fun DatePickerFieldRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .shadow(2.dp, RoundedCornerShape(12.dp), clip = false, spotColor = ext.glassShadowSpot)
+                .softRoundedShadow(
+                    cornerRadius = 12.dp,
+                    color = ext.glassShadowSpot,
+                    elevation = 3.dp,
+                    maxAlpha = if (ext.isDark) 0.20f else 0.06f,
+                    offsetY = 1.5.dp
+                )
                 .clip(RoundedCornerShape(12.dp))
                 .background(softInnerGlassBrush(ext.isDark))
                 .border(0.8.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(12.dp)),
@@ -1020,15 +1086,20 @@ fun DatePickerFieldRow(
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)
         )
-        Surface(
+        Box(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .shadow(3.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                .softRoundedShadow(
+                    cornerRadius = 14.dp,
+                    color = ext.glassShadowSpot,
+                    elevation = 4.dp,
+                    maxAlpha = if (ext.isDark) 0.20f else 0.06f,
+                    offsetY = 2.dp
+                )
                 .clip(RoundedCornerShape(14.dp))
-                .clickable { showDialog = true },
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
-            color = ext.glassInputBg
+                .background(ext.glassInputBg)
+                .border(1.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(14.dp))
+                .clickable { showDialog = true }
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1101,7 +1172,13 @@ fun TimePickerFieldRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .shadow(2.dp, RoundedCornerShape(12.dp), clip = false, spotColor = ext.glassShadowSpot)
+                .softRoundedShadow(
+                    cornerRadius = 12.dp,
+                    color = ext.glassShadowSpot,
+                    elevation = 3.dp,
+                    maxAlpha = if (ext.isDark) 0.20f else 0.06f,
+                    offsetY = 1.5.dp
+                )
                 .clip(RoundedCornerShape(12.dp))
                 .background(softInnerGlassBrush(ext.isDark))
                 .border(0.8.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(12.dp)),
@@ -1129,15 +1206,20 @@ fun TimePickerFieldRow(
                 )
             }
         }
-        Surface(
+        Box(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .shadow(3.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                .softRoundedShadow(
+                    cornerRadius = 14.dp,
+                    color = ext.glassShadowSpot,
+                    elevation = 4.dp,
+                    maxAlpha = if (ext.isDark) 0.20f else 0.06f,
+                    offsetY = 2.dp
+                )
                 .clip(RoundedCornerShape(14.dp))
-                .clickable { showDialog = true },
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
-            color = ext.glassInputBg
+                .background(ext.glassInputBg)
+                .border(1.dp, softGlassRimBrush(ext.isDark), RoundedCornerShape(14.dp))
+                .clickable { showDialog = true }
         ) {
             Text(
                 text = timeValue.ifEmpty { "—" },

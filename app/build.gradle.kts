@@ -8,6 +8,9 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
+val ciVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -16,8 +19,8 @@ android {
     applicationId = "com.aistudio.myfinances.kmpqvx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = ciVersionCode ?: 1
+    versionName = ciVersionName ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

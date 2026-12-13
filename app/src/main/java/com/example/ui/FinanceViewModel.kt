@@ -11,6 +11,8 @@ import com.example.data.local.entity.MonthRecordEntity
 import com.example.data.local.entity.OtEntryEntity
 import com.example.data.local.entity.UserConfigEntity
 import com.example.data.repository.FinanceRepository
+import com.example.data.update.AppUpdateChecker
+import com.example.data.update.UpdateCheckStatus
 import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
 import com.example.domain.model.FixedExpenseKey
@@ -63,6 +65,9 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
 
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    private val _updateStatus = MutableStateFlow<UpdateCheckStatus>(UpdateCheckStatus.Idle)
+    val updateStatus: StateFlow<UpdateCheckStatus> = _updateStatus.asStateFlow()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -259,6 +264,23 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     fun emitMessage(msg: String) {
         viewModelScope.launch {
             _events.emit(UiEvent.ShowMessage(msg))
+        }
+    }
+
+    fun checkForUpdates(repoInput: String, silent: Boolean = false) {
+        if (silent && repoInput.isBlank()) return
+        viewModelScope.launch {
+            if (!silent) {
+                _updateStatus.value = UpdateCheckStatus.Checking
+            }
+            val result = AppUpdateChecker.checkLatestRelease(repoInput)
+            if (silent) {
+                if (result is UpdateCheckStatus.UpdateAvailable) {
+                    _updateStatus.value = result
+                }
+            } else {
+                _updateStatus.value = result
+            }
         }
     }
 

@@ -1,0 +1,225 @@
+package com.example.data.update
+
+import androidx.compose.runtime.Immutable
+import com.example.BuildConfig
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import com.squareup.moshi.Moshi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+
+@Immutable
+data class GitHubReleaseInfo(
+    val tagName: String,
+    val versionName: String,
+    val releaseTitle: String,
+    val releaseNotes: String,
+    val downloadUrl: String,
+    val releasePageUrl: String,
+    val publishedAt: String
+)
+
+enum class UpdateErrorReason {
+    INVALID_REPO,
+    NOT_FOUND,
+    NETWORK,
+    RATE_LIMITED,
+    UNKNOWN
+}
+
+@Immutable
+sealed interface UpdateCheckStatus {
+    data object Idle : UpdateCheckStatus
+    data object Checking : UpdateCheckStatus
+    data object NeedsRepoSetup : UpdateCheckStatus
+    data class UpToDate(val currentVersion: String) : UpdateCheckStatus
+    data class UpdateAvailable(
+        val currentVersion: String,
+        val release: GitHubReleaseInfo
+    ) : UpdateCheckStatus
+    data class Error(val reason: UpdateErrorReason) : UpdateCheckStatus
+}
+
+@JsonClass(generateAdapter = true)
+data class GitHubReleaseAssetDto(
+    val name: String = "",
+    @Json(name = "browser_download_url") val browserDownloadUrl: String = ""
+)
+
+@JsonClass(generateAdapter = true)
+data class GitHubReleaseDto(
+    @Json(name = "tag_name") val tagName: String = "",
+    val name: String? = null,
+    val body: String? = null,
+    @Json(name = "html_url") val htmlUrl: String = "",
+    @Json(name = "published_at") val publishedAt: String? = null,
+    val assets: List<GitHubReleaseAssetDto> = emptyList()
+)
+
+object AppUpdateChecker {
+
+    private val repoSegmentRegex = Regex("^[A-Za-z0-9_.-]+$")
+    private val embeddedVersionRegex = Regex("""(\d+(?:\.\d+)+)""")
+    private const val MAX_RESPONSE_BYTES = 512 * 1024
+
+    private val moshi: Moshi by lazy { Moshi.Builder().build() }
+    private val releaseAdapter by lazy { moshi.adapter(GitHubReleaseDto::class.java) }
+
+    fun normalizeGitHubRepo(raw: String): String? {
+        var cleaned = raw.trim()
+        if (cleaned.isEmpty()) return null
+
+        cleaned = cleaned
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .removePrefix("www.")
+
+        if (cleaned.startsWith("github.com/", ignoreCase = true)) {
+            cleaned = cleaned.substring("github.com/".length)
+        } else if (cleaned.contains("://") || cleaned.contains(" ")) {
+            return null
+        }
+
+        cleaned = cleaned
+            .substringBefore("?")
+            .substringBefore("#")
+            .trim('/')
+
+        val parts = cleaned.split('/').filter { it.isNotEmpty() }
+        if (parts.size < 2) return null
+
+        val owner = parts[0]
+        val repo = parts[1].removeSuffix(".git")
+        if (!repoSegmentRegex.matches(owner) || !repoSegmentRegex.matches(repo)) {
+            return null
+        }
+        return "$owner/$repo"
+    }
+
+    fun normalizeVersionTag(raw: String): String {
+        return raw.trim().removePrefix("v").removePrefix("V")
+    }
+
+    fun parseVersionParts(raw: String): List<Int>? {
+        val trimmed = normalizeVersionTag(raw)
+        if (trimmed.isEmpty()) return null
+
+        val directCandidate = trimmed.substringBefore("-").substringBefore("+")
+        val directParts = directCandidate.split('.')
+        if (directParts.isNotEmpty() && directParts.all { it.isNotEmpty() && it.all(Char::isDigit) }) {
+            return directParts.mapNotNull { it.toIntOrNull() }
+        }
+
+        val match = embeddedVersionRegex.find(trimmed)?.groupValues?.getOrNull(1) ?: return null
+        return match.split('.').mapNotNull { it.toIntOrNull() }.takeIf { it.isNotEmpty() }
+    }
+
+    fun isRemoteVersionNewer(currentVersion: String, remoteTag: String): Boolean {
+        val currentParts = parseVersionParts(currentVersion) ?: return false
+        val remoteParts = parseVersionParts(remoteTag) ?: return false
+        val maxLen = maxOf(currentParts.size, remoteParts.size)
+        for (i in 0 until maxLen) {
+            val cur = currentParts.getOrElse(i) { 0 }
+            val rem = remoteParts.getOrElse(i) { 0 }
+            if (rem > cur) return true
+            if (rem < cur) return false
+        }
+        return false
+    }
+
+    fun parseLatestReleaseJson(jsonText: String, repoSlug: String): GitHubReleaseInfo? {
+        return try {
+            val dto = releaseAdapter.fromJson(jsonText) ?: return null
+            val tag = dto.tagName.trim()
+            if (tag.isEmpty()) return null
+
+            val title = dto.name.orEmpty().trim().ifEmpty { tag }
+            val notes = dto.body.orEmpty().trim()
+            val htmlUrl = dto.htmlUrl.trim()
+                .takeIf { it.startsWith("https://") }
+                ?: "https://github.com/$repoSlug/releases/latest"
+            val publishedAt = dto.publishedAt.orEmpty().trim().take(10)
+
+            val apkDownloadUrl = dto.assets.firstOrNull { asset ->
+                asset.name.endsWith(".apk", ignoreCase = true) &&
+                    asset.browserDownloadUrl.trim().startsWith("https://")
+            }?.browserDownloadUrl?.trim()
+
+            GitHubReleaseInfo(
+                tagName = tag,
+                versionName = normalizeVersionTag(tag),
+                releaseTitle = title,
+                releaseNotes = notes,
+                downloadUrl = apkDownloadUrl ?: htmlUrl,
+                releasePageUrl = htmlUrl,
+                publishedAt = publishedAt
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun checkLatestRelease(
+        repoInput: String,
+        currentVersion: String = BuildConfig.VERSION_NAME
+    ): UpdateCheckStatus = withContext(Dispatchers.IO) {
+        if (repoInput.isBlank()) {
+            return@withContext UpdateCheckStatus.NeedsRepoSetup
+        }
+        val slug = normalizeGitHubRepo(repoInput)
+            ?: return@withContext UpdateCheckStatus.Error(UpdateErrorReason.INVALID_REPO)
+
+        var conn: HttpURLConnection? = null
+        try {
+            val url = URL("https://api.github.com/repos/$slug/releases/latest")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "MyFinances-Android/$currentVersion")
+            }
+
+            val code = conn.responseCode
+            when (code) {
+                HttpURLConnection.HTTP_OK -> {
+                    val body = conn.inputStream.use { stream ->
+                        val reader = BufferedReader(InputStreamReader(stream, Charsets.UTF_8))
+                        val sb = StringBuilder()
+                        val buf = CharArray(4096)
+                        var total = 0
+                        while (true) {
+                            val read = reader.read(buf)
+                            if (read == -1) break
+                            total += read
+                            if (total > MAX_RESPONSE_BYTES) break
+                            sb.append(buf, 0, read)
+                        }
+                        sb.toString()
+                    }
+                    val release = parseLatestReleaseJson(body, slug)
+                        ?: return@withContext UpdateCheckStatus.Error(UpdateErrorReason.NOT_FOUND)
+                    if (isRemoteVersionNewer(currentVersion, release.tagName)) {
+                        UpdateCheckStatus.UpdateAvailable(currentVersion = currentVersion, release = release)
+                    } else {
+                        UpdateCheckStatus.UpToDate(currentVersion = currentVersion)
+                    }
+                }
+                HttpURLConnection.HTTP_NOT_FOUND -> UpdateCheckStatus.Error(UpdateErrorReason.NOT_FOUND)
+                HttpURLConnection.HTTP_FORBIDDEN, 429 -> UpdateCheckStatus.Error(UpdateErrorReason.RATE_LIMITED)
+                else -> UpdateCheckStatus.Error(UpdateErrorReason.NETWORK)
+            }
+        } catch (_: java.io.IOException) {
+            UpdateCheckStatus.Error(UpdateErrorReason.NETWORK)
+        } catch (_: Exception) {
+            UpdateCheckStatus.Error(UpdateErrorReason.UNKNOWN)
+        } finally {
+            conn?.disconnect()
+        }
+    }
+}

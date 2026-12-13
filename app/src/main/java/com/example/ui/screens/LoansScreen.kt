@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +83,7 @@ import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
 import com.example.ui.components.softGlassRimBrush
 import com.example.ui.components.softInnerGlassBrush
+import com.example.ui.components.softRoundedShadow
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.ChampagnePeach
@@ -215,38 +216,34 @@ fun LoansScreen(
                             urgentLoans.take(4).forEach { ul ->
                                 val dDays = ul.daysUntilDue ?: 0
                                 val isOver = dDays < 0
-                                Surface(
-                                    color = Color.Transparent,
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(0.9.dp, softGlassRimBrush(ext.isDark)),
+                                val alertShape = RoundedCornerShape(14.dp)
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .shadow(3.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .softRoundedShadow(14.dp, ext.glassShadowSpot, 4.dp, if (ext.isDark) 0.20f else 0.06f, 2.dp)
+                                        .clip(alertShape)
+                                        .background(softInnerGlassBrush(ext.isDark))
+                                        .border(0.9.dp, softGlassRimBrush(ext.isDark), alertShape)
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .background(softInnerGlassBrush(ext.isDark))
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = ul.data.loan.personName,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = "${strings.remaining}: ${FinanceCalculator.formatTaka(ul.remainingAmount, isBn)}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = ext.mutedText
-                                            )
-                                        }
-                                        BadgePill(
-                                            text = strings.dueInDaysLabel(dDays),
-                                            bg = if (isOver) ext.negativeContainer else ChampagnePeach.copy(alpha = 0.72f),
-                                            fg = if (isOver) ext.negative else BurgundyDeep
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = ul.data.loan.personName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${strings.remaining}: ${FinanceCalculator.formatTaka(ul.remainingAmount, isBn)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ext.mutedText
                                         )
                                     }
+                                    BadgePill(
+                                        text = strings.dueInDaysLabel(dDays),
+                                        bg = if (isOver) ext.negativeContainer else ChampagnePeach.copy(alpha = 0.72f),
+                                        fg = if (isOver) ext.negative else BurgundyDeep
+                                    )
                                 }
                             }
                         }

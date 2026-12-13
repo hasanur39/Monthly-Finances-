@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -62,7 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -78,6 +80,7 @@ import com.example.domain.model.FixedExpenseKey
 import com.example.domain.model.MonthComputed
 import com.example.ui.components.AdaptiveTwoColumn
 import com.example.ui.components.AppFooter
+import com.example.ui.components.softRoundedShadow
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.HeroChip
@@ -639,30 +642,29 @@ private fun MonthExplanationCard(
                             else -> ""
                         }
                         if (topName.isNotEmpty()) {
-                            Surface(
-                                color = ext.glassInputBg,
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(0.8.dp, softGlassRimBrush(ext.isDark)),
-                                modifier = Modifier.shadow(2.dp, RoundedCornerShape(999.dp), clip = false, spotColor = ext.glassShadowSpot)
+                            val pillShape = RoundedCornerShape(999.dp)
+                            Row(
+                                modifier = Modifier
+                                    .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
+                                    .clip(pillShape)
+                                    .background(ext.glassInputBg)
+                                    .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PieChart,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = "${strings.topSpendCategory}: $topName · ${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.PieChart,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "${strings.topSpendCategory}: $topName · ${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
                         }
                     }
@@ -671,30 +673,29 @@ private fun MonthExplanationCard(
                         val absPct = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
                         val isLower = delta <= 0.0
                         val sign = if (isLower) "▼" else "▲"
-                        Surface(
-                            color = if (isLower) ext.positiveContainer else ext.negativeContainer,
-                            shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(0.8.dp, softGlassRimBrush(ext.isDark)),
-                            modifier = Modifier.shadow(2.dp, RoundedCornerShape(999.dp), clip = false, spotColor = ext.glassShadowSpot)
+                        val pillShape = RoundedCornerShape(999.dp)
+                        Row(
+                            modifier = Modifier
+                                .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
+                                .clip(pillShape)
+                                .background(if (isLower) ext.positiveContainer else ext.negativeContainer)
+                                .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (isLower) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
-                                    contentDescription = null,
-                                    tint = if (isLower) ext.positive else ext.negative,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "$sign $absPct ${strings.vsLastMonth}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isLower) ext.positive else ext.negative
-                                )
-                            }
+                            Icon(
+                                imageVector = if (isLower) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
+                                contentDescription = null,
+                                tint = if (isLower) ext.positive else ext.negative,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "$sign $absPct ${strings.vsLastMonth}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isLower) ext.positive else ext.negative
+                            )
                         }
                     }
                 }

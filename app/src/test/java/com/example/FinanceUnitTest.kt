@@ -234,4 +234,45 @@ class FinanceUnitTest {
         assertEquals(3, state.loans.find { it.data.loan.id == 2L }?.daysUntilDue)
         assertEquals(4, state.loans.find { it.data.loan.id == 2L }?.monthsLeftEstimate)
     }
+
+    @Test
+    fun `github update checker normalizes repo inputs compares versions and parses apk release asset`() {
+        val checker = com.example.data.update.AppUpdateChecker
+        assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("hasanur/my-finances"))
+        assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("https://github.com/hasanur/my-finances.git"))
+        assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("https://github.com/hasanur/my-finances/releases"))
+        assertEquals(null, checker.normalizeGitHubRepo("not a repo"))
+        assertEquals(null, checker.normalizeGitHubRepo("onlyowner"))
+
+        assertTrue(checker.isRemoteVersionNewer("1.0", "v1.0.1"))
+        assertTrue(checker.isRemoteVersionNewer("1.0.2", "v1.0.10"))
+        assertTrue(checker.isRemoteVersionNewer("1.9.9", "v2.0"))
+        assertFalse(checker.isRemoteVersionNewer("1.0", "v1.0.0"))
+        assertFalse(checker.isRemoteVersionNewer("1.0.5", "v1.0.4"))
+
+        val releaseJson = """
+            {
+              "tag_name": "v1.0.12",
+              "name": "My Finances v1.0.12",
+              "body": "Improved UI & bug fixes",
+              "html_url": "https://github.com/hasanur/my-finances/releases/tag/v1.0.12",
+              "published_at": "2026-12-12T10:00:00Z",
+              "assets": [
+                {
+                  "name": "checksums.txt",
+                  "browser_download_url": "https://github.com/hasanur/my-finances/releases/download/v1.0.12/checksums.txt"
+                },
+                {
+                  "name": "My-Finances-v1.0.12.apk",
+                  "browser_download_url": "https://github.com/hasanur/my-finances/releases/download/v1.0.12/My-Finances-v1.0.12.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = checker.parseLatestReleaseJson(releaseJson, "hasanur/my-finances")
+        assertTrue(parsed != null)
+        assertEquals("v1.0.12", parsed!!.tagName)
+        assertEquals("1.0.12", parsed.versionName)
+        assertEquals("https://github.com/hasanur/my-finances/releases/download/v1.0.12/My-Finances-v1.0.12.apk", parsed.downloadUrl)
+    }
 }

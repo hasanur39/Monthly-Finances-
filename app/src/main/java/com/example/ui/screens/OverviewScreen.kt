@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -70,13 +71,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.update.UpdateCheckStatus
 import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
 import com.example.ui.components.AdaptiveTwoColumn
@@ -88,6 +89,7 @@ import com.example.ui.components.HeroChip
 import com.example.ui.components.IncomeExpenseBarChart
 import com.example.ui.components.MiniStatBox
 import com.example.ui.components.SilkGradientButton
+import com.example.ui.components.softRoundedShadow
 import com.example.ui.components.SpendingDonutChart
 import com.example.ui.components.WarmCard
 import com.example.ui.components.softGlassRimBrush
@@ -106,6 +108,7 @@ import kotlin.math.roundToLong
 fun OverviewScreen(
     state: FinanceDashboardState,
     strings: AppStrings,
+    updateStatus: UpdateCheckStatus = UpdateCheckStatus.Idle,
     onOpenOt: () -> Unit,
     onOpenLoans: () -> Unit,
     onOpenMonth: (String) -> Unit,
@@ -114,6 +117,7 @@ fun OverviewScreen(
     onRestoreFileClick: () -> Unit,
     onRestoreText: (String) -> Unit,
     onExportCsvClick: () -> Unit,
+    onCheckUpdatesClick: () -> Unit = {},
     onResetData: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -498,7 +502,7 @@ fun OverviewScreen(
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
                                         .testTag("backup_button")
                                 ) {
                                     Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -512,7 +516,7 @@ fun OverviewScreen(
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
                                         .testTag("restore_button")
                                 ) {
                                     Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -572,7 +576,7 @@ fun OverviewScreen(
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
                                         .testTag("export_csv_button")
                                 ) {
                                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -586,11 +590,44 @@ fun OverviewScreen(
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .shadow(2.dp, RoundedCornerShape(14.dp), clip = false, spotColor = ext.glassShadowSpot)
+                                        .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
                                         .testTag("reset_data_button")
                                 ) {
                                     Text(strings.resetData, color = ext.negative, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            val available = updateStatus as? UpdateCheckStatus.UpdateAvailable
+                            OutlinedButton(
+                                onClick = onCheckUpdatesClick,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (available != null) ext.positiveContainer else ext.glassInputBg
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
+                                    .testTag("overview_update_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SystemUpdateAlt,
+                                    contentDescription = null,
+                                    tint = if (available != null) ext.positive else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (available != null) {
+                                        "${strings.updateAvailableTitle} · ${available.release.tagName}"
+                                    } else {
+                                        strings.checkForUpdates
+                                    },
+                                    color = if (available != null) ext.positive else MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -715,11 +752,13 @@ private fun SmartAdvisorCard(
             title = strings.smartAdvisor,
             iconTint = if (ext.isDark) BurgundyDeep else Color(0xFFFFF8F3),
             trailing = {
-                Surface(
-                    color = if (isHealthy) ext.positiveContainer else ext.glassInputBg,
-                    shape = RoundedCornerShape(999.dp),
-                    border = BorderStroke(0.8.dp, softGlassRimBrush(ext.isDark)),
-                    modifier = Modifier.shadow(2.dp, RoundedCornerShape(999.dp), clip = false, spotColor = ext.glassShadowSpot)
+                val pillShape = RoundedCornerShape(999.dp)
+                Box(
+                    modifier = Modifier
+                        .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
+                        .clip(pillShape)
+                        .background(if (isHealthy) ext.positiveContainer else ext.glassInputBg)
+                        .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
                 ) {
                     Text(
                         text = gradeText,
@@ -733,64 +772,62 @@ private fun SmartAdvisorCard(
         )
 
         // Daily Safe Budget + Days Remaining
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+        val dailyShape = RoundedCornerShape(16.dp)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(4.dp, RoundedCornerShape(16.dp), clip = false, spotColor = ext.glassShadowSpot)
+                .softRoundedShadow(16.dp, ext.glassShadowSpot, 5.dp, if (ext.isDark) 0.22f else 0.065f, 2.dp)
+                .clip(dailyShape)
+                .background(softInnerGlassBrush(ext.isDark))
+                .border(1.dp, softGlassRimBrush(ext.isDark), dailyShape)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .background(softInnerGlassBrush(ext.isDark))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .size(38.dp)
+                    .softRoundedShadow(12.dp, BurgundyDeep, 4.dp, if (ext.isDark) 0.24f else 0.09f, 2.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ChampagnePeach.copy(alpha = 0.72f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .shadow(3.dp, RoundedCornerShape(12.dp), clip = false, spotColor = BurgundyDeep)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ChampagnePeach.copy(alpha = 0.72f))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Savings,
-                        contentDescription = null,
-                        tint = BurgundyDeep,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = strings.dailySafeBudget,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ext.mutedText
-                    )
-                    Text(
-                        text = FinanceCalculator.formatTaka(smart.dailySafeBudget, isBn),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Surface(
-                    color = ext.glassInputBg,
-                    shape = RoundedCornerShape(999.dp),
-                    border = BorderStroke(0.8.dp, softGlassRimBrush(ext.isDark)),
-                    modifier = Modifier.shadow(2.dp, RoundedCornerShape(999.dp), clip = false, spotColor = ext.glassShadowSpot)
-                ) {
-                    Text(
-                        text = strings.daysLeftLabel(smart.daysLeftInCurrentMonth),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Savings,
+                    contentDescription = null,
+                    tint = BurgundyDeep,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings.dailySafeBudget,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ext.mutedText
+                )
+                Text(
+                    text = FinanceCalculator.formatTaka(smart.dailySafeBudget, isBn),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            val daysShape = RoundedCornerShape(999.dp)
+            Box(
+                modifier = Modifier
+                    .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
+                    .clip(daysShape)
+                    .background(ext.glassInputBg)
+                    .border(0.8.dp, softGlassRimBrush(ext.isDark), daysShape)
+            ) {
+                Text(
+                    text = strings.daysLeftLabel(smart.daysLeftInCurrentMonth),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
             }
         }
 
@@ -876,25 +913,21 @@ private fun InsightBanner(
     text: String
 ) {
     val ext = LocalFinanceColors.current
-    Surface(
-        color = Color.Transparent,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(0.9.dp, softGlassRimBrush(ext.isDark)),
+    val bannerShape = RoundedCornerShape(16.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .shadow(3.dp, RoundedCornerShape(16.dp), clip = false, spotColor = ext.glassShadowSpot)
+            .softRoundedShadow(16.dp, ext.glassShadowSpot, 4.dp, if (ext.isDark) 0.20f else 0.06f, 2.dp)
+            .clip(bannerShape)
+            .background(softInnerGlassBrush(ext.isDark))
+            .border(0.9.dp, softGlassRimBrush(ext.isDark), bannerShape)
+            .padding(12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
-            modifier = Modifier
-                .background(softInnerGlassBrush(ext.isDark))
-                .padding(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-        }
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
