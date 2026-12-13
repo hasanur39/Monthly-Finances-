@@ -1,5 +1,6 @@
 package com.example.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -180,8 +181,12 @@ fun MyFinancesTheme(
     CompositionLocalProvider(LocalFinanceColors provides extended) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = typography,
-            content = content
-        )
+            typography = typography
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides colorScheme.onBackground,
+                content = content
+            )
+        }
     }
 }

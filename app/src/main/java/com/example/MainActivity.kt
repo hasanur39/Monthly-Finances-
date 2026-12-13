@@ -326,6 +326,7 @@ class MainActivity : ComponentActivity() {
                         val isWide = LocalScreenLayout.current.isWide
                         Scaffold(
                             containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onBackground,
                             contentWindowInsets = WindowInsets.safeDrawing,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {

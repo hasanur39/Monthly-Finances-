@@ -360,7 +360,12 @@ fun OtScreen(
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.absentThatDay, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = strings.absentThatDay,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                             Text(strings.noOtCounted, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                         }
                         Switch(checked = isAbsent, onCheckedChange = { isAbsent = it })
@@ -417,7 +422,12 @@ fun OtScreen(
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(strings.nightOtThatDay, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    Text(
+                                        text = strings.nightOtThatDay,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
                                     Text(strings.pastMidnightNote, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                                 }
                                 Switch(checked = hasNight, onCheckedChange = { hasNight = it })
@@ -457,7 +467,13 @@ fun OtScreen(
                                     ) {
                                         Icon(Icons.Rounded.Restaurant, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Spacer(modifier = Modifier.width(10.dp))
-                                        Text(strings.tiffinBill, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                        Text(
+                                            text = strings.tiffinBill,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f)
+                                        )
                                         Switch(checked = hasTiffin, onCheckedChange = { hasTiffin = it })
                                     }
                                     if (hasTiffin) {

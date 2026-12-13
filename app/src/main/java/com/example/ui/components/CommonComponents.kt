@@ -36,6 +36,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -48,6 +49,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -267,9 +269,10 @@ fun EspressoHeroCard(
             }
             .padding(20.dp)
     ) {
-        Column {
-            Text(
-                text = kicker.uppercase(),
+        CompositionLocalProvider(LocalContentColor provides ChampagneBright) {
+            Column {
+                Text(
+                    text = kicker.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = ChampagnePeach.copy(alpha = 0.92f),
                 letterSpacing = 1.1.sp,
@@ -328,6 +331,7 @@ fun EspressoHeroCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 content = bottomChips
             )
+            }
         }
     }
 }
@@ -404,9 +408,12 @@ fun WarmCard(
             }
             .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
             .let { m -> if (animateSize) m.animateContentSize(animationSpec = spring(stiffness = 380f)) else m }
-            .padding(16.dp),
-        content = content
-    )
+            .padding(16.dp)
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -1084,6 +1091,7 @@ fun DatePickerFieldRow(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
         Box(
@@ -1196,7 +1204,8 @@ fun TimePickerFieldRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
@@ -1225,6 +1234,7 @@ fun TimePickerFieldRow(
                 text = timeValue.ifEmpty { "—" },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
             )
         }
