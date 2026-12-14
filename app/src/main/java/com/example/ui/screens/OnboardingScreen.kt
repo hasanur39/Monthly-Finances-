@@ -89,8 +89,8 @@ fun OnboardingScreen(
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "onb_hero") {
                 EspressoHeroCard(
@@ -111,7 +111,7 @@ fun OnboardingScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.mutedText
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -211,7 +211,7 @@ fun OnboardingScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     GlassTextField(
                         value = draft.company,
                         onValueChange = { draft = draft.copy(company = it) },
@@ -221,7 +221,7 @@ fun OnboardingScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     GlassTextField(
                         value = draft.section,
                         onValueChange = { draft = draft.copy(section = it) },
@@ -231,7 +231,7 @@ fun OnboardingScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     GlassTextField(
                         value = draft.employeeId,
                         onValueChange = { draft = draft.copy(employeeId = it) },
@@ -315,7 +315,7 @@ fun OnboardingScreen(
                         timeValue = draft.dutyEndTime,
                         onTimeSelected = { draft = draft.copy(dutyEndTime = it) }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -334,7 +334,7 @@ fun OnboardingScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp),
+                            .padding(top = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(

@@ -125,8 +125,8 @@ fun OverviewScreen(
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "ov_hero", contentType = "hero") {
                 EspressoHeroCard(
@@ -297,7 +297,7 @@ fun OverviewScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.mutedText
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -342,7 +342,7 @@ fun OverviewScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ext.mutedText
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -411,7 +411,7 @@ fun OverviewScreen(
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -443,7 +443,7 @@ fun OverviewScreen(
                                     Text(strings.resetData, color = ext.negative, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             val available = updateStatus as? UpdateCheckStatus.UpdateAvailable
                             OutlinedButton(
                                 onClick = onCheckUpdatesClick,
@@ -678,7 +678,7 @@ private fun SmartAdvisorCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Overall Savings Rate Bar
         val ratePct = smart.overallSavingsRatePct
@@ -716,7 +716,7 @@ private fun SmartAdvisorCard(
                 .clip(RoundedCornerShape(6.dp))
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Hourly Wage vs OT Hourly Rate comparison
         Row(

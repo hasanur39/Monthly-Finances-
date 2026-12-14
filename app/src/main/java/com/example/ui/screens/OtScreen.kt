@@ -7,8 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -76,7 +76,6 @@ import com.example.ui.components.softRoundedShadow
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.LocalFinanceColors
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OtScreen(
     state: FinanceDashboardState,
@@ -168,8 +167,8 @@ fun OtScreen(
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "ot_hero", contentType = "hero") {
                 val countStr = if (isBn) FinanceCalculator.toBanglaDigits(summary.count.toString()) else summary.count.toString()
@@ -184,7 +183,7 @@ fun OtScreen(
                     HeroChip(strings.tiffinBill, FinanceCalculator.formatTaka(summary.totalTiffin, isBn))
                     HeroChip(strings.nightBill, FinanceCalculator.formatTaka(summary.totalNight, isBn))
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onOpenOtReport,
                     shape = RoundedCornerShape(14.dp),
@@ -221,18 +220,18 @@ fun OtScreen(
                         text = strings.otEntryGuide,
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.mutedText,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = 6.dp)
                     )
                     Text(
                         text = strings.quickPresets,
                         style = MaterialTheme.typography.labelSmall,
                         color = ext.mutedText
                     )
-                    FlowRow(
+                    LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
                     ) {
-                        listOf(2.0, 3.0, 4.0).forEach { hrs ->
+                        items(listOf(2.0, 3.0, 4.0)) { hrs ->
                             FilterChip(
                                 selected = !isAbsent && !hasNight && dayHours == hrs,
                                 onClick = {
@@ -246,31 +245,35 @@ fun OtScreen(
                                 label = { Text("+${strings.hoursUnit(hrs)}") }
                             )
                         }
-                        FilterChip(
-                            selected = !isAbsent && hasNight && nightHours == 4.0,
-                            onClick = {
-                                isAbsent = false
-                                hasNight = true
-                                if (dayHours == 0.0) dayHours = 4.0
-                                nightHours = 4.0
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Rounded.NightsStay, contentDescription = null, modifier = Modifier.size(15.dp))
-                            },
-                            label = { Text(strings.presetNight4h) }
-                        )
-                        FilterChip(
-                            selected = isAbsent,
-                            onClick = {
-                                isAbsent = true
-                                dayHours = 0.0
-                                hasNight = false
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(15.dp))
-                            },
-                            label = { Text(strings.absentThatDay) }
-                        )
+                        item {
+                            FilterChip(
+                                selected = !isAbsent && hasNight && nightHours == 4.0,
+                                onClick = {
+                                    isAbsent = false
+                                    hasNight = true
+                                    if (dayHours == 0.0) dayHours = 4.0
+                                    nightHours = 4.0
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.NightsStay, contentDescription = null, modifier = Modifier.size(15.dp))
+                                },
+                                label = { Text(strings.presetNight4h) }
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = isAbsent,
+                                onClick = {
+                                    isAbsent = true
+                                    dayHours = 0.0
+                                    hasNight = false
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(15.dp))
+                                },
+                                label = { Text(strings.absentThatDay) }
+                            )
+                        }
                     }
                     DatePickerFieldRow(
                         icon = Icons.Rounded.CalendarMonth,
@@ -282,7 +285,7 @@ fun OtScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -319,11 +322,10 @@ fun OtScreen(
                                 onValueChange = { dayHours = it },
                                 testTag = "ot_hours_input"
                             )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(vertical = 4.dp)
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                listOf(1, 2, 3, 4, 5, 6).forEach { h ->
+                                items(listOf(1, 2, 3, 4, 5, 6)) { h ->
                                     FilterChip(
                                         selected = dayHours == h.toDouble(),
                                         onClick = { dayHours = h.toDouble() },
@@ -344,7 +346,7 @@ fun OtScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 6.dp),
+                                    .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
@@ -436,19 +438,19 @@ fun OtScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp)
+                            .padding(vertical = 4.dp)
                     )
 
                     val previewShape = RoundedCornerShape(16.dp)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp)
+                            .padding(vertical = 4.dp)
                             .softRoundedShadow(16.dp, ext.glassShadowSpot, 5.dp, if (ext.isDark) 0.22f else 0.065f, 2.dp)
                             .clip(previewShape)
                             .background(softInnerGlassBrush(ext.isDark))
                             .border(1.dp, softGlassRimBrush(ext.isDark), previewShape)
-                            .padding(12.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Text(
                             text = if (isAbsent) {

@@ -341,7 +341,7 @@ class MainActivity : ComponentActivity() {
                                                 .union(WindowInsets.displayCutout)
                                                 .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                                         )
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)
                                 ) {
                                     ScaffoldTopHeader(
                                         config = state.config,
@@ -692,7 +692,7 @@ private fun ScaffoldTopHeader(
             .clip(headerShape)
             .background(softGlassCardBrush(ext.isDark))
             .border(1.dp, softGlassRimBrush(ext.isDark), headerShape)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
             Box(modifier = Modifier.weight(1f)) {

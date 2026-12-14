@@ -137,8 +137,8 @@ fun LoansScreen(
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "loans_hero", contentType = "hero") {
                 val pill = when {
@@ -160,7 +160,7 @@ fun LoansScreen(
                         if (isBn) FinanceCalculator.toBanglaDigits(totals.openCount.toString()) else totals.openCount.toString()
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 val countStr = if (isBn) FinanceCalculator.toBanglaDigits(state.loans.size.toString()) else state.loans.size.toString()
                 OutlinedButton(
                     onClick = onOpenLoansReport,
@@ -197,7 +197,7 @@ fun LoansScreen(
                                 )
                             }
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             urgentLoans.take(3).forEach { ul ->
                                 val dDays = ul.daysUntilDue ?: 0
                                 val isOver = dDays < 0
@@ -209,7 +209,7 @@ fun LoansScreen(
                                         .clip(alertShape)
                                         .background(softInnerGlassBrush(ext.isDark))
                                         .border(0.9.dp, softGlassRimBrush(ext.isDark), alertShape)
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
@@ -246,7 +246,7 @@ fun LoansScreen(
                         text = strings.loanEntryGuide,
                         style = MaterialTheme.typography.bodySmall,
                         color = ext.mutedText,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = 4.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
@@ -268,7 +268,7 @@ fun LoansScreen(
                             )
                         )
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     GlassTextField(
                         value = personName,
                         onValueChange = { personName = it },
@@ -318,7 +318,7 @@ fun LoansScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp)
+                            .padding(vertical = 4.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SilkGradientButton(

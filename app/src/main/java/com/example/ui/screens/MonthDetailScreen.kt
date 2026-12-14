@@ -154,8 +154,8 @@ fun MonthDetailScreen(
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "month_chips", contentType = "chips") {
                 LazyRow(
@@ -209,7 +209,7 @@ fun MonthDetailScreen(
                         FinanceCalculator.formatTaka(m.otPay + m.tiffinTotal + m.nightTotal, isBn)
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -500,7 +500,7 @@ private fun MonthIncomeExpenseSideBySideCard(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = { ratio },
             color = if (expenses > income && income > 0.0) ext.negative else MaterialTheme.colorScheme.primary,
@@ -510,7 +510,7 @@ private fun MonthIncomeExpenseSideBySideCard(
                 .height(7.dp)
                 .clip(RoundedCornerShape(999.dp))
         )
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = strings.spentOfIncomePct(pct),
             style = MaterialTheme.typography.labelSmall,
@@ -664,7 +664,7 @@ private fun MonthEarningsCard(
                 }
             )
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         SilkGradientButton(
             text = strings.saveEarnings,
             icon = Icons.Rounded.Save,
@@ -751,7 +751,7 @@ private fun MonthFixedExpensesCard(
             onValueChange = { shopping = it },
             testTag = "fixed_shopping"
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         SilkGradientButton(
             text = strings.saveExpenses,
             icon = Icons.Rounded.Save,
@@ -803,18 +803,18 @@ private fun MiscExpenseSectionCard(
                     HorizontalDivider(color = ext.border.copy(alpha = 0.55f))
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
-        val addBoxShape = RoundedCornerShape(16.dp)
+        val addBoxShape = RoundedCornerShape(14.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(addBoxShape)
                 .background(softInnerGlassBrush(ext.isDark))
                 .border(0.9.dp, softGlassRimBrush(ext.isDark), addBoxShape)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
                 text = strings.addExpenseItem,
@@ -833,8 +833,8 @@ private fun MiscExpenseSectionCard(
                     placeholder = strings.item,
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    minHeight = 46.dp,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    minHeight = 42.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("add_misc_label_input")
@@ -848,8 +848,8 @@ private fun MiscExpenseSectionCard(
                     textStyle = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.End,
                     shape = RoundedCornerShape(12.dp),
-                    minHeight = 46.dp,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    minHeight = 42.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .widthIn(min = 90.dp, max = 112.dp)
                         .testTag("add_misc_amount_input")
@@ -967,7 +967,7 @@ private fun MiscExpenseItemRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1032,7 +1032,7 @@ private fun MonthNoteCard(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         SilkGradientButton(
             text = strings.saveNote,
             icon = Icons.Rounded.Save,

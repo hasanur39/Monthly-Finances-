@@ -7,8 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,11 +24,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Receipt
@@ -88,7 +84,6 @@ import com.example.ui.theme.FinanceExtendedColors
 import com.example.ui.theme.LocalFinanceColors
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.expensesReportItems(
     state: FinanceDashboardState,
     expenseGroups: List<MonthExpenseGroup>,
@@ -100,9 +95,11 @@ internal fun LazyListScope.expensesReportItems(
     monthFilter: String?,
     categoryFilter: ExpenseCategoryFilter,
     query: String,
+    filtersExpanded: Boolean,
     isBn: Boolean,
     strings: AppStrings,
     ext: FinanceExtendedColors,
+    onToggleFilters: () -> Unit,
     onPeriodChange: (MonthPeriodFilter) -> Unit,
     onYearChange: (String?) -> Unit,
     onMonthFilterChange: (String?) -> Unit,
@@ -133,27 +130,19 @@ internal fun LazyListScope.expensesReportItems(
     }
 
     item(key = "rep_exp_filter", contentType = "filter") {
-        WarmCard {
-            CardSectionHeader(
-                icon = Icons.Rounded.FilterList,
-                title = strings.filtersLabel,
-                trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (hasActiveFilter) {
-                            TextButton(
-                                onClick = onClearFilters,
-                                modifier = Modifier.testTag("clear_expense_filters_button")
-                            ) {
-                                Text(strings.clearFilters)
-                            }
-                        }
-                        IconButton(onClick = onExportCsvClick, modifier = Modifier.testTag("reports_expense_export_csv")) {
-                            Icon(Icons.Rounded.Download, contentDescription = strings.exportCsv, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
-            )
-
+        CollapsibleReportFilterCard(
+            title = strings.filtersLabel,
+            countLabel = strings.showingCount(totalFilteredRows, totalAllRows),
+            expanded = filtersExpanded,
+            hasActiveFilter = hasActiveFilter,
+            clearLabel = strings.clearFilters,
+            clearTestTag = "clear_expense_filters_button",
+            exportTestTag = "reports_expense_export_csv",
+            exportDescription = strings.exportCsv,
+            onToggleExpanded = onToggleFilters,
+            onClearFilters = onClearFilters,
+            onExportCsvClick = onExportCsvClick
+        ) {
             if (availableMonthsDesc.isNotEmpty()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item {
@@ -173,10 +162,7 @@ internal fun LazyListScope.expensesReportItems(
                 }
             }
 
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 2.dp)
-            ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     FilterChip(
                         selected = period == MonthPeriodFilter.ALL,
@@ -210,10 +196,7 @@ internal fun LazyListScope.expensesReportItems(
                 }
             }
 
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 2.dp)
-            ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     FilterChip(
                         selected = categoryFilter == ExpenseCategoryFilter.ALL,
@@ -258,17 +241,12 @@ internal fun LazyListScope.expensesReportItems(
                 placeholder = strings.searchExpenseHint,
                 leadingIcon = Icons.Rounded.Search,
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                minHeight = 40.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp)
                     .testTag("reports_expense_search")
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = strings.showingCount(totalFilteredRows, totalAllRows),
-                style = MaterialTheme.typography.labelSmall,
-                color = ext.mutedText
             )
         }
     }
@@ -408,7 +386,7 @@ internal fun IncomeVsExpenseComparisonCard(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = { ratio },
             color = if (expenses > income && income > 0.0) ext.negative else MaterialTheme.colorScheme.primary,
@@ -418,7 +396,7 @@ internal fun IncomeVsExpenseComparisonCard(
                 .height(7.dp)
                 .clip(RoundedCornerShape(999.dp))
         )
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = strings.spentOfIncomePct(pct),
             style = MaterialTheme.typography.labelSmall,
@@ -537,17 +515,17 @@ private fun MonthExpensesTableCard(
         }
 
         AnimatedVisibility(visible = expanded) {
-            Column(modifier = Modifier.padding(top = 8.dp)) {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
                 // Side-by-side summary strip inside month card
                 val stripShape = RoundedCornerShape(12.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp)
+                        .padding(bottom = 6.dp)
                         .clip(stripShape)
                         .background(softInnerGlassBrush(ext.isDark))
                         .border(0.8.dp, softGlassRimBrush(ext.isDark), stripShape)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -629,7 +607,7 @@ private fun MonthExpensesTableCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 5.dp),
+                                .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -689,7 +667,7 @@ private fun MonthExpensesTableCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 OutlinedButton(
                     onClick = onAddExpense,
                     shape = RoundedCornerShape(999.dp),

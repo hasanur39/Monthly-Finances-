@@ -155,6 +155,7 @@ fun ReportsScreen(
     var monthYear by remember { mutableStateOf<String?>(null) }
     var monthStatus by remember { mutableStateOf(MonthStatusFilter.ALL) }
     var monthQuery by remember { mutableStateOf("") }
+    var monthsFilterExpanded by remember { mutableStateOf(false) }
     var showInsights by remember { mutableStateOf(false) }
 
     // Expenses filter state
@@ -163,6 +164,7 @@ fun ReportsScreen(
     var expMonthFilter by remember { mutableStateOf<String?>(null) }
     var expCategory by remember { mutableStateOf(ExpenseCategoryFilter.ALL) }
     var expQuery by remember { mutableStateOf("") }
+    var expFilterExpanded by remember { mutableStateOf(false) }
 
     // OT filter state
     var otMonthFilter by remember { mutableStateOf<String?>(null) }
@@ -170,11 +172,13 @@ fun ReportsScreen(
     var otTo by remember { mutableStateOf("") }
     var otType by remember { mutableStateOf(OtTypeFilter.ALL) }
     var otQuery by remember { mutableStateOf("") }
+    var otFilterExpanded by remember { mutableStateOf(false) }
     var showCustomOtDates by remember { mutableStateOf(false) }
 
     // Loan filter state
     var loanFilter by remember { mutableStateOf(LoanReportFilter.ALL) }
     var loanQuery by remember { mutableStateOf("") }
+    var loanFilterExpanded by remember { mutableStateOf(false) }
     var loanGuideExpanded by remember { mutableStateOf(false) }
 
     // Dialog states
@@ -269,8 +273,8 @@ fun ReportsScreen(
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "reports_section_switcher", contentType = "switcher") {
                 ReportSectionSwitcher(
@@ -296,10 +300,12 @@ fun ReportsScreen(
                         monthYear = monthYear,
                         monthStatus = monthStatus,
                         monthQuery = monthQuery,
+                        filtersExpanded = monthsFilterExpanded,
                         showInsights = showInsights,
                         isBn = isBn,
                         strings = strings,
                         ext = ext,
+                        onToggleFilters = { monthsFilterExpanded = !monthsFilterExpanded },
                         onPeriodChange = { monthPeriod = it },
                         onYearChange = { monthYear = it },
                         onStatusChange = { monthStatus = it },
@@ -329,9 +335,11 @@ fun ReportsScreen(
                         monthFilter = expMonthFilter,
                         categoryFilter = expCategory,
                         query = expQuery,
+                        filtersExpanded = expFilterExpanded,
                         isBn = isBn,
                         strings = strings,
                         ext = ext,
+                        onToggleFilters = { expFilterExpanded = !expFilterExpanded },
                         onPeriodChange = { expPeriod = it },
                         onYearChange = { expYear = it },
                         onMonthFilterChange = { expMonthFilter = it },
@@ -363,10 +371,12 @@ fun ReportsScreen(
                         toDate = otTo,
                         typeFilter = otType,
                         query = otQuery,
+                        filtersExpanded = otFilterExpanded,
                         showCustomDates = showCustomOtDates,
                         isBn = isBn,
                         strings = strings,
                         ext = ext,
+                        onToggleFilters = { otFilterExpanded = !otFilterExpanded },
                         onMonthFilterChange = { otMonthFilter = it },
                         onDateRangeChange = { f, t -> otFrom = f; otTo = t },
                         onTypeChange = { otType = it },
@@ -390,10 +400,12 @@ fun ReportsScreen(
                         filteredLoans = filteredLoans,
                         loanFilter = loanFilter,
                         loanQuery = loanQuery,
+                        filtersExpanded = loanFilterExpanded,
                         guideExpanded = loanGuideExpanded,
                         isBn = isBn,
                         strings = strings,
                         ext = ext,
+                        onToggleFilters = { loanFilterExpanded = !loanFilterExpanded },
                         onFilterChange = { loanFilter = it },
                         onQueryChange = { loanQuery = it },
                         onClearFilters = {
@@ -564,23 +576,23 @@ private fun ReportSectionSwitcher(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .softRoundedShadow(20.dp, ext.glassShadowSpot, 6.dp, if (ext.isDark) 0.25f else 0.07f, 2.dp)
+            .softRoundedShadow(18.dp, ext.glassShadowSpot, 5.dp, if (ext.isDark) 0.25f else 0.07f, 2.dp)
             .clip(switcherShape)
             .background(softGlassCardBrush(ext.isDark))
             .border(1.dp, softGlassRimBrush(ext.isDark), switcherShape)
-            .padding(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         rows.forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 pair.forEach { (meta, tag) ->
                     val (sec, title, count) = meta
                     val selected = sec == activeSection
                     val countStr = if (isBn) FinanceCalculator.toBanglaDigits(count.toString()) else count.toString()
-                    val pillShape = RoundedCornerShape(15.dp)
+                    val pillShape = RoundedCornerShape(14.dp)
                     val bg = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
                     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                     Box(
@@ -589,7 +601,7 @@ private fun ReportSectionSwitcher(
                             .clip(pillShape)
                             .background(bg)
                             .clickable { onSelectSection(sec) }
-                            .padding(vertical = 10.dp, horizontal = 6.dp)
+                            .padding(vertical = 8.dp, horizontal = 6.dp)
                             .testTag(tag),
                         contentAlignment = Alignment.Center
                     ) {
@@ -618,10 +630,12 @@ private fun LazyListScope.monthsReportItems(
     monthYear: String?,
     monthStatus: MonthStatusFilter,
     monthQuery: String,
+    filtersExpanded: Boolean,
     showInsights: Boolean,
     isBn: Boolean,
     strings: AppStrings,
     ext: com.example.ui.theme.FinanceExtendedColors,
+    onToggleFilters: () -> Unit,
     onPeriodChange: (MonthPeriodFilter) -> Unit,
     onYearChange: (String?) -> Unit,
     onStatusChange: (MonthStatusFilter) -> Unit,
@@ -638,26 +652,19 @@ private fun LazyListScope.monthsReportItems(
         monthQuery.isNotBlank()
 
     item(key = "rep_months_filter", contentType = "filter") {
-        WarmCard {
-            CardSectionHeader(
-                icon = Icons.Rounded.FilterList,
-                title = strings.filtersLabel,
-                trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (hasActiveFilter) {
-                            TextButton(
-                                onClick = onClearFilters,
-                                modifier = Modifier.testTag("clear_month_filters_button")
-                            ) {
-                                Text(strings.clearFilters)
-                            }
-                        }
-                        IconButton(onClick = onExportCsvClick, modifier = Modifier.testTag("reports_export_csv_button")) {
-                            Icon(Icons.Rounded.Download, contentDescription = strings.exportCsv, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
-            )
+        CollapsibleReportFilterCard(
+            title = strings.filtersLabel,
+            countLabel = strings.showingCount(filteredMonths.size, state.months.size),
+            expanded = filtersExpanded,
+            hasActiveFilter = hasActiveFilter,
+            clearLabel = strings.clearFilters,
+            clearTestTag = "clear_month_filters_button",
+            exportTestTag = "reports_export_csv_button",
+            exportDescription = strings.exportCsv,
+            onToggleExpanded = onToggleFilters,
+            onClearFilters = onClearFilters,
+            onExportCsvClick = onExportCsvClick
+        ) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     FilterChip(
@@ -691,17 +698,14 @@ private fun LazyListScope.monthsReportItems(
                     }
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val statusChips = listOf(
                     MonthStatusFilter.ALL to strings.all,
                     MonthStatusFilter.TRACKED to strings.trackedOnly,
                     MonthStatusFilter.SURPLUS to strings.surplusOnly,
                     MonthStatusFilter.DEFICIT to strings.deficitOnly
                 )
-                statusChips.forEach { (st, lbl) ->
+                items(statusChips) { (st, lbl) ->
                     FilterChip(
                         selected = monthStatus == st,
                         onClick = { onStatusChange(st) },
@@ -715,17 +719,12 @@ private fun LazyListScope.monthsReportItems(
                 placeholder = strings.searchMonthHint,
                 leadingIcon = Icons.Rounded.Search,
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                minHeight = 40.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp)
                     .testTag("reports_month_search")
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = strings.showingCount(filteredMonths.size, state.months.size),
-                style = MaterialTheme.typography.labelSmall,
-                color = ext.mutedText
             )
         }
     }
@@ -996,7 +995,7 @@ private fun MonthlySummaryTableCard(
                     .clickable {
                         expandedMonthId = if (isExpanded) null else m.record.monthId
                     }
-                    .padding(vertical = 7.dp),
+                    .padding(vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(0.28f)) {
@@ -1139,10 +1138,12 @@ private fun LazyListScope.otReportItems(
     toDate: String,
     typeFilter: OtTypeFilter,
     query: String,
+    filtersExpanded: Boolean,
     showCustomDates: Boolean,
     isBn: Boolean,
     strings: AppStrings,
     ext: com.example.ui.theme.FinanceExtendedColors,
+    onToggleFilters: () -> Unit,
     onMonthFilterChange: (String?) -> Unit,
     onDateRangeChange: (String, String) -> Unit,
     onTypeChange: (OtTypeFilter) -> Unit,
@@ -1160,18 +1161,16 @@ private fun LazyListScope.otReportItems(
         query.isNotBlank()
 
     item(key = "rep_ot_filter", contentType = "filter") {
-        WarmCard(animateSize = true) {
-            CardSectionHeader(
-                icon = Icons.Rounded.FilterList,
-                title = strings.filtersLabel,
-                trailing = {
-                    if (hasActiveFilter) {
-                        TextButton(onClick = onClearFilters, modifier = Modifier.testTag("clear_ot_filters_button")) {
-                            Text(strings.clearFilters)
-                        }
-                    }
-                }
-            )
+        CollapsibleReportFilterCard(
+            title = strings.filtersLabel,
+            countLabel = strings.showingCount(filteredOt.size, state.otEntries.size),
+            expanded = filtersExpanded,
+            hasActiveFilter = hasActiveFilter,
+            clearLabel = strings.clearFilters,
+            clearTestTag = "clear_ot_filters_button",
+            onToggleExpanded = onToggleFilters,
+            onClearFilters = onClearFilters
+        ) {
             if (availableMonths.isNotEmpty()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item {
@@ -1189,59 +1188,65 @@ private fun LazyListScope.otReportItems(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(vertical = 2.dp)
-            ) {
-                FilterChip(
-                    selected = fromDate.isEmpty() && toDate.isEmpty(),
-                    onClick = { onDateRangeChange("", "") },
-                    label = { Text(strings.all) }
-                )
-                FilterChip(
-                    selected = false,
-                    onClick = {
-                        val cal = Calendar.getInstance()
-                        val y = cal.get(Calendar.YEAR)
-                        val m = cal.get(Calendar.MONTH) + 1
-                        val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-                        onDateRangeChange(
-                            "%04d-%02d-01".format(Locale.US, y, m),
-                            "%04d-%02d-%02d".format(Locale.US, y, m, lastDay)
-                        )
-                    },
-                    label = { Text(strings.thisMonth) }
-                )
-                FilterChip(
-                    selected = false,
-                    onClick = {
-                        onDateRangeChange(
-                            FinanceCalculator.daysAgoDateString(6),
-                            FinanceCalculator.currentDateString()
-                        )
-                    },
-                    label = { Text(strings.sevenDays) }
-                )
-                FilterChip(
-                    selected = false,
-                    onClick = {
-                        onDateRangeChange(
-                            FinanceCalculator.daysAgoDateString(29),
-                            FinanceCalculator.currentDateString()
-                        )
-                    },
-                    label = { Text(strings.thirtyDays) }
-                )
-                FilterChip(
-                    selected = showCustomDates,
-                    onClick = onToggleCustomDates,
-                    label = { Text("${strings.from} / ${strings.to}") }
-                )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(
+                        selected = fromDate.isEmpty() && toDate.isEmpty(),
+                        onClick = { onDateRangeChange("", "") },
+                        label = { Text(strings.all) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            val cal = Calendar.getInstance()
+                            val y = cal.get(Calendar.YEAR)
+                            val m = cal.get(Calendar.MONTH) + 1
+                            val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                            onDateRangeChange(
+                                "%04d-%02d-01".format(Locale.US, y, m),
+                                "%04d-%02d-%02d".format(Locale.US, y, m, lastDay)
+                            )
+                        },
+                        label = { Text(strings.thisMonth) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            onDateRangeChange(
+                                FinanceCalculator.daysAgoDateString(6),
+                                FinanceCalculator.currentDateString()
+                            )
+                        },
+                        label = { Text(strings.sevenDays) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            onDateRangeChange(
+                                FinanceCalculator.daysAgoDateString(29),
+                                FinanceCalculator.currentDateString()
+                            )
+                        },
+                        label = { Text(strings.thirtyDays) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = showCustomDates,
+                        onClick = onToggleCustomDates,
+                        label = { Text("${strings.from} / ${strings.to}") }
+                    )
+                }
             }
             AnimatedVisibility(visible = showCustomDates) {
-                Column(modifier = Modifier.padding(top = 4.dp)) {
+                Column(modifier = Modifier.padding(top = 2.dp)) {
                     DatePickerFieldRow(
                         icon = Icons.Rounded.CalendarMonth,
                         label = strings.from,
@@ -1262,17 +1267,14 @@ private fun LazyListScope.otReportItems(
                     )
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val typeChips = listOf(
                     OtTypeFilter.ALL to strings.all,
                     OtTypeFilter.NIGHT_ONLY to strings.nightOnly,
                     OtTypeFilter.TIFFIN_ONLY to strings.tiffinOnly,
                     OtTypeFilter.ABSENT_ONLY to strings.absentOnly
                 )
-                typeChips.forEach { (tf, lbl) ->
+                items(typeChips) { (tf, lbl) ->
                     FilterChip(
                         selected = typeFilter == tf,
                         onClick = { onTypeChange(tf) },
@@ -1286,17 +1288,12 @@ private fun LazyListScope.otReportItems(
                 placeholder = strings.searchOtHint,
                 leadingIcon = Icons.Rounded.Search,
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                minHeight = 40.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp)
                     .testTag("reports_ot_search")
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = strings.showingCount(filteredOt.size, state.otEntries.size),
-                style = MaterialTheme.typography.labelSmall,
-                color = ext.mutedText
             )
         }
     }
@@ -1651,10 +1648,12 @@ private fun LazyListScope.loansReportItems(
     filteredLoans: List<LoanComputed>,
     loanFilter: LoanReportFilter,
     loanQuery: String,
+    filtersExpanded: Boolean,
     guideExpanded: Boolean,
     isBn: Boolean,
     strings: AppStrings,
     ext: com.example.ui.theme.FinanceExtendedColors,
+    onToggleFilters: () -> Unit,
     onFilterChange: (LoanReportFilter) -> Unit,
     onQueryChange: (String) -> Unit,
     onClearFilters: () -> Unit,
@@ -1667,19 +1666,17 @@ private fun LazyListScope.loansReportItems(
     val hasActiveFilter = loanFilter != LoanReportFilter.ALL || loanQuery.isNotBlank()
 
     item(key = "rep_loans_filter", contentType = "filter") {
-        WarmCard {
-            CardSectionHeader(
-                icon = Icons.Rounded.FilterList,
-                title = strings.filtersLabel,
-                trailing = {
-                    if (hasActiveFilter) {
-                        TextButton(onClick = onClearFilters, modifier = Modifier.testTag("clear_loan_filters_button")) {
-                            Text(strings.clearFilters)
-                        }
-                    }
-                }
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        CollapsibleReportFilterCard(
+            title = strings.filtersLabel,
+            countLabel = strings.showingCount(filteredLoans.size, state.loans.size),
+            expanded = filtersExpanded,
+            hasActiveFilter = hasActiveFilter,
+            clearLabel = strings.clearFilters,
+            clearTestTag = "clear_loan_filters_button",
+            onToggleExpanded = onToggleFilters,
+            onClearFilters = onClearFilters
+        ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val chips = listOf(
                     LoanReportFilter.ALL to strings.all,
                     LoanReportFilter.TOOK to strings.iTook,
@@ -1688,7 +1685,7 @@ private fun LazyListScope.loansReportItems(
                     LoanReportFilter.SETTLED to strings.settled,
                     LoanReportFilter.OVERDUE to (if (isBn) "মেয়াদোত্তীর্ণ" else "Overdue")
                 )
-                chips.forEach { (key, label) ->
+                items(chips) { (key, label) ->
                     FilterChip(
                         selected = loanFilter == key,
                         onClick = { onFilterChange(key) },
@@ -1702,17 +1699,12 @@ private fun LazyListScope.loansReportItems(
                 placeholder = strings.searchLoanHint,
                 leadingIcon = Icons.Rounded.Search,
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                minHeight = 40.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp)
                     .testTag("reports_loan_search")
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = strings.showingCount(filteredLoans.size, state.loans.size),
-                style = MaterialTheme.typography.labelSmall,
-                color = ext.mutedText
             )
         }
     }
@@ -2171,6 +2163,101 @@ private fun ReportAddLoanPaymentDialog(
             TextButton(onClick = onDismiss) { Text(strings.cancel) }
         }
     )
+}
+
+@Composable
+internal fun CollapsibleReportFilterCard(
+    title: String,
+    countLabel: String,
+    expanded: Boolean,
+    hasActiveFilter: Boolean,
+    clearLabel: String,
+    clearTestTag: String,
+    exportTestTag: String? = null,
+    exportDescription: String = "",
+    onToggleExpanded: () -> Unit,
+    onClearFilters: () -> Unit,
+    onExportCsvClick: (() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    WarmCard(animateSize = true) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onToggleExpanded() },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .softRoundedShadow(10.dp, ext.glassShadowSpot, 4.dp, if (ext.isDark) 0.24f else 0.08f, 1.5.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .border(0.8.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FilterList,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (hasActiveFilter) MaterialTheme.colorScheme.primary else ext.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (hasActiveFilter) {
+                TextButton(
+                    onClick = onClearFilters,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.testTag(clearTestTag)
+                ) {
+                    Text(clearLabel, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (onExportCsvClick != null) {
+                IconButton(
+                    onClick = onExportCsvClick,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .let { if (exportTestTag != null) it.testTag(exportTestTag) else it }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = exportDescription,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = ext.mutedText
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.padding(top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                content = content
+            )
+        }
+    }
 }
 
 @Composable

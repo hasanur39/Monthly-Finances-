@@ -270,7 +270,7 @@ fun EspressoHeroCard(
                     drawCircle(brush = sheen, center = c3, radius = r3)
                 }
             }
-            .padding(20.dp)
+            .padding(16.dp)
     ) {
         CompositionLocalProvider(LocalContentColor provides ChampagneBright) {
             Column {
@@ -300,7 +300,7 @@ fun EspressoHeroCard(
                         maxLines = if (isHeadlineText) 3 else 1,
                         overflow = if (isHeadlineText) TextOverflow.Clip else TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     val pillBg = if (isNegative) PillNegBg else PillPosBg
                     val pillBorder = if (isNegative) {
                         NegativeChampagneTint.copy(alpha = 0.65f)
@@ -319,16 +319,16 @@ fun EspressoHeroCard(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
                 if (trailingContent != null) {
-                    Spacer(modifier = Modifier.width(if (compactHero) 8.dp else 12.dp))
+                    Spacer(modifier = Modifier.width(if (compactHero) 8.dp else 10.dp))
                     trailingContent()
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -411,7 +411,7 @@ fun WarmCard(
             }
             .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
             .let { m -> if (animateSize) m.animateContentSize(animationSpec = spring(stiffness = 380f)) else m }
-            .padding(16.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             content()
@@ -464,7 +464,7 @@ fun SilkGradientButton(
                     ),
                     shape = PillShape
                 )
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -523,7 +523,7 @@ fun CardSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 10.dp),
+            .padding(bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -612,8 +612,8 @@ fun GlassTextField(
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     textAlign: TextAlign = TextAlign.Start,
     shape: Shape = InputBoxShape,
-    minHeight: Dp = 48.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    minHeight: Dp = 44.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
     onFocusChanged: ((Boolean) -> Unit)? = null
 ) {
     val ext = LocalFinanceColors.current
@@ -725,7 +725,7 @@ fun NumericInputRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -788,8 +788,8 @@ fun NumericInputRow(
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.End,
             shape = InputBoxShape,
-            minHeight = 46.dp,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            minHeight = 42.dp,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             onFocusChanged = { isFocused = it },
             modifier = Modifier
                 .width(106.dp)
@@ -1141,7 +1141,7 @@ fun DatePickerFieldRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -1254,7 +1254,7 @@ fun TimePickerFieldRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -1421,7 +1421,7 @@ private fun formatMillisToIsoDate(millis: Long): String {
 @Composable
 fun AdaptiveTwoColumn(
     modifier: Modifier = Modifier,
-    spacing: Dp = 14.dp,
+    spacing: Dp = 10.dp,
     first: @Composable () -> Unit,
     second: @Composable () -> Unit
 ) {
@@ -1508,14 +1508,14 @@ fun AppFooter(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 14.dp),
+            .padding(top = 2.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         HorizontalDivider(
             color = ext.border.copy(alpha = 0.45f),
             modifier = Modifier
                 .widthIn(max = 220.dp)
-                .padding(bottom = 10.dp)
+                .padding(bottom = 6.dp)
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
