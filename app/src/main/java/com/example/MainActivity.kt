@@ -1,11 +1,11 @@
 package com.example
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -42,12 +42,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Badge
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
@@ -74,8 +75,6 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -97,19 +96,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.entity.UserConfigEntity
 import com.example.data.update.AppUpdateChecker
 import com.example.data.update.UpdateCheckStatus
 import com.example.domain.model.MainTab
+import com.example.domain.model.ReportSection
 import com.example.ui.FinanceViewModel
 import com.example.ui.UiEvent
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.GlassTextField
 import com.example.ui.components.LoanSetupDialog
 import com.example.ui.components.LocalScreenLayout
 import com.example.ui.components.OtSetupDialog
@@ -124,6 +127,7 @@ import com.example.ui.screens.MonthDetailScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.OtScreen
 import com.example.ui.screens.OverviewScreen
+import com.example.ui.screens.ReportsScreen
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.BurgundyRich
@@ -157,31 +161,24 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(themePrefs.getBoolean("dark_mode", false))
             }
 
-            DisposableEffect(isDarkTheme) {
-                enableEdgeToEdge(
-                    statusBarStyle = if (isDarkTheme) {
-                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(
-                            android.graphics.Color.TRANSPARENT,
-                            android.graphics.Color.TRANSPARENT
-                        )
-                    },
-                    navigationBarStyle = if (isDarkTheme) {
-                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(
-                            android.graphics.Color.TRANSPARENT,
-                            android.graphics.Color.TRANSPARENT
-                        )
+            val view = LocalView.current
+            DisposableEffect(isDarkTheme, view) {
+                val window = (view.context as? Activity)?.window
+                if (window != null) {
+                    WindowCompat.getInsetsController(window, view).apply {
+                        isAppearanceLightStatusBars = !isDarkTheme
+                        isAppearanceLightNavigationBars = !isDarkTheme
                     }
-                )
+                }
                 onDispose {}
             }
 
             val state by viewModel.dashboardState.collectAsStateWithLifecycle()
             val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
+            val activeReportSection by viewModel.activeReportSection.collectAsStateWithLifecycle()
             val selectedMonthId by viewModel.selectedMonthId.collectAsStateWithLifecycle()
+            val editingOtEntry by viewModel.editingOtEntry.collectAsStateWithLifecycle()
+            val editingLoan by viewModel.editingLoan.collectAsStateWithLifecycle()
             val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
             val isBn = state.config.languageCode == "bn"
             val strings = remember(isBn) { AppStrings(isBn) }
@@ -193,7 +190,10 @@ class MainActivity : ComponentActivity() {
                     context.getSharedPreferences("app_update_prefs", Context.MODE_PRIVATE)
                 }
                 var savedGithubRepo by remember {
-                    mutableStateOf(updatePrefs.getString("github_repo", "") ?: "")
+                    val stored = updatePrefs.getString("github_repo", null)
+                    mutableStateOf(
+                        if (stored.isNullOrBlank()) AppUpdateChecker.DEFAULT_GITHUB_REPO else stored
+                    )
                 }
                 var skippedUpdateTag by remember {
                     mutableStateOf(updatePrefs.getString("skipped_tag", "") ?: "")
@@ -208,7 +208,10 @@ class MainActivity : ComponentActivity() {
 
                 fun openReleaseLink(url: String) {
                     try {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                            addCategory(Intent.CATEGORY_BROWSABLE)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
                         context.startActivity(intent)
                     } catch (_: Exception) {
                         viewModel.emitMessage(strings.updateNetworkErrorMsg)
@@ -399,6 +402,15 @@ class MainActivity : ComponentActivity() {
                                     initialConfig = state.config,
                                     strings = strings,
                                     onComplete = { viewModel.completeOnboarding(it) },
+                                    onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
+                                    onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                                    onRestoreText = { txt ->
+                                        viewModel.restoreFromBackup(
+                                            rawJson = txt,
+                                            invalidMessage = strings.invalidBackupMsg,
+                                            successMessage = strings.restoreSuccessMsg
+                                        )
+                                    },
                                     modifier = Modifier
                                         .padding(innerPadding)
                                         .consumeWindowInsets(innerPadding)
@@ -440,7 +452,7 @@ class MainActivity : ComponentActivity() {
                                                     updateStatus = updateStatus,
                                                     onOpenOt = { viewModel.selectTab(MainTab.OT) },
                                                     onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
-                                                    onOpenMonth = { mId -> viewModel.openMonth(mId) },
+                                                    onOpenReports = { viewModel.openReports(ReportSection.MONTHS) },
                                                     onAddMonth = { mId -> viewModel.addOrOpenMonth(mId) },
                                                     onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
                                                     onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
@@ -458,21 +470,21 @@ class MainActivity : ComponentActivity() {
 
                                                 MainTab.OT -> OtScreen(
                                                     state = state,
+                                                    editingEntry = editingOtEntry,
                                                     strings = strings,
                                                     onSaveOt = { viewModel.saveOtEntry(it) },
-                                                    onDeleteOt = { viewModel.deleteOtEntry(it) },
+                                                    onClearEditing = { viewModel.clearEditingOt() },
+                                                    onOpenOtReport = { viewModel.openReports(ReportSection.OT) },
                                                     onShowMessage = { viewModel.emitMessage(it) }
                                                 )
 
                                                 MainTab.LOANS -> LoansScreen(
                                                     state = state,
+                                                    editingLoan = editingLoan,
                                                     strings = strings,
                                                     onSaveLoan = { viewModel.saveLoan(it) },
-                                                    onDeleteLoan = { viewModel.deleteLoan(it) },
-                                                    onAddPayment = { lId, amt, dt, nt ->
-                                                        viewModel.addLoanPayment(lId, amt, dt, nt)
-                                                    },
-                                                    onDeletePayment = { pId -> viewModel.deleteLoanPayment(pId) },
+                                                    onClearEditing = { viewModel.clearEditingLoan() },
+                                                    onOpenLoansReport = { viewModel.openReports(ReportSection.LOANS) },
                                                     onShowMessage = { viewModel.emitMessage(it) }
                                                 )
 
@@ -483,11 +495,30 @@ class MainActivity : ComponentActivity() {
                                                     onSelectMonth = { mId -> viewModel.openMonth(mId) },
                                                     onAddNextMonth = { viewModel.addNextMonth() },
                                                     onOpenOtTab = { viewModel.selectTab(MainTab.OT) },
+                                                    onOpenMonthlyReport = { viewModel.openReports(ReportSection.MONTHS) },
                                                     onUpdateMonth = { m, updater -> viewModel.updateMonthField(m, updater) },
                                                     onUpdateFixed = { m, key, v -> viewModel.updateFixedExpense(m, key, v) },
                                                     onAddMisc = { mId -> viewModel.addMiscExpense(mId) },
                                                     onUpdateMisc = { item -> viewModel.updateMiscExpense(item) },
                                                     onDeleteMisc = { id -> viewModel.deleteMiscExpense(id) }
+                                                )
+
+                                                MainTab.REPORTS -> ReportsScreen(
+                                                    state = state,
+                                                    activeSection = activeReportSection,
+                                                    strings = strings,
+                                                    onSelectSection = { viewModel.selectReportSection(it) },
+                                                    onOpenMonth = { mId -> viewModel.openMonth(mId) },
+                                                    onEditOt = { entry -> viewModel.startEditOt(entry) },
+                                                    onDeleteOt = { id -> viewModel.deleteOtEntry(id) },
+                                                    onEditLoan = { loan -> viewModel.startEditLoan(loan) },
+                                                    onDeleteLoan = { id -> viewModel.deleteLoan(id) },
+                                                    onAddLoanPayment = { lId, amt, dt, nt ->
+                                                        viewModel.addLoanPayment(lId, amt, dt, nt)
+                                                    },
+                                                    onDeleteLoanPayment = { pId -> viewModel.deleteLoanPayment(pId) },
+                                                    onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
+                                                    onShowMessage = { viewModel.emitMessage(it) }
                                                 )
                                             }
                                         }
@@ -580,6 +611,10 @@ class MainActivity : ComponentActivity() {
                         onUpdateNow = {
                             showUpdatePromptDialog = false
                             openReleaseLink(availableUpdate.release.downloadUrl)
+                        },
+                        onUpdatePageOpen = { pageUrl ->
+                            showUpdatePromptDialog = false
+                            openReleaseLink(pageUrl)
                         },
                         onSkipVersion = {
                             skippedUpdateTag = availableUpdate.release.tagName
@@ -908,29 +943,36 @@ private fun BottomNavBar(
             NavigationBarItem(
                 selected = activeTab == MainTab.OVERVIEW,
                 onClick = { onSelectTab(MainTab.OVERVIEW) },
-                icon = { Icon(Icons.Rounded.BarChart, contentDescription = strings.navOverview) },
-                label = { Text(strings.navOverview, maxLines = 1, fontSize = 11.sp) },
+                icon = { Icon(Icons.Rounded.Home, contentDescription = strings.navOverview) },
+                label = { Text(strings.navOverview, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
                 colors = itemColors
             )
             NavigationBarItem(
                 selected = activeTab == MainTab.OT,
                 onClick = { onSelectTab(MainTab.OT) },
                 icon = { Icon(Icons.Rounded.Schedule, contentDescription = strings.navOt) },
-                label = { Text(strings.navOt, maxLines = 1, fontSize = 11.sp) },
+                label = { Text(strings.navOt, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
                 colors = itemColors
             )
             NavigationBarItem(
                 selected = activeTab == MainTab.LOANS,
                 onClick = { onSelectTab(MainTab.LOANS) },
                 icon = { Icon(Icons.Rounded.Handshake, contentDescription = strings.navLoans) },
-                label = { Text(strings.navLoans, maxLines = 1, fontSize = 11.sp) },
+                label = { Text(strings.navLoans, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
                 colors = itemColors
             )
             NavigationBarItem(
                 selected = activeTab == MainTab.MONTH,
                 onClick = { onSelectTab(MainTab.MONTH) },
                 icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = strings.navMonths) },
-                label = { Text(strings.navMonths, maxLines = 1, fontSize = 11.sp) },
+                label = { Text(strings.navMonths, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
+                colors = itemColors
+            )
+            NavigationBarItem(
+                selected = activeTab == MainTab.REPORTS,
+                onClick = { onSelectTab(MainTab.REPORTS) },
+                icon = { Icon(Icons.Rounded.Assessment, contentDescription = strings.navReports) },
+                label = { Text(strings.navReports, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
                 colors = itemColors
             )
         }
@@ -971,7 +1013,7 @@ private fun SideNavRail(
         NavigationRailItem(
             selected = activeTab == MainTab.OVERVIEW,
             onClick = { onSelectTab(MainTab.OVERVIEW) },
-            icon = { Icon(Icons.Rounded.BarChart, contentDescription = strings.navOverview) },
+            icon = { Icon(Icons.Rounded.Home, contentDescription = strings.navOverview) },
             label = { Text(strings.navOverview) },
             colors = railColors
         )
@@ -996,6 +1038,13 @@ private fun SideNavRail(
             label = { Text(strings.navMonths) },
             colors = railColors
         )
+        NavigationRailItem(
+            selected = activeTab == MainTab.REPORTS,
+            onClick = { onSelectTab(MainTab.REPORTS) },
+            icon = { Icon(Icons.Rounded.Assessment, contentDescription = strings.navReports) },
+            label = { Text(strings.navReports) },
+            colors = railColors
+        )
     }
 }
 
@@ -1012,13 +1061,6 @@ private fun EditProfileDialog(
     var section by remember(config) { mutableStateOf(config.section) }
     var empId by remember(config) { mutableStateOf(config.employeeId) }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
-        focusedContainerColor = ext.glassSurfaceTop,
-        unfocusedContainerColor = ext.glassInputBg
-    )
-
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(26.dp),
@@ -1027,41 +1069,41 @@ private fun EditProfileDialog(
         title = { Text(strings.profile) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                GlassTextField(
                     value = name,
                     onValueChange = { name = it },
-                    placeholder = { Text(strings.yourName) },
-                    leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                    placeholder = strings.yourName,
+                    leadingIcon = Icons.Rounded.Person,
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors
+                    modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                GlassTextField(
                     value = company,
                     onValueChange = { company = it },
-                    placeholder = { Text(strings.companyOptional) },
-                    leadingIcon = { Icon(Icons.Rounded.Business, contentDescription = null) },
+                    placeholder = strings.companyOptional,
+                    leadingIcon = Icons.Rounded.Business,
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors
+                    modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                GlassTextField(
                     value = section,
                     onValueChange = { section = it },
-                    placeholder = { Text(strings.sectionOptional) },
-                    leadingIcon = { Icon(Icons.Rounded.WorkOutline, contentDescription = null) },
+                    placeholder = strings.sectionOptional,
+                    leadingIcon = Icons.Rounded.WorkOutline,
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors
+                    modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                GlassTextField(
                     value = empId,
                     onValueChange = { empId = it },
-                    placeholder = { Text(strings.idOptional) },
-                    leadingIcon = { Icon(Icons.Rounded.Badge, contentDescription = null) },
+                    placeholder = strings.idOptional,
+                    leadingIcon = Icons.Rounded.Badge,
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },

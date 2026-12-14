@@ -1,0 +1,1851 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Assessment
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.data.local.entity.LoanEntity
+import com.example.data.local.entity.OtEntryEntity
+import com.example.domain.FinanceCalculator
+import com.example.domain.LoanReportFilter
+import com.example.domain.MonthPeriodFilter
+import com.example.domain.MonthStatusFilter
+import com.example.domain.OtTypeFilter
+import com.example.domain.ReportFilters
+import com.example.domain.model.FinanceDashboardState
+import com.example.domain.model.LoanComputed
+import com.example.domain.model.MonthComputed
+import com.example.domain.model.OtComputed
+import com.example.domain.model.ReportSection
+import com.example.ui.components.AdaptiveTwoColumn
+import com.example.ui.components.AppFooter
+import com.example.ui.components.CardSectionHeader
+import com.example.ui.components.ConfirmActionDialog
+import com.example.ui.components.DailyOtHoursChart
+import com.example.ui.components.DatePickerFieldRow
+import com.example.ui.components.EspressoHeroCard
+import com.example.ui.components.GlassTextField
+import com.example.ui.components.HeroChip
+import com.example.ui.components.IncomeExpenseBarChart
+import com.example.ui.components.MiniStatBox
+import com.example.ui.components.NumericInputRow
+import com.example.ui.components.SpendingDonutChart
+import com.example.ui.components.WarmCard
+import com.example.ui.components.softGlassCardBrush
+import com.example.ui.components.softGlassRimBrush
+import com.example.ui.components.softInnerGlassBrush
+import com.example.ui.components.softRoundedShadow
+import com.example.ui.strings.AppStrings
+import com.example.ui.theme.BurgundyDeep
+import com.example.ui.theme.BurgundyMid
+import com.example.ui.theme.ChampagneBright
+import com.example.ui.theme.ChampagnePeach
+import com.example.ui.theme.LocalFinanceColors
+import com.example.ui.theme.RoseTerracotta
+import java.util.Calendar
+import java.util.Locale
+import kotlin.math.abs
+
+private val ReportOtBadgeGradient = Brush.verticalGradient(listOf(BurgundyDeep, RoseTerracotta))
+private val ReportOtBadgeShape = RoundedCornerShape(14.dp)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ReportsScreen(
+    state: FinanceDashboardState,
+    activeSection: ReportSection,
+    strings: AppStrings,
+    onSelectSection: (ReportSection) -> Unit,
+    onOpenMonth: (String) -> Unit,
+    onEditOt: (OtEntryEntity) -> Unit,
+    onDeleteOt: (Long) -> Unit,
+    onEditLoan: (LoanEntity) -> Unit,
+    onDeleteLoan: (Long) -> Unit,
+    onAddLoanPayment: (Long, Double, String, String) -> Unit,
+    onDeleteLoanPayment: (Long) -> Unit,
+    onExportCsvClick: () -> Unit,
+    onShowMessage: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalFinanceColors.current
+    val isBn = strings.isBengali
+
+    // Months filter state
+    var monthPeriod by remember { mutableStateOf(MonthPeriodFilter.ALL) }
+    var monthYear by remember { mutableStateOf<String?>(null) }
+    var monthStatus by remember { mutableStateOf(MonthStatusFilter.ALL) }
+    var monthQuery by remember { mutableStateOf("") }
+    var showInsights by remember { mutableStateOf(false) }
+
+    // OT filter state
+    var otMonthFilter by remember { mutableStateOf<String?>(null) }
+    var otFrom by remember { mutableStateOf("") }
+    var otTo by remember { mutableStateOf("") }
+    var otType by remember { mutableStateOf(OtTypeFilter.ALL) }
+    var otQuery by remember { mutableStateOf("") }
+    var showCustomOtDates by remember { mutableStateOf(false) }
+
+    // Loan filter state
+    var loanFilter by remember { mutableStateOf(LoanReportFilter.ALL) }
+    var loanQuery by remember { mutableStateOf("") }
+    var loanGuideExpanded by remember { mutableStateOf(false) }
+
+    // Dialog states
+    var pendingDeleteOtId by remember { mutableStateOf<Long?>(null) }
+    var paymentDialogLoan by remember { mutableStateOf<LoanComputed?>(null) }
+    var pendingDeleteLoanId by remember { mutableStateOf<Long?>(null) }
+    var pendingDeletePaymentId by remember { mutableStateOf<Long?>(null) }
+
+    val availableYears = remember(state.months) {
+        state.months.map { it.record.monthId.take(4) }.distinct().sortedDescending()
+    }
+    val filteredMonths = remember(state.months, monthPeriod, monthYear, monthStatus, monthQuery, isBn) {
+        ReportFilters.filterMonths(
+            months = state.months,
+            period = monthPeriod,
+            yearFilter = monthYear,
+            status = monthStatus,
+            query = monthQuery,
+            monthLabelResolver = { strings.monthLabel(it) }
+        )
+    }
+    val filteredDonutBreakdown = remember(filteredMonths) {
+        ReportFilters.computeCategoryBreakdown(filteredMonths)
+    }
+
+    val otAvailableMonths = remember(state.otEntries) {
+        state.otEntries.map { it.entry.date.take(7) }.distinct().sortedDescending()
+    }
+    val filteredOt = remember(state.otEntries, otMonthFilter, otFrom, otTo, otType, otQuery, isBn) {
+        ReportFilters.filterOtEntries(
+            entries = state.otEntries,
+            monthIdFilter = otMonthFilter,
+            fromDate = otFrom,
+            toDate = otTo,
+            typeFilter = otType,
+            query = otQuery,
+            dateLabelResolver = { strings.formatFullDate(it) }
+        )
+    }
+
+    val filteredLoans = remember(state.loans, loanFilter, loanQuery) {
+        ReportFilters.filterLoans(
+            loans = state.loans,
+            filter = loanFilter,
+            query = loanQuery
+        )
+    }
+
+    val listState = rememberLazyListState()
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item(key = "reports_section_switcher", contentType = "switcher") {
+                ReportSectionSwitcher(
+                    activeSection = activeSection,
+                    strings = strings,
+                    monthsCount = state.months.size,
+                    otCount = state.otEntries.size,
+                    loansCount = state.loans.size,
+                    isBn = isBn,
+                    onSelectSection = onSelectSection
+                )
+            }
+
+            when (activeSection) {
+                ReportSection.MONTHS -> {
+                    monthsReportItems(
+                        state = state,
+                        filteredMonths = filteredMonths,
+                        filteredDonutBreakdown = filteredDonutBreakdown,
+                        availableYears = availableYears,
+                        monthPeriod = monthPeriod,
+                        monthYear = monthYear,
+                        monthStatus = monthStatus,
+                        monthQuery = monthQuery,
+                        showInsights = showInsights,
+                        isBn = isBn,
+                        strings = strings,
+                        ext = ext,
+                        onPeriodChange = { monthPeriod = it },
+                        onYearChange = { monthYear = it },
+                        onStatusChange = { monthStatus = it },
+                        onQueryChange = { monthQuery = it },
+                        onClearFilters = {
+                            monthPeriod = MonthPeriodFilter.ALL
+                            monthYear = null
+                            monthStatus = MonthStatusFilter.ALL
+                            monthQuery = ""
+                        },
+                        onToggleInsights = { showInsights = !showInsights },
+                        onOpenMonth = onOpenMonth,
+                        onExportCsvClick = onExportCsvClick
+                    )
+                }
+
+                ReportSection.OT -> {
+                    otReportItems(
+                        state = state,
+                        filteredOt = filteredOt,
+                        availableMonths = otAvailableMonths,
+                        monthFilter = otMonthFilter,
+                        fromDate = otFrom,
+                        toDate = otTo,
+                        typeFilter = otType,
+                        query = otQuery,
+                        showCustomDates = showCustomOtDates,
+                        isBn = isBn,
+                        strings = strings,
+                        ext = ext,
+                        onMonthFilterChange = { otMonthFilter = it },
+                        onDateRangeChange = { f, t -> otFrom = f; otTo = t },
+                        onTypeChange = { otType = it },
+                        onQueryChange = { otQuery = it },
+                        onToggleCustomDates = { showCustomOtDates = !showCustomOtDates },
+                        onClearFilters = {
+                            otMonthFilter = null
+                            otFrom = ""
+                            otTo = ""
+                            otType = OtTypeFilter.ALL
+                            otQuery = ""
+                        },
+                        onEditOt = onEditOt,
+                        onDeleteOtClick = { pendingDeleteOtId = it }
+                    )
+                }
+
+                ReportSection.LOANS -> {
+                    loansReportItems(
+                        state = state,
+                        filteredLoans = filteredLoans,
+                        loanFilter = loanFilter,
+                        loanQuery = loanQuery,
+                        guideExpanded = loanGuideExpanded,
+                        isBn = isBn,
+                        strings = strings,
+                        ext = ext,
+                        onFilterChange = { loanFilter = it },
+                        onQueryChange = { loanQuery = it },
+                        onClearFilters = {
+                            loanFilter = LoanReportFilter.ALL
+                            loanQuery = ""
+                        },
+                        onToggleGuide = { loanGuideExpanded = !loanGuideExpanded },
+                        onAddPayment = { paymentDialogLoan = it },
+                        onEditLoan = onEditLoan,
+                        onDeleteLoanClick = { pendingDeleteLoanId = it },
+                        onDeletePaymentClick = { pendingDeletePaymentId = it }
+                    )
+                }
+            }
+
+            item(key = "reports_footer", contentType = "footer") {
+                AppFooter(copyrightText = strings.copyrightNotice)
+            }
+        }
+    }
+
+    pendingDeleteOtId?.let { id ->
+        ConfirmActionDialog(
+            message = strings.deleteOtConfirm,
+            confirmLabel = strings.yes,
+            cancelLabel = strings.cancel,
+            onConfirm = { onDeleteOt(id) },
+            onDismiss = { pendingDeleteOtId = null }
+        )
+    }
+
+    paymentDialogLoan?.let { target ->
+        ReportAddLoanPaymentDialog(
+            loan = target,
+            strings = strings,
+            onSave = { amt, date, note ->
+                val clamped = if (amt > target.remainingAmount) {
+                    onShowMessage(strings.clampedPaymentMsg)
+                    target.remainingAmount
+                } else amt
+                onAddLoanPayment(target.data.loan.id, clamped, date, note)
+                paymentDialogLoan = null
+            },
+            onInvalid = { onShowMessage(strings.enterPaymentAmount) },
+            onDismiss = { paymentDialogLoan = null }
+        )
+    }
+
+    pendingDeleteLoanId?.let { id ->
+        ConfirmActionDialog(
+            message = strings.deleteLoanConfirm,
+            confirmLabel = strings.yes,
+            cancelLabel = strings.cancel,
+            onConfirm = { onDeleteLoan(id) },
+            onDismiss = { pendingDeleteLoanId = null }
+        )
+    }
+
+    pendingDeletePaymentId?.let { pid ->
+        ConfirmActionDialog(
+            message = strings.deletePaymentConfirm,
+            confirmLabel = strings.yes,
+            cancelLabel = strings.cancel,
+            onConfirm = { onDeleteLoanPayment(pid) },
+            onDismiss = { pendingDeletePaymentId = null }
+        )
+    }
+}
+
+@Composable
+private fun ReportSectionSwitcher(
+    activeSection: ReportSection,
+    strings: AppStrings,
+    monthsCount: Int,
+    otCount: Int,
+    loansCount: Int,
+    isBn: Boolean,
+    onSelectSection: (ReportSection) -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    val switcherShape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .softRoundedShadow(20.dp, ext.glassShadowSpot, 6.dp, if (ext.isDark) 0.25f else 0.07f, 2.dp)
+            .clip(switcherShape)
+            .background(softGlassCardBrush(ext.isDark))
+            .border(1.dp, softGlassRimBrush(ext.isDark), switcherShape)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        val items = listOf(
+            Triple(ReportSection.MONTHS, strings.reportMonthsTab, monthsCount) to "reports_tab_months",
+            Triple(ReportSection.OT, strings.reportOtTab, otCount) to "reports_tab_ot",
+            Triple(ReportSection.LOANS, strings.reportLoansTab, loansCount) to "reports_tab_loans"
+        )
+        items.forEach { (meta, tag) ->
+            val (sec, title, count) = meta
+            val selected = sec == activeSection
+            val countStr = if (isBn) FinanceCalculator.toBanglaDigits(count.toString()) else count.toString()
+            val pillShape = RoundedCornerShape(15.dp)
+            val bg = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+            val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(pillShape)
+                    .background(bg)
+                    .clickable { onSelectSection(sec) }
+                    .padding(vertical = 10.dp, horizontal = 6.dp)
+                    .testTag(tag),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "$title ($countStr)",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+private fun LazyListScope.monthsReportItems(
+    state: FinanceDashboardState,
+    filteredMonths: List<MonthComputed>,
+    filteredDonutBreakdown: List<com.example.domain.model.CategoryBreakdown>,
+    availableYears: List<String>,
+    monthPeriod: MonthPeriodFilter,
+    monthYear: String?,
+    monthStatus: MonthStatusFilter,
+    monthQuery: String,
+    showInsights: Boolean,
+    isBn: Boolean,
+    strings: AppStrings,
+    ext: com.example.ui.theme.FinanceExtendedColors,
+    onPeriodChange: (MonthPeriodFilter) -> Unit,
+    onYearChange: (String?) -> Unit,
+    onStatusChange: (MonthStatusFilter) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onClearFilters: () -> Unit,
+    onToggleInsights: () -> Unit,
+    onOpenMonth: (String) -> Unit,
+    onExportCsvClick: () -> Unit
+) {
+    val hasActiveFilter = monthPeriod != MonthPeriodFilter.ALL ||
+        monthYear != null ||
+        monthStatus != MonthStatusFilter.ALL ||
+        monthQuery.isNotBlank()
+
+    item(key = "rep_months_filter", contentType = "filter") {
+        WarmCard {
+            CardSectionHeader(
+                icon = Icons.Rounded.FilterList,
+                title = strings.filtersLabel,
+                trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (hasActiveFilter) {
+                            TextButton(
+                                onClick = onClearFilters,
+                                modifier = Modifier.testTag("clear_month_filters_button")
+                            ) {
+                                Text(strings.clearFilters)
+                            }
+                        }
+                        IconButton(onClick = onExportCsvClick, modifier = Modifier.testTag("reports_export_csv_button")) {
+                            Icon(Icons.Rounded.Download, contentDescription = strings.exportCsv, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(
+                        selected = monthPeriod == MonthPeriodFilter.ALL,
+                        onClick = { onPeriodChange(MonthPeriodFilter.ALL) },
+                        label = { Text(strings.allMonths) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = monthPeriod == MonthPeriodFilter.LAST_3,
+                        onClick = { onPeriodChange(MonthPeriodFilter.LAST_3) },
+                        label = { Text(strings.last3Months) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = monthPeriod == MonthPeriodFilter.LAST_6,
+                        onClick = { onPeriodChange(MonthPeriodFilter.LAST_6) },
+                        label = { Text(strings.last6Months) }
+                    )
+                }
+                if (availableYears.size > 1) {
+                    items(availableYears) { yr ->
+                        val yrLabel = if (isBn) FinanceCalculator.toBanglaDigits(yr) else yr
+                        FilterChip(
+                            selected = monthYear == yr,
+                            onClick = { onYearChange(if (monthYear == yr) null else yr) },
+                            label = { Text(yrLabel) }
+                        )
+                    }
+                }
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                val statusChips = listOf(
+                    MonthStatusFilter.ALL to strings.all,
+                    MonthStatusFilter.TRACKED to strings.trackedOnly,
+                    MonthStatusFilter.SURPLUS to strings.surplusOnly,
+                    MonthStatusFilter.DEFICIT to strings.deficitOnly
+                )
+                statusChips.forEach { (st, lbl) ->
+                    FilterChip(
+                        selected = monthStatus == st,
+                        onClick = { onStatusChange(st) },
+                        label = { Text(lbl) }
+                    )
+                }
+            }
+            GlassTextField(
+                value = monthQuery,
+                onValueChange = onQueryChange,
+                placeholder = strings.searchMonthHint,
+                leadingIcon = Icons.Rounded.Search,
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .testTag("reports_month_search")
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = strings.showingCount(filteredMonths.size, state.months.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.mutedText
+            )
+        }
+    }
+
+    if (filteredMonths.isEmpty()) {
+        item(key = "rep_months_empty", contentType = "empty") {
+            WarmCard {
+                Text(strings.noMonthsMatch, style = MaterialTheme.typography.bodyMedium, color = ext.mutedText)
+                if (hasActiveFilter) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = onClearFilters, shape = RoundedCornerShape(999.dp)) {
+                        Text(strings.showAll)
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    item(key = "rep_months_hero", contentType = "hero") {
+        val tracked = filteredMonths.filter { it.tracked }
+        val totalSaved = tracked.sumOf { it.netSurplus }
+        val totalIncome = filteredMonths.sumOf { it.income }
+        val totalExp = tracked.sumOf { it.totalExpenses }
+        val totalOt = filteredMonths.sumOf { it.otPay + it.tiffinTotal + it.nightTotal }
+        EspressoHeroCard(
+            kicker = "${strings.reportMonthsTab} · ${strings.showingCount(filteredMonths.size, state.months.size)}",
+            amountText = FinanceCalculator.formatTaka(totalSaved, isBn),
+            isNegative = totalSaved < 0,
+            pillText = strings.monthsTrackedPill(tracked.size, filteredMonths.size)
+        ) {
+            HeroChip(strings.income, FinanceCalculator.formatTaka(totalIncome, isBn))
+            HeroChip(strings.expenses, FinanceCalculator.formatTaka(totalExp, isBn))
+            HeroChip(strings.otTotal, FinanceCalculator.formatTaka(totalOt, isBn))
+        }
+    }
+
+    item(key = "rep_months_charts", contentType = "charts") {
+        val chartLabels = filteredMonths.map { strings.shortMonthLabel(it.record.monthId) }
+        val chartIncomes = filteredMonths.map { it.income }
+        val chartExpenses = filteredMonths.map { it.totalExpenses }
+        val donutSlices = filteredDonutBreakdown.map { cb ->
+            val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
+            title to cb.amount
+        }
+        val totalSpentText = FinanceCalculator.formatTaka(filteredDonutBreakdown.sumOf { it.amount }, isBn)
+
+        AdaptiveTwoColumn(
+            first = {
+                WarmCard {
+                    CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.incomeVsExpenses)
+                    IncomeExpenseBarChart(
+                        labels = chartLabels,
+                        incomes = chartIncomes,
+                        expenses = chartExpenses,
+                        isBengali = isBn
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ReportLegendDot(color = BurgundyDeep, label = strings.income)
+                        ReportLegendDot(color = RoseTerracotta, label = strings.expenses)
+                    }
+                }
+            },
+            second = {
+                WarmCard {
+                    CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
+                    SpendingDonutChart(
+                        slices = donutSlices,
+                        totalSpentText = totalSpentText,
+                        spentLabel = strings.spent,
+                        isBengali = isBn
+                    )
+                }
+            }
+        )
+    }
+
+    item(key = "rep_months_insights", contentType = "insights") {
+        val ov = state.overview
+        val smart = ov.smartMetrics
+        WarmCard(animateSize = true) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggleInsights() },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = strings.insights,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = if (showInsights) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = ext.mutedText
+                )
+            }
+            AnimatedVisibility(visible = showInsights) {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    ov.bestMonth?.let { best ->
+                        ReportInsightBanner(
+                            icon = Icons.Rounded.EmojiEvents,
+                            iconTint = ext.positive,
+                            text = if (isBn) {
+                                "সেরা মাস: ${strings.monthLabel(best.record.monthId)} (${FinanceCalculator.formatTaka(best.netSurplus, true)} সঞ্চয়)"
+                            } else {
+                                "Best month: ${strings.monthLabel(best.record.monthId)} saved ${FinanceCalculator.formatTaka(best.netSurplus, false)}."
+                            }
+                        )
+                    }
+                    ov.worstMonth?.let { worst ->
+                        ReportInsightBanner(
+                            icon = Icons.Rounded.Warning,
+                            iconTint = ext.negative,
+                            text = if (isBn) {
+                                "সবচেয়ে কঠিন মাস: ${strings.monthLabel(worst.record.monthId)} (${FinanceCalculator.formatTaka(worst.netSurplus, true)})"
+                            } else {
+                                "Toughest month: ${strings.monthLabel(worst.record.monthId)} (${FinanceCalculator.formatTaka(worst.netSurplus, false)})."
+                            }
+                        )
+                    }
+                    if (ov.otMonthCount > 0) {
+                        ReportInsightBanner(
+                            icon = Icons.Rounded.Schedule,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            text = if (isBn) {
+                                "যেসব মাসে ওটি করেছেন, সেখানে গড়ে ${strings.hoursUnit(ov.avgOtHoursPerOtMonth)}। এক মাসে সর্বোচ্চ ${FinanceCalculator.formatTaka(ov.maxOtPaySingleMonth, true)} পর্যন্ত।"
+                            } else {
+                                "OT averages ${FinanceCalculator.formatNumber(ov.avgOtHoursPerOtMonth, false, 0)} hrs in months you worked it, adding up to ${FinanceCalculator.formatTaka(ov.maxOtPaySingleMonth, false)} in one month."
+                            }
+                        )
+                    }
+                    if (ov.rentShareOfIncome > 0.0) {
+                        val pct = (ov.rentShareOfIncome * 100).toInt()
+                        ReportInsightBanner(
+                            icon = Icons.Rounded.Home,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            text = if (isBn) {
+                                "হিসাবকৃত মাসগুলোতে আয়ের ${FinanceCalculator.toBanglaDigits(pct.toString())}% গেছে বাড়ি ভাড়ায়।"
+                            } else {
+                                "House rent took $pct% of income in tracked months."
+                            }
+                        )
+                    }
+                    smart.currentMonthExpenseDeltaPct?.let { delta ->
+                        val absStr = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
+                        ReportInsightBanner(
+                            icon = if (delta <= 0) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
+                            iconTint = if (delta <= 0) ext.positive else ext.negative,
+                            text = if (isBn) {
+                                if (delta <= 0) "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr কমেছে।" else "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr বেড়েছে।"
+                            } else {
+                                if (delta <= 0) "Latest tracked month spending dropped $absStr vs prior month." else "Latest tracked month spending rose $absStr vs prior month."
+                            }
+                        )
+                    }
+                    ReportInsightBanner(
+                        icon = Icons.Rounded.Info,
+                        iconTint = ext.mutedText,
+                        text = strings.noExpensesNote
+                    )
+                }
+            }
+        }
+    }
+
+    item(key = "rep_months_breakdown_header", contentType = "section_header") {
+        WarmCard {
+            CardSectionHeader(
+                icon = Icons.Rounded.CalendarMonth,
+                title = strings.reportMonthlyCards,
+                trailing = { ReportSmallTag(filteredMonths.size.let { if (isBn) FinanceCalculator.toBanglaDigits(it.toString()) else it.toString() }) }
+            )
+        }
+    }
+
+    items(
+        items = filteredMonths.reversed(),
+        key = { "rep_month_${it.record.monthId}" },
+        contentType = { "month_report_card" }
+    ) { m ->
+        MonthReportCard(
+            m = m,
+            strings = strings,
+            isBn = isBn,
+            onOpen = { onOpenMonth(m.record.monthId) }
+        )
+    }
+
+    item(key = "rep_months_table", contentType = "monthly_table") {
+        WarmCard {
+            CardSectionHeader(icon = Icons.Rounded.TableChart, title = strings.monthlyTable)
+            Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                Row(
+                    modifier = Modifier
+                        .width(540.dp)
+                        .padding(vertical = 6.dp)
+                ) {
+                    ReportTableCell(strings.month, weight = 1.25f, alignStart = true, isHeader = true)
+                    ReportTableCell(strings.navOt, weight = 0.7f, isHeader = true)
+                    ReportTableCell(strings.income, weight = 1f, isHeader = true)
+                    ReportTableCell(strings.expenses, weight = 1f, isHeader = true)
+                    ReportTableCell(strings.net, weight = 1f, isHeader = true)
+                    ReportTableCell(strings.inHand, weight = 1f, isHeader = true)
+                }
+                HorizontalDivider(color = ext.border)
+                filteredMonths.forEach { m ->
+                    Row(
+                        modifier = Modifier
+                            .width(540.dp)
+                            .clickable { onOpenMonth(m.record.monthId) }
+                            .padding(vertical = 9.dp)
+                    ) {
+                        ReportTableCell(strings.monthLabel(m.record.monthId), weight = 1.25f, alignStart = true, bold = true)
+                        ReportTableCell(strings.hoursUnit(m.otHours), weight = 0.7f)
+                        ReportTableCell(FinanceCalculator.formatTaka(m.income, isBn), weight = 1f)
+                        ReportTableCell(if (m.tracked) FinanceCalculator.formatTaka(m.totalExpenses, isBn) else "—", weight = 1f)
+                        ReportTableCell(
+                            if (m.tracked) FinanceCalculator.formatTaka(m.netSurplus, isBn) else "—",
+                            weight = 1f,
+                            color = if (!m.tracked) ext.mutedText else if (m.netSurplus >= 0) ext.positive else ext.negative
+                        )
+                        ReportTableCell(if (m.tracked) FinanceCalculator.formatTaka(m.closingBalance, isBn) else "—", weight = 1f)
+                    }
+                    HorizontalDivider(color = ext.border.copy(alpha = 0.6f))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MonthReportCard(
+    m: MonthComputed,
+    strings: AppStrings,
+    isBn: Boolean,
+    onOpen: () -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    val rec = m.record
+    val statusText = when {
+        m.tracked && m.netSurplus >= 0 -> strings.healthySurplus
+        m.tracked -> strings.deficit
+        else -> strings.noExpensesYet
+    }
+    val statusBg = when {
+        m.tracked && m.netSurplus >= 0 -> ext.positiveContainer
+        m.tracked -> ext.negativeContainer
+        else -> ext.glassInputBg
+    }
+    val statusFg = when {
+        m.tracked && m.netSurplus >= 0 -> ext.positive
+        m.tracked -> ext.negative
+        else -> ext.mutedText
+    }
+    WarmCard(onClick = onOpen) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings.monthLabel(rec.monthId),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                ReportBadgePill(text = statusText, bg = statusBg, fg = statusFg)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(strings.net, style = MaterialTheme.typography.labelSmall, color = ext.mutedText)
+                Text(
+                    text = if (m.tracked) FinanceCalculator.formatTaka(m.netSurplus, isBn) else "—",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = statusFg
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MiniStatBox(
+                label = strings.receivedLabel,
+                value = FinanceCalculator.formatTaka(m.income, isBn),
+                modifier = Modifier.weight(1f)
+            )
+            MiniStatBox(
+                label = strings.expenses,
+                value = if (m.tracked) FinanceCalculator.formatTaka(m.totalExpenses, isBn) else "—",
+                modifier = Modifier.weight(1f)
+            )
+            MiniStatBox(
+                label = strings.otTotal,
+                value = FinanceCalculator.formatTaka(m.otPay + m.tiffinTotal + m.nightTotal, isBn),
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (m.topCategoryAmount > 0.0 || rec.note.isNotBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (m.topCategoryAmount > 0.0) {
+                    val topName = if (m.topCategoryIsMisc) strings.miscellaneous else strings.fixedExpenseName(m.topCategoryKey!!)
+                    ReportSmallTag("${strings.topSpendCategory}: $topName (${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)})")
+                }
+                if (m.otHours > 0.0) {
+                    ReportSmallTag("${strings.navOt}: ${strings.hoursUnit(m.otHours)}")
+                }
+                if (rec.note.isNotBlank()) {
+                    ReportSmallTag(rec.note)
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${strings.earnedLabel}: ${FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)} · ${strings.inHand}: ${FinanceCalculator.formatTaka(m.closingBalance, isBn)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = ext.mutedText,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(onClick = onOpen, shape = RoundedCornerShape(999.dp)) {
+                Text("${strings.edit} ›")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+private fun LazyListScope.otReportItems(
+    state: FinanceDashboardState,
+    filteredOt: List<OtComputed>,
+    availableMonths: List<String>,
+    monthFilter: String?,
+    fromDate: String,
+    toDate: String,
+    typeFilter: OtTypeFilter,
+    query: String,
+    showCustomDates: Boolean,
+    isBn: Boolean,
+    strings: AppStrings,
+    ext: com.example.ui.theme.FinanceExtendedColors,
+    onMonthFilterChange: (String?) -> Unit,
+    onDateRangeChange: (String, String) -> Unit,
+    onTypeChange: (OtTypeFilter) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onToggleCustomDates: () -> Unit,
+    onClearFilters: () -> Unit,
+    onEditOt: (OtEntryEntity) -> Unit,
+    onDeleteOtClick: (Long) -> Unit
+) {
+    val cfg = state.config
+    val hasActiveFilter = monthFilter != null ||
+        fromDate.isNotEmpty() ||
+        toDate.isNotEmpty() ||
+        typeFilter != OtTypeFilter.ALL ||
+        query.isNotBlank()
+
+    item(key = "rep_ot_filter", contentType = "filter") {
+        WarmCard(animateSize = true) {
+            CardSectionHeader(
+                icon = Icons.Rounded.FilterList,
+                title = strings.filtersLabel,
+                trailing = {
+                    if (hasActiveFilter) {
+                        TextButton(onClick = onClearFilters, modifier = Modifier.testTag("clear_ot_filters_button")) {
+                            Text(strings.clearFilters)
+                        }
+                    }
+                }
+            )
+            if (availableMonths.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item {
+                        FilterChip(
+                            selected = monthFilter == null,
+                            onClick = { onMonthFilterChange(null) },
+                            label = { Text(strings.allMonths) }
+                        )
+                    }
+                    items(availableMonths) { mId ->
+                        FilterChip(
+                            selected = monthFilter == mId,
+                            onClick = { onMonthFilterChange(if (monthFilter == mId) null else mId) },
+                            label = { Text(strings.shortMonthLabel(mId)) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(vertical = 2.dp)
+            ) {
+                FilterChip(
+                    selected = fromDate.isEmpty() && toDate.isEmpty(),
+                    onClick = { onDateRangeChange("", "") },
+                    label = { Text(strings.all) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        val cal = Calendar.getInstance()
+                        val y = cal.get(Calendar.YEAR)
+                        val m = cal.get(Calendar.MONTH) + 1
+                        val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                        onDateRangeChange(
+                            "%04d-%02d-01".format(Locale.US, y, m),
+                            "%04d-%02d-%02d".format(Locale.US, y, m, lastDay)
+                        )
+                    },
+                    label = { Text(strings.thisMonth) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        onDateRangeChange(
+                            FinanceCalculator.daysAgoDateString(6),
+                            FinanceCalculator.currentDateString()
+                        )
+                    },
+                    label = { Text(strings.sevenDays) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        onDateRangeChange(
+                            FinanceCalculator.daysAgoDateString(29),
+                            FinanceCalculator.currentDateString()
+                        )
+                    },
+                    label = { Text(strings.thirtyDays) }
+                )
+                FilterChip(
+                    selected = showCustomDates,
+                    onClick = onToggleCustomDates,
+                    label = { Text("${strings.from} / ${strings.to}") }
+                )
+            }
+            AnimatedVisibility(visible = showCustomDates) {
+                Column(modifier = Modifier.padding(top = 4.dp)) {
+                    DatePickerFieldRow(
+                        icon = Icons.Rounded.CalendarMonth,
+                        label = strings.from,
+                        dateValue = fromDate,
+                        displayText = if (fromDate.isEmpty()) "—" else strings.formatShortDate(fromDate),
+                        onDateSelected = { onDateRangeChange(it, toDate) },
+                        clearable = true,
+                        onClear = { onDateRangeChange("", toDate) }
+                    )
+                    DatePickerFieldRow(
+                        icon = Icons.Rounded.CalendarMonth,
+                        label = strings.to,
+                        dateValue = toDate,
+                        displayText = if (toDate.isEmpty()) "—" else strings.formatShortDate(toDate),
+                        onDateSelected = { onDateRangeChange(fromDate, it) },
+                        clearable = true,
+                        onClear = { onDateRangeChange(fromDate, "") }
+                    )
+                }
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                val typeChips = listOf(
+                    OtTypeFilter.ALL to strings.all,
+                    OtTypeFilter.NIGHT_ONLY to strings.nightOnly,
+                    OtTypeFilter.TIFFIN_ONLY to strings.tiffinOnly,
+                    OtTypeFilter.ABSENT_ONLY to strings.absentOnly
+                )
+                typeChips.forEach { (tf, lbl) ->
+                    FilterChip(
+                        selected = typeFilter == tf,
+                        onClick = { onTypeChange(tf) },
+                        label = { Text(lbl) }
+                    )
+                }
+            }
+            GlassTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = strings.searchOtHint,
+                leadingIcon = Icons.Rounded.Search,
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .testTag("reports_ot_search")
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = strings.showingCount(filteredOt.size, state.otEntries.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.mutedText
+            )
+        }
+    }
+
+    if (filteredOt.isEmpty()) {
+        item(key = "rep_ot_empty", contentType = "empty") {
+            WarmCard {
+                Text(
+                    text = if (state.otEntries.isNotEmpty()) strings.noOtMatch else strings.noOtYet,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ext.mutedText
+                )
+                if (hasActiveFilter) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = onClearFilters, shape = RoundedCornerShape(999.dp)) {
+                        Text(strings.showAll)
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val absCount = filteredOt.count { it.entry.isAbsent }
+    val workDays = (filteredOt.size - absCount).coerceAtLeast(1)
+    val filtHours = filteredOt.sumOf { it.totalHours }
+    val filtPay = filtHours * cfg.otRate
+    val filtTif = filteredOt.sumOf { it.tiffinAmount }
+    val filtNgt = filteredOt.sumOf { it.nightAmount }
+    val filtTotal = filtPay + filtTif + filtNgt
+    val best = filteredOt.filter { !it.entry.isAbsent && it.totalHours > 0.0 }.maxByOrNull { it.totalHours }
+    val weekStart = FinanceCalculator.daysAgoDateString(6)
+    val hrs7 = state.otEntries.filter { it.entry.date >= weekStart }.sumOf { it.totalHours }
+    val nightDays = filteredOt.count { it.entry.hasNightOt && !it.entry.isAbsent }
+    val tiffinDaysCount = filteredOt.count { it.tiffinEligible && it.entry.hasTiffin }
+    val nightHrsSum = filteredOt.sumOf { if (it.entry.hasNightOt && !it.entry.isAbsent) it.entry.nightOtHours else 0.0 }
+    val chartItems = filteredOt.reversed().takeLast(14).map { item ->
+        Triple(strings.dayNumber(item.entry.date), item.totalHours, item.tiffinEligible)
+    }
+    val grouped = filteredOt.groupBy { it.entry.date.take(7) }.toSortedMap(compareByDescending { it })
+
+    item(key = "rep_ot_hero", contentType = "hero") {
+        val rangeStr = when {
+            monthFilter != null -> strings.monthLabel(monthFilter)
+            fromDate.isNotEmpty() || toDate.isNotEmpty() -> "${fromDate.ifEmpty { "…" }} → ${toDate.ifEmpty { "…" }}"
+            else -> strings.allTime
+        }
+        val countStr = if (isBn) FinanceCalculator.toBanglaDigits(filteredOt.size.toString()) else filteredOt.size.toString()
+        val absStr = if (isBn) FinanceCalculator.toBanglaDigits(absCount.toString()) else absCount.toString()
+        EspressoHeroCard(
+            kicker = "${strings.otAccount} · $rangeStr",
+            amountText = FinanceCalculator.formatTaka(filtTotal, isBn),
+            isNegative = false,
+            pillText = "$countStr · ${strings.hoursUnit(filtHours)}" + if (absCount > 0) " · 🚫 $absStr" else ""
+        ) {
+            HeroChip(strings.otPay, FinanceCalculator.formatTaka(filtPay, isBn))
+            HeroChip(strings.tiffinBill, FinanceCalculator.formatTaka(filtTif, isBn))
+            HeroChip(strings.nightBill, FinanceCalculator.formatTaka(filtNgt, isBn))
+        }
+    }
+
+    item(key = "rep_ot_summary_charts", contentType = "summary_charts") {
+        val nightDaysStr = if (isBn) FinanceCalculator.toBanglaDigits(nightDays.toString()) else nightDays.toString()
+        val tiffinDaysStr = if (isBn) FinanceCalculator.toBanglaDigits(tiffinDaysCount.toString()) else tiffinDaysCount.toString()
+
+        AdaptiveTwoColumn(
+            first = {
+                WarmCard {
+                    CardSectionHeader(icon = Icons.Rounded.Insights, title = strings.smartSummary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MiniStatBox(strings.avgPerDay, strings.hoursUnit(filtHours / workDays), modifier = Modifier.weight(1f))
+                        MiniStatBox(
+                            strings.bestDay,
+                            best?.let { "${strings.hoursUnit(it.totalHours)} · ${strings.dayNumber(it.entry.date)}" } ?: "—",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MiniStatBox(strings.nightDaysHours, "$nightDaysStr · ${strings.hoursUnit(nightHrsSum)}", modifier = Modifier.weight(1f))
+                        MiniStatBox(strings.tiffinDays, tiffinDaysStr, modifier = Modifier.weight(1f))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MiniStatBox(strings.last7Days, strings.hoursUnit(hrs7), modifier = Modifier.weight(1f))
+                        MiniStatBox(strings.avgEarnedDay, FinanceCalculator.formatTaka(filtTotal / workDays, isBn), modifier = Modifier.weight(1f))
+                    }
+                }
+            },
+            second = {
+                WarmCard {
+                    CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.dailyHours)
+                    DailyOtHoursChart(items = chartItems, isBengali = isBn)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(BurgundyMid))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.noTiffin, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(ChampagnePeach))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.tiffinDay, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    item(key = "rep_ot_by_month", contentType = "by_month") {
+        WarmCard {
+            CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.byMonth)
+            grouped.forEach { (mId, list) ->
+                val sumH = list.sumOf { it.totalHours }
+                val sumAmt = list.sumOf { it.totalAmount }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onMonthFilterChange(if (monthFilter == mId) null else mId) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(strings.monthLabel(mId), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text("${list.size} · ${strings.hoursUnit(sumH)}", style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                    }
+                    Text(FinanceCalculator.formatTaka(sumAmt, isBn), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                HorizontalDivider(color = ext.border.copy(alpha = 0.5f))
+            }
+        }
+    }
+
+    item(key = "rep_ot_entries_header", contentType = "section_header") {
+        WarmCard {
+            val totalEntriesText = if (isBn) FinanceCalculator.toBanglaDigits(filteredOt.size.toString()) else filteredOt.size.toString()
+            CardSectionHeader(
+                icon = Icons.Rounded.FormatListBulleted,
+                title = strings.entries,
+                trailing = { ReportSmallTag(totalEntriesText) }
+            )
+        }
+    }
+
+    items(
+        items = filteredOt,
+        key = { "rep_ot_${it.entry.id}" },
+        contentType = { "ot_entry" }
+    ) { item ->
+        ReportOtEntryCard(
+            item = item,
+            strings = strings,
+            isBn = isBn,
+            onEdit = { onEditOt(item.entry) },
+            onDelete = { onDeleteOtClick(item.entry.id) }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReportOtEntryCard(
+    item: OtComputed,
+    strings: AppStrings,
+    isBn: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    val e = item.entry
+    WarmCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 48.dp, height = 52.dp)
+                    .softRoundedShadow(14.dp, BurgundyDeep, 5.dp, if (ext.isDark) 0.26f else 0.11f, 2.dp)
+                    .clip(ReportOtBadgeShape)
+                    .background(ReportOtBadgeGradient)
+                    .border(0.9.dp, ChampagnePeach.copy(alpha = 0.45f), ReportOtBadgeShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = strings.dayNumber(e.date),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ChampagneBright,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = strings.dayOfWeek(e.date),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChampagnePeach
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (e.isAbsent) "🚫 ${strings.absentThatDay}" else strings.hoursUnit(item.totalHours),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = strings.monthLabel(e.date.take(7)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ext.mutedText
+                )
+                if ((e.hasNightOt && !e.isAbsent) || (item.tiffinEligible && e.hasTiffin) || e.note.isNotBlank()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 4.dp)
+                    ) {
+                        if (e.hasNightOt && !e.isAbsent) {
+                            ReportSmallTag("🌙 ${strings.hoursUnit(e.nightOtHours)}")
+                        }
+                        if (item.tiffinEligible && e.hasTiffin) {
+                            ReportSmallTag("🍱 ${FinanceCalculator.formatTaka(item.tiffinAmount, isBn)}")
+                        }
+                        if (e.note.isNotBlank()) {
+                            ReportSmallTag(e.note)
+                        }
+                    }
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = FinanceCalculator.formatTaka(item.totalAmount, isBn),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Rounded.Edit, contentDescription = strings.edit, modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = ext.negative, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+private fun LazyListScope.loansReportItems(
+    state: FinanceDashboardState,
+    filteredLoans: List<LoanComputed>,
+    loanFilter: LoanReportFilter,
+    loanQuery: String,
+    guideExpanded: Boolean,
+    isBn: Boolean,
+    strings: AppStrings,
+    ext: com.example.ui.theme.FinanceExtendedColors,
+    onFilterChange: (LoanReportFilter) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onClearFilters: () -> Unit,
+    onToggleGuide: () -> Unit,
+    onAddPayment: (LoanComputed) -> Unit,
+    onEditLoan: (LoanEntity) -> Unit,
+    onDeleteLoanClick: (Long) -> Unit,
+    onDeletePaymentClick: (Long) -> Unit
+) {
+    val hasActiveFilter = loanFilter != LoanReportFilter.ALL || loanQuery.isNotBlank()
+
+    item(key = "rep_loans_filter", contentType = "filter") {
+        WarmCard {
+            CardSectionHeader(
+                icon = Icons.Rounded.FilterList,
+                title = strings.filtersLabel,
+                trailing = {
+                    if (hasActiveFilter) {
+                        TextButton(onClick = onClearFilters, modifier = Modifier.testTag("clear_loan_filters_button")) {
+                            Text(strings.clearFilters)
+                        }
+                    }
+                }
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val chips = listOf(
+                    LoanReportFilter.ALL to strings.all,
+                    LoanReportFilter.TOOK to strings.iTook,
+                    LoanReportFilter.GAVE to strings.iGave,
+                    LoanReportFilter.OPEN to strings.openStatus,
+                    LoanReportFilter.SETTLED to strings.settled,
+                    LoanReportFilter.OVERDUE to (if (isBn) "মেয়াদোত্তীর্ণ" else "Overdue")
+                )
+                chips.forEach { (key, label) ->
+                    FilterChip(
+                        selected = loanFilter == key,
+                        onClick = { onFilterChange(key) },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            GlassTextField(
+                value = loanQuery,
+                onValueChange = onQueryChange,
+                placeholder = strings.searchLoanHint,
+                leadingIcon = Icons.Rounded.Search,
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .testTag("reports_loan_search")
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = strings.showingCount(filteredLoans.size, state.loans.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.mutedText
+            )
+        }
+    }
+
+    val youOwe = filteredLoans.filter { !it.isSettled && it.data.loan.direction == "TOOK" }.sumOf { it.remainingAmount }
+    val youGet = filteredLoans.filter { !it.isSettled && it.data.loan.direction == "GAVE" }.sumOf { it.remainingAmount }
+    val net = youGet - youOwe
+    val openCount = filteredLoans.count { !it.isSettled }
+
+    item(key = "rep_loans_hero", contentType = "hero") {
+        val pill = when {
+            openCount == 0 -> strings.allClear
+            net > 0 -> strings.youWillGetMore
+            net < 0 -> strings.youOweMore
+            else -> strings.even
+        }
+        EspressoHeroCard(
+            kicker = "${strings.loanAccount} · ${strings.showingCount(filteredLoans.size, state.loans.size)}",
+            amountText = FinanceCalculator.formatTaka(net, isBn),
+            isNegative = net < 0,
+            pillText = pill
+        ) {
+            HeroChip(strings.youOwe, FinanceCalculator.formatTaka(youOwe, isBn))
+            HeroChip(strings.youWillGet, FinanceCalculator.formatTaka(youGet, isBn))
+            HeroChip(
+                strings.openLoans,
+                if (isBn) FinanceCalculator.toBanglaDigits(openCount.toString()) else openCount.toString()
+            )
+        }
+    }
+
+    if (filteredLoans.isEmpty()) {
+        item(key = "rep_loans_empty", contentType = "empty") {
+            WarmCard {
+                Text(
+                    text = if (state.loans.isNotEmpty()) strings.noLoansMatch else strings.noLoansYet,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ext.mutedText
+                )
+                if (hasActiveFilter) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = onClearFilters, shape = RoundedCornerShape(999.dp)) {
+                        Text(strings.showAll)
+                    }
+                }
+            }
+        }
+    } else {
+        items(
+            items = filteredLoans,
+            key = { "rep_loan_${it.data.loan.id}" },
+            contentType = { "loan_card" }
+        ) { item ->
+            ReportLoanItemCard(
+                item = item,
+                strings = strings,
+                onAddPayment = { onAddPayment(item) },
+                onEdit = { onEditLoan(item.data.loan) },
+                onDelete = { onDeleteLoanClick(item.data.loan.id) },
+                onDeletePayment = onDeletePaymentClick
+            )
+        }
+    }
+
+    if (state.loanMonthlyCash.isNotEmpty()) {
+        item(key = "rep_loans_monthly_cash", contentType = "cash_table") {
+            WarmCard {
+                CardSectionHeader(icon = Icons.Rounded.CalendarMonth, title = strings.loanCashByMonth)
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(strings.month, style = MaterialTheme.typography.labelMedium, color = ext.mutedText, modifier = Modifier.weight(1.3f))
+                    Text(strings.cashIn, style = MaterialTheme.typography.labelMedium, color = ext.mutedText, modifier = Modifier.weight(1f))
+                    Text(strings.cashOut, style = MaterialTheme.typography.labelMedium, color = ext.mutedText, modifier = Modifier.weight(1f))
+                    Text(strings.net, style = MaterialTheme.typography.labelMedium, color = ext.mutedText, modifier = Modifier.weight(1f))
+                }
+                HorizontalDivider(color = ext.border)
+                state.loanMonthlyCash.forEach { mc ->
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                        Text(strings.monthLabel(mc.monthId), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.3f))
+                        Text(FinanceCalculator.formatTaka(mc.cashIn, isBn), style = MaterialTheme.typography.bodySmall, color = ext.positive, modifier = Modifier.weight(1f))
+                        Text(FinanceCalculator.formatTaka(mc.cashOut, isBn), style = MaterialTheme.typography.bodySmall, color = ext.negative, modifier = Modifier.weight(1f))
+                        Text(FinanceCalculator.formatTaka(mc.net, isBn), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    }
+                    HorizontalDivider(color = ext.border.copy(alpha = 0.5f))
+                }
+            }
+        }
+    }
+
+    item(key = "rep_loans_guide", contentType = "guide") {
+        WarmCard(animateSize = true) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggleGuide() },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = strings.howCounted,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = if (guideExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = ext.mutedText
+                )
+            }
+            AnimatedVisibility(visible = guideExpanded) {
+                Column(
+                    modifier = Modifier.padding(top = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val bullets = if (isBn) {
+                        listOf(
+                            "বাকি = ঋণের পরিমাণ − এখন পর্যন্ত সব পরিশোধ।",
+                            "আপনার দেনা = যেসব ঋণ নিয়েছেন তার মোট বাকি।",
+                            "আপনি পাবেন = যেসব ঋণ দিয়েছেন তার মোট বাকি।",
+                            "নিট = আপনি পাবেন − আপনার দেনা।",
+                            "ঋণের টাকা যে মাসে লেনদেন হয়েছে সে মাসের হিসাবে যোগ বা বাদ হয়।"
+                        )
+                    } else {
+                        listOf(
+                            "Remaining = loan amount − all payments made so far.",
+                            "You owe = total remaining of the loans you took.",
+                            "You will get = total remaining of the loans you gave.",
+                            "Net = You will get − You owe.",
+                            "Loan cash is added to or deducted from the month it happened in."
+                        )
+                    }
+                    bullets.forEach { b ->
+                        Text("• $b", style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReportLoanItemCard(
+    item: LoanComputed,
+    strings: AppStrings,
+    onAddPayment: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onDeletePayment: (Long) -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    val isBn = strings.isBengali
+    val loan = item.data.loan
+    val pays = remember(item.data.payments) { item.data.payments.sortedByDescending { it.date } }
+    var paysExpanded by remember { mutableStateOf(false) }
+
+    WarmCard(animateSize = true) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = loan.personName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    ReportBadgePill(
+                        text = if (loan.direction == "TOOK") "📥 ${strings.borrowed}" else "📤 ${strings.lent}",
+                        bg = ext.softSurface,
+                        fg = MaterialTheme.colorScheme.primary
+                    )
+                    if (item.isSettled) {
+                        ReportBadgePill("✓ ${strings.settled}", ext.positiveContainer, ext.positive)
+                    } else {
+                        item.daysUntilDue?.let { dDays ->
+                            if (dDays < 0) {
+                                ReportBadgePill("⚠️ ${strings.dueInDaysLabel(dDays)}", ext.negativeContainer, ext.negative)
+                            } else if (dDays <= 7) {
+                                ReportBadgePill("⏰ ${strings.dueInDaysLabel(dDays)}", ChampagnePeach.copy(alpha = 0.72f), BurgundyDeep)
+                            }
+                        }
+                        if (item.monthsLeftEstimate > 0) {
+                            ReportBadgePill(strings.estMonthsLeftLabel(item.monthsLeftEstimate), ext.softSurface, ext.mutedText)
+                        }
+                    }
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(strings.remaining, style = MaterialTheme.typography.labelSmall, color = ext.mutedText)
+                Text(
+                    text = FinanceCalculator.formatTaka(item.remainingAmount, isBn),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (item.isSettled) MaterialTheme.colorScheme.onSurface else if (loan.direction == "TOOK") ext.negative else ext.positive
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        LinearProgressIndicator(
+            progress = { item.progressFraction },
+            color = if (ext.isDark) ext.champagne else BurgundyDeep,
+            trackColor = ext.border,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(6.dp))
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        val duePart = loan.dueDate?.let { " · ${strings.due} ${strings.formatShortDate(it)}" } ?: ""
+        Text(
+            text = "${strings.paid} ${FinanceCalculator.formatTaka(item.paidAmount, isBn)} / ${FinanceCalculator.formatTaka(loan.amount, isBn)} · ${strings.formatShortDate(loan.date)}$duePart",
+            style = MaterialTheme.typography.bodySmall,
+            color = ext.mutedText
+        )
+        if (loan.note.isNotBlank()) {
+            Text(loan.note, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+        }
+
+        if (pays.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "${strings.payments} (${pays.size})",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clickable { paysExpanded = !paysExpanded }
+                    .padding(vertical = 4.dp)
+            )
+            AnimatedVisibility(visible = paysExpanded) {
+                Column {
+                    pays.forEach { p ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = strings.formatShortDate(p.date) + if (p.note.isNotBlank()) " · ${p.note}" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(FinanceCalculator.formatTaka(p.amount, isBn), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                            IconButton(onClick = { onDeletePayment(p.id) }, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete payment", tint = ext.negative, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!item.isSettled) {
+                Button(
+                    onClick = onAddPayment,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text("+ ${strings.addPayment}")
+                }
+            }
+            OutlinedButton(onClick = onEdit, shape = RoundedCornerShape(12.dp)) {
+                Text(strings.edit)
+            }
+            OutlinedButton(onClick = onDelete, shape = RoundedCornerShape(12.dp)) {
+                Icon(Icons.Rounded.Delete, contentDescription = "Delete loan", tint = ext.negative, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportAddLoanPaymentDialog(
+    loan: LoanComputed,
+    strings: AppStrings,
+    onSave: (Double, String, String) -> Unit,
+    onInvalid: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    var payAmt by remember { mutableDoubleStateOf(0.0) }
+    var payDate by remember { mutableStateOf(FinanceCalculator.currentDateString()) }
+    var payNote by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
+        containerColor = ext.glassDialogBg,
+        tonalElevation = 0.dp,
+        title = { Text(strings.addPayment) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "${loan.data.loan.personName} · ${strings.remaining} ${FinanceCalculator.formatTaka(loan.remainingAmount, strings.isBengali)}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                NumericInputRow(
+                    icon = Icons.Rounded.Payments,
+                    label = strings.amount,
+                    value = payAmt,
+                    onValueChange = { payAmt = it }
+                )
+                DatePickerFieldRow(
+                    icon = Icons.Rounded.CalendarMonth,
+                    label = strings.date,
+                    dateValue = payDate,
+                    displayText = strings.formatShortDate(payDate),
+                    onDateSelected = { payDate = it }
+                )
+                GlassTextField(
+                    value = payNote,
+                    onValueChange = { payNote = it },
+                    placeholder = strings.noteOptional,
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = { payAmt = loan.remainingAmount },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("✓ ${strings.fullRemaining}")
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (payAmt <= 0.0) onInvalid() else onSave(payAmt, payDate, payNote.trim())
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = RoundedCornerShape(999.dp)
+            ) {
+                Text(strings.savePayment)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(strings.cancel) }
+        }
+    )
+}
+
+@Composable
+private fun ReportBadgePill(text: String, bg: Color, fg: Color) {
+    val ext = LocalFinanceColors.current
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(0.6.dp, softGlassRimBrush(ext.isDark))
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = fg,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun ReportSmallTag(text: String) {
+    val ext = LocalFinanceColors.current
+    Surface(
+        color = ext.glassInputBg,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(0.7.dp, softGlassRimBrush(ext.isDark))
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun ReportLegendDot(color: Color, label: String) {
+    val ext = LocalFinanceColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(color)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
+    }
+}
+
+@Composable
+private fun ReportInsightBanner(
+    icon: ImageVector,
+    iconTint: Color,
+    text: String
+) {
+    val ext = LocalFinanceColors.current
+    val bannerShape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .softRoundedShadow(16.dp, ext.glassShadowSpot, 4.dp, if (ext.isDark) 0.20f else 0.06f, 2.dp)
+            .clip(bannerShape)
+            .background(softInnerGlassBrush(ext.isDark))
+            .border(0.9.dp, softGlassRimBrush(ext.isDark), bannerShape)
+            .padding(12.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun RowScope.ReportTableCell(
+    text: String,
+    weight: Float,
+    alignStart: Boolean = false,
+    isHeader: Boolean = false,
+    bold: Boolean = false,
+    color: Color = MaterialTheme.colorScheme.onSurface
+) {
+    val ext = LocalFinanceColors.current
+    Text(
+        text = text,
+        style = if (isHeader) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+        fontWeight = if (isHeader || bold) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (isHeader) ext.mutedText else color,
+        textAlign = if (alignStart) TextAlign.Start else TextAlign.End,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .weight(weight)
+            .padding(horizontal = 4.dp)
+    )
+}

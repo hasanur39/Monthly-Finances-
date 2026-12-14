@@ -62,6 +62,8 @@ data class GitHubReleaseDto(
 
 object AppUpdateChecker {
 
+    const val DEFAULT_GITHUB_REPO = "hasanur39/Monthly-Finances-"
+
     private val repoSegmentRegex = Regex("^[A-Za-z0-9_.-]+$")
     private val embeddedVersionRegex = Regex("""(\d+(?:\.\d+)+)""")
     private const val MAX_RESPONSE_BYTES = 512 * 1024

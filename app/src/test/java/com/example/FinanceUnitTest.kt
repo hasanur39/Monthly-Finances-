@@ -32,6 +32,7 @@ class FinanceUnitTest {
         assertTrue(parsed.isSuccess)
         val payload = parsed.getOrThrow()
         assertEquals("Rahim", payload.config.name)
+        assertTrue(payload.config.onboardingCompleted)
         assertEquals("bn", payload.config.languageCode)
         assertEquals(1500.0, payload.months[0].month.wifeExpense, 0.001)
         assertEquals(1, payload.otEntries.size)
@@ -151,6 +152,7 @@ class FinanceUnitTest {
         val json = BackupManager.exportToJson(snapshot)
         val parsed = BackupManager.parseAndValidateBackup(json).getOrThrow()
         assertEquals("Amina", parsed.config.name)
+        assertTrue(parsed.config.onboardingCompleted)
         assertEquals("bn", parsed.config.languageCode)
         assertEquals(500.0, parsed.months[0].month.attendanceBonus, 0.001)
         assertEquals(350.0, parsed.months[0].month.tiffinBonus, 0.001)
@@ -238,6 +240,7 @@ class FinanceUnitTest {
     @Test
     fun `github update checker normalizes repo inputs compares versions and parses apk release asset`() {
         val checker = com.example.data.update.AppUpdateChecker
+        assertEquals("hasanur39/Monthly-Finances-", checker.normalizeGitHubRepo(checker.DEFAULT_GITHUB_REPO))
         assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("hasanur/my-finances"))
         assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("https://github.com/hasanur/my-finances.git"))
         assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("https://github.com/hasanur/my-finances/releases"))
@@ -274,5 +277,65 @@ class FinanceUnitTest {
         assertEquals("v1.0.12", parsed!!.tagName)
         assertEquals("1.0.12", parsed.versionName)
         assertEquals("https://github.com/hasanur/my-finances/releases/download/v1.0.12/My-Finances-v1.0.12.apk", parsed.downloadUrl)
+    }
+
+    @Test
+    fun `report filters filter months ot entries loans and recompute category breakdowns`() {
+        val config = UserConfigEntity(
+            basicSalary = 12000.0,
+            houseAllowance = 6000.0,
+            medicalAllowance = 0.0,
+            travelAllowance = 0.0,
+            foodAllowance = 0.0,
+            otRate = 100.0,
+            dutyStartTime = "08:00",
+            dutyEndTime = "16:00",
+            tiffinAfterHours = 10.0,
+            salaryLagMonths = 0,
+            carryOverCash = false
+        )
+        val months = listOf(
+            MonthWithMisc(MonthRecordEntity(monthId = "2025-11", rentExpense = 5000.0, foodExpense = 2000.0), emptyList()),
+            MonthWithMisc(MonthRecordEntity(monthId = "2026-01", rentExpense = 5000.0, foodExpense = 20000.0), emptyList()), // deficit
+            MonthWithMisc(MonthRecordEntity(monthId = "2026-02", rentExpense = 4000.0, note = "Bonus month"), emptyList()),
+            MonthWithMisc(MonthRecordEntity(monthId = "2026-03"), emptyList()) // untracked
+        )
+        val ot = listOf(
+            OtEntryEntity(id = 1, date = "2026-01-10", dayOtHours = 3.0, hasTiffin = true, tiffinBill = 100.0, note = "Rush"),
+            OtEntryEntity(id = 2, date = "2026-02-05", dayOtHours = 4.0, hasNightOt = true, nightOtHours = 4.0, nightBill = 200.0),
+            OtEntryEntity(id = 3, date = "2026-02-12", isAbsent = true)
+        )
+        val loans = listOf(
+            LoanWithPayments(LoanEntity(id = 1, direction = "TOOK", personName = "Hasan", amount = 2000.0, date = "2026-01-01", dueDate = "2026-01-20"), emptyList()),
+            LoanWithPayments(LoanEntity(id = 2, direction = "GAVE", personName = "Nadia", amount = 1000.0, date = "2026-02-01"), listOf(com.example.data.local.entity.LoanPaymentEntity(loanId = 2, amount = 1000.0, date = "2026-02-10")))
+        )
+        val state = FinanceCalculator.computeDashboard(
+            config = config,
+            monthsWithMisc = months,
+            otEntries = ot,
+            loansWithPayments = loans,
+            todayDate = "2026-02-15"
+        )
+
+        val rf = com.example.domain.ReportFilters
+        assertEquals(3, rf.filterMonths(state.months, period = com.example.domain.MonthPeriodFilter.LAST_3).size)
+        assertEquals(3, rf.filterMonths(state.months, yearFilter = "2026").size)
+        assertEquals(1, rf.filterMonths(state.months, status = com.example.domain.MonthStatusFilter.DEFICIT).size)
+        assertEquals(2, rf.filterMonths(state.months, status = com.example.domain.MonthStatusFilter.SURPLUS).size)
+        assertEquals(1, rf.filterMonths(state.months, query = "bonus").size)
+
+        val febOnly = rf.filterMonths(state.months, yearFilter = "2026", query = "2026-02")
+        val cats = rf.computeCategoryBreakdown(febOnly)
+        assertEquals(1, cats.size)
+        assertEquals(4000.0, cats[0].amount, 0.01)
+
+        assertEquals(2, rf.filterOtEntries(state.otEntries, monthIdFilter = "2026-02").size)
+        assertEquals(1, rf.filterOtEntries(state.otEntries, typeFilter = com.example.domain.OtTypeFilter.NIGHT_ONLY).size)
+        assertEquals(1, rf.filterOtEntries(state.otEntries, typeFilter = com.example.domain.OtTypeFilter.ABSENT_ONLY).size)
+        assertEquals(1, rf.filterOtEntries(state.otEntries, query = "rush").size)
+
+        assertEquals(1, rf.filterLoans(state.loans, filter = com.example.domain.LoanReportFilter.OVERDUE).size)
+        assertEquals(1, rf.filterLoans(state.loans, filter = com.example.domain.LoanReportFilter.SETTLED).size)
+        assertEquals(1, rf.filterLoans(state.loans, query = "hasan").size)
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -39,8 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,10 +67,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -592,6 +595,97 @@ fun MiniStatBox(
 }
 
 /**
+ * Instant-themed soft-glass text input backed by BasicTextField.
+ * Avoids Material 3 OutlinedTextField's internal container/border color animation lag on theme switches.
+ */
+@Composable
+fun GlassTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    leadingIcon: ImageVector? = null,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    textAlign: TextAlign = TextAlign.Start,
+    shape: Shape = InputBoxShape,
+    minHeight: Dp = 48.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    onFocusChanged: ((Boolean) -> Unit)? = null
+) {
+    val ext = LocalFinanceColors.current
+    var isFocused by remember { mutableStateOf(false) }
+    val containerColor = if (isFocused) ext.glassSurfaceTop else ext.glassInputBg
+    val borderColor = if (isFocused) MaterialTheme.colorScheme.primary else ext.border.copy(alpha = 0.85f)
+    val borderWidth = if (isFocused) 1.4.dp else 1.dp
+    val resolvedTextStyle = textStyle.copy(
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = textAlign
+    )
+
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        keyboardOptions = keyboardOptions,
+        textStyle = resolvedTextStyle,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        modifier = modifier.onFocusChanged { focusState ->
+            isFocused = focusState.isFocused
+            onFocusChanged?.invoke(focusState.isFocused)
+        },
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = minHeight)
+                    .clip(shape)
+                    .background(containerColor)
+                    .border(borderWidth, borderColor, shape)
+                    .padding(contentPadding),
+                verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top
+            ) {
+                if (leadingIcon != null) {
+                    Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        tint = if (isFocused) MaterialTheme.colorScheme.primary else ext.mutedText,
+                        modifier = Modifier
+                            .padding(end = 10.dp)
+                            .size(20.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = when {
+                        !singleLine -> Alignment.TopStart
+                        textAlign == TextAlign.End -> Alignment.CenterEnd
+                        textAlign == TextAlign.Center -> Alignment.Center
+                        else -> Alignment.CenterStart
+                    }
+                ) {
+                    if (value.isEmpty() && placeholder.isNotEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = textStyle.copy(color = ext.mutedText, textAlign = textAlign),
+                            maxLines = if (singleLine) 1 else maxLines,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    innerTextField()
+                }
+            }
+        }
+    )
+}
+
+/**
  * Buffered numeric input field supporting English & Bangla digits without cursor jitter.
  */
 @Composable
@@ -673,7 +767,7 @@ fun NumericInputRow(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        OutlinedTextField(
+        GlassTextField(
             value = textBuffer,
             onValueChange = { raw ->
                 val cleaned = FinanceCalculator.normalizeNumberInput(raw)
@@ -688,31 +782,17 @@ fun NumericInputRow(
                     onValueChange(FinanceCalculator.parseSafeDouble(cleaned))
                 }
             },
-            placeholder = {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ext.mutedText,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
+            placeholder = placeholder,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                textAlign = TextAlign.End,
-                fontWeight = FontWeight.SemiBold
-            ),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            textAlign = TextAlign.End,
             shape = InputBoxShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
-                focusedContainerColor = ext.glassSurfaceTop,
-                unfocusedContainerColor = ext.glassInputBg
-            ),
+            minHeight = 46.dp,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            onFocusChanged = { isFocused = it },
             modifier = Modifier
-                .widthIn(min = 88.dp, max = 112.dp)
-                .onFocusChanged { isFocused = it.isFocused }
+                .width(106.dp)
                 .let { m -> if (testTag.isNotEmpty()) m.testTag(testTag) else m }
         )
         if (trailingAction != null) {

@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,45 +20,31 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TrendingDown
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.AutoGraph
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Handshake
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HourglassBottom
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
-import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,7 +59,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.update.UpdateCheckStatus
@@ -85,23 +69,20 @@ import com.example.ui.components.AppFooter
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.EspressoHeroCard
+import com.example.ui.components.GlassTextField
 import com.example.ui.components.HeroChip
-import com.example.ui.components.IncomeExpenseBarChart
 import com.example.ui.components.MiniStatBox
 import com.example.ui.components.SilkGradientButton
-import com.example.ui.components.softRoundedShadow
-import com.example.ui.components.SpendingDonutChart
 import com.example.ui.components.WarmCard
 import com.example.ui.components.softGlassRimBrush
 import com.example.ui.components.softInnerGlassBrush
+import com.example.ui.components.softRoundedShadow
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
-import com.example.ui.theme.RoseTerracotta
 import java.util.Calendar
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToLong
 
 @Composable
@@ -111,7 +92,7 @@ fun OverviewScreen(
     updateStatus: UpdateCheckStatus = UpdateCheckStatus.Idle,
     onOpenOt: () -> Unit,
     onOpenLoans: () -> Unit,
-    onOpenMonth: (String) -> Unit,
+    onOpenReports: () -> Unit,
     onAddMonth: (String) -> Unit,
     onBackupClick: () -> Unit,
     onRestoreFileClick: () -> Unit,
@@ -134,21 +115,6 @@ fun OverviewScreen(
     var showPasteRestoreConfirm by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
-    val chartMonths = remember(state.months) { state.months.takeLast(6) }
-    val chartLabels = remember(chartMonths, isBn) {
-        chartMonths.map { strings.shortMonthLabel(it.record.monthId) }
-    }
-    val chartIncomes = remember(chartMonths) { chartMonths.map { it.income } }
-    val chartExpenses = remember(chartMonths) { chartMonths.map { it.totalExpenses } }
-    val donutSlices = remember(ov.categoryBreakdowns, isBn) {
-        ov.categoryBreakdowns.map { cb ->
-            val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
-            title to cb.amount
-        }
-    }
-    val totalSpentText = remember(ov.categoryBreakdowns, isBn) {
-        FinanceCalculator.formatTaka(ov.categoryBreakdowns.sumOf { it.amount }, isBn)
-    }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -307,164 +273,50 @@ fun OverviewScreen(
                 )
             }
 
-            // Charts (responsive 2-col on wide displays)
-            if (chartMonths.isNotEmpty()) {
-                item(key = "ov_charts", contentType = "charts") {
-                    AdaptiveTwoColumn(
-                        first = {
-                            WarmCard {
-                                CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.incomeVsExpenses)
-                                IncomeExpenseBarChart(
-                                    labels = chartLabels,
-                                    incomes = chartIncomes,
-                                    expenses = chartExpenses,
-                                    isBengali = isBn
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    LegendDot(color = BurgundyDeep, label = strings.income)
-                                    LegendDot(color = RoseTerracotta, label = strings.expenses)
-                                }
-                            }
-                        },
-                        second = {
-                            WarmCard {
-                                CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
-                                SpendingDonutChart(
-                                    slices = donutSlices,
-                                    totalSpentText = totalSpentText,
-                                    spentLabel = strings.spent,
-                                    isBengali = isBn
-                                )
-                            }
+            item(key = "ov_reports_card", contentType = "reports_summary") {
+                val monthsCountText = if (isBn) FinanceCalculator.toBanglaDigits(state.months.size.toString()) else state.months.size.toString()
+                val otCountText = if (isBn) FinanceCalculator.toBanglaDigits(state.otEntries.size.toString()) else state.otEntries.size.toString()
+                val openLoansText = if (isBn) FinanceCalculator.toBanglaDigits(state.loanTotals.openCount.toString()) else state.loanTotals.openCount.toString()
+                WarmCard(
+                    onClick = onOpenReports,
+                    modifier = Modifier.testTag("overview_reports_card")
+                ) {
+                    CardSectionHeader(
+                        icon = Icons.Rounded.Assessment,
+                        title = strings.reportsChartsTitle,
+                        trailing = {
+                            Text(
+                                text = "${strings.openReports} ›",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     )
-                }
-            } else {
-                item(key = "ov_donut_only", contentType = "charts") {
-                    WarmCard {
-                        CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.whereMoneyGoes)
-                        SpendingDonutChart(
-                            slices = donutSlices,
-                            totalSpentText = totalSpentText,
-                            spentLabel = strings.spent,
-                            isBengali = isBn
-                        )
-                    }
-                }
-            }
-
-            item(key = "ov_insights", contentType = "insights") {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.Lightbulb, title = strings.insights)
-                    ov.bestMonth?.let { best ->
-                        InsightBanner(
-                            icon = Icons.Rounded.EmojiEvents,
-                            iconTint = ext.positive,
-                            text = if (isBn) {
-                                "সেরা মাস: ${strings.monthLabel(best.record.monthId)} (${FinanceCalculator.formatTaka(best.netSurplus, true)} সঞ্চয়)"
-                            } else {
-                                "Best month: ${strings.monthLabel(best.record.monthId)} saved ${FinanceCalculator.formatTaka(best.netSurplus, false)}."
-                            }
-                        )
-                    }
-                    ov.worstMonth?.let { worst ->
-                        InsightBanner(
-                            icon = Icons.Rounded.Warning,
-                            iconTint = ext.negative,
-                            text = if (isBn) {
-                                "সবচেয়ে কঠিন মাস: ${strings.monthLabel(worst.record.monthId)} (${FinanceCalculator.formatTaka(worst.netSurplus, true)})"
-                            } else {
-                                "Toughest month: ${strings.monthLabel(worst.record.monthId)} (${FinanceCalculator.formatTaka(worst.netSurplus, false)})."
-                            }
-                        )
-                    }
-                    if (ov.otMonthCount > 0) {
-                        InsightBanner(
-                            icon = Icons.Rounded.Schedule,
-                            iconTint = MaterialTheme.colorScheme.primary,
-                            text = if (isBn) {
-                                "যেসব মাসে ওটি করেছেন, সেখানে গড়ে ${strings.hoursUnit(ov.avgOtHoursPerOtMonth)}। এক মাসে সর্বোচ্চ ${FinanceCalculator.formatTaka(ov.maxOtPaySingleMonth, true)} পর্যন্ত।"
-                            } else {
-                                "OT averages ${FinanceCalculator.formatNumber(ov.avgOtHoursPerOtMonth, false, 0)} hrs in months you worked it, adding up to ${FinanceCalculator.formatTaka(ov.maxOtPaySingleMonth, false)} in one month."
-                            }
-                        )
-                    }
-                    if (ov.rentShareOfIncome > 0.0) {
-                        val pct = (ov.rentShareOfIncome * 100).toInt()
-                        InsightBanner(
-                            icon = Icons.Rounded.Home,
-                            iconTint = MaterialTheme.colorScheme.primary,
-                            text = if (isBn) {
-                                "হিসাবকৃত মাসগুলোতে আয়ের ${FinanceCalculator.toBanglaDigits(pct.toString())}% গেছে বাড়ি ভাড়ায়।"
-                            } else {
-                                "House rent took $pct% of income in tracked months."
-                            }
-                        )
-                    }
-                    smart.currentMonthExpenseDeltaPct?.let { delta ->
-                        val absStr = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
-                        InsightBanner(
-                            icon = if (delta <= 0) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
-                            iconTint = if (delta <= 0) ext.positive else ext.negative,
-                            text = if (isBn) {
-                                if (delta <= 0) "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr কমেছে।" else "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr বেড়েছে।"
-                            } else {
-                                if (delta <= 0) "Latest tracked month spending dropped $absStr vs prior month." else "Latest tracked month spending rose $absStr vs prior month."
-                            }
-                        )
-                    }
-                    InsightBanner(
-                        icon = Icons.Rounded.Info,
-                        iconTint = ext.mutedText,
-                        text = strings.noExpensesNote
+                    Text(
+                        text = strings.reportsChartsDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ext.mutedText
                     )
-                }
-            }
-
-            item(key = "ov_monthly_table", contentType = "monthly_table") {
-                WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.TableChart, title = strings.monthlyTable)
-                    Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                        Row(
-                            modifier = Modifier
-                                .width(540.dp)
-                                .padding(vertical = 6.dp)
-                        ) {
-                            TableCell(strings.month, weight = 1.25f, alignStart = true, isHeader = true)
-                            TableCell(strings.navOt, weight = 0.7f, isHeader = true)
-                            TableCell(strings.income, weight = 1f, isHeader = true)
-                            TableCell(strings.expenses, weight = 1f, isHeader = true)
-                            TableCell(strings.net, weight = 1f, isHeader = true)
-                            TableCell(strings.inHand, weight = 1f, isHeader = true)
-                        }
-                        HorizontalDivider(color = ext.border)
-                        state.months.forEach { m ->
-                            Row(
-                                modifier = Modifier
-                                    .width(540.dp)
-                                    .clickable { onOpenMonth(m.record.monthId) }
-                                    .padding(vertical = 9.dp)
-                            ) {
-                                TableCell(strings.monthLabel(m.record.monthId), weight = 1.25f, alignStart = true, bold = true)
-                                TableCell(strings.hoursUnit(m.otHours), weight = 0.7f)
-                                TableCell(FinanceCalculator.formatTaka(m.income, isBn), weight = 1f)
-                                TableCell(
-                                    if (m.tracked) FinanceCalculator.formatTaka(m.totalExpenses, isBn) else "—",
-                                    weight = 1f
-                                )
-                                TableCell(
-                                    if (m.tracked) FinanceCalculator.formatTaka(m.netSurplus, isBn) else "—",
-                                    weight = 1f,
-                                    color = if (!m.tracked) ext.mutedText else if (m.netSurplus >= 0) ext.positive else ext.negative
-                                )
-                                TableCell(
-                                    if (m.tracked) FinanceCalculator.formatTaka(m.closingBalance, isBn) else "—",
-                                    weight = 1f
-                                )
-                            }
-                            HorizontalDivider(color = ext.border.copy(alpha = 0.6f))
-                        }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MiniStatBox(
+                            label = strings.reportMonthsTab,
+                            value = monthsCountText,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MiniStatBox(
+                            label = strings.reportOtTab,
+                            value = otCountText,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MiniStatBox(
+                            label = strings.openLoans,
+                            value = openLoansText,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -535,19 +387,14 @@ fun OverviewScreen(
                             )
                             AnimatedVisibility(visible = pasteExpanded) {
                                 Column(modifier = Modifier.padding(top = 6.dp)) {
-                                    OutlinedTextField(
+                                    GlassTextField(
                                         value = pasteText,
                                         onValueChange = { pasteText = it },
-                                        placeholder = { Text(strings.pasteBackupHint) },
+                                        placeholder = strings.pasteBackupHint,
+                                        singleLine = false,
                                         minLines = 3,
                                         maxLines = 5,
                                         shape = RoundedCornerShape(14.dp),
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                            unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
-                                            focusedContainerColor = ext.glassSurfaceTop,
-                                            unfocusedContainerColor = ext.glassInputBg
-                                        ),
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -891,73 +738,7 @@ private fun SmartAdvisorCard(
     }
 }
 
-@Composable
-private fun LegendDot(color: Color, label: String) {
-    val ext = LocalFinanceColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(color)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-    }
-}
 
-@Composable
-private fun InsightBanner(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: Color,
-    text: String
-) {
-    val ext = LocalFinanceColors.current
-    val bannerShape = RoundedCornerShape(16.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .softRoundedShadow(16.dp, ext.glassShadowSpot, 4.dp, if (ext.isDark) 0.20f else 0.06f, 2.dp)
-            .clip(bannerShape)
-            .background(softInnerGlassBrush(ext.isDark))
-            .border(0.9.dp, softGlassRimBrush(ext.isDark), bannerShape)
-            .padding(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.TableCell(
-    text: String,
-    weight: Float,
-    alignStart: Boolean = false,
-    isHeader: Boolean = false,
-    bold: Boolean = false,
-    color: Color = MaterialTheme.colorScheme.onSurface
-) {
-    val ext = LocalFinanceColors.current
-    Text(
-        text = text,
-        style = if (isHeader) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
-        fontWeight = if (isHeader || bold) FontWeight.SemiBold else FontWeight.Normal,
-        color = if (isHeader) ext.mutedText else color,
-        textAlign = if (alignStart) TextAlign.Start else TextAlign.End,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .weight(weight)
-            .padding(horizontal = 4.dp)
-    )
-}
 
 @Composable
 private fun PickMonthDialog(

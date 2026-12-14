@@ -99,10 +99,11 @@ class AppStrings(val isBengali: Boolean) {
     val langToggleLabel get() = if (isBengali) "EN" else "বাংলা"
 
     // Navigation
-    val navOverview get() = if (isBengali) "ওভারভিউ" else "Overview"
+    val navOverview get() = if (isBengali) "হোম" else "Home"
     val navOt get() = if (isBengali) "ওটি" else "OT"
     val navLoans get() = if (isBengali) "ঋণ" else "Loans"
-    val navMonths get() = if (isBengali) "মাসসমূহ" else "Months"
+    val navMonths get() = if (isBengali) "মাস" else "Months"
+    val navReports get() = if (isBengali) "রিপোর্ট" else "Reports"
 
     // Onboarding
     val welcome get() = if (isBengali) "স্বাগতম" else "Welcome"
@@ -114,6 +115,7 @@ class AppStrings(val isBengali: Boolean) {
     val sectionOptional get() = if (isBengali) "সেকশন / পদবি (ঐচ্ছিক)" else "Section / designation (optional)"
     val idOptional get() = if (isBengali) "কর্মী আইডি (ঐচ্ছিক)" else "Employee ID (optional)"
     val monthlySalaryLater get() = if (isBengali) "মাসিক বেতন (পরে বদলানো যাবে)" else "Monthly salary (you can change later)"
+    val onboardingBackupDesc get() = if (isBengali) "আগের ব্যাকআপ থাকলে নিচে রিস্টোর করুন—আপনার প্রোফাইল, বেতন, ওটি, ঋণ ও খরচ সব সাথে সাথে ফিরে আসবে।" else "Have a backup? Restore it here to fill back your profile, salary, OT, loans and expenses right away."
     val getStarted get() = if (isBengali) "শুরু করুন" else "Get started"
 
     // Profile & Setup Menu Dialogs
@@ -379,6 +381,7 @@ class AppStrings(val isBengali: Boolean) {
         if (isBengali) "গিটহাবে নতুন সংস্করণ $newVer পাওয়া গেছে (বর্তমান: $curVer)।"
         else "Version $newVer is ready on GitHub (installed: $curVer)."
     val updateNow get() = if (isBengali) "এখনই আপডেট করুন" else "Update now"
+    val openReleasePage get() = if (isBengali) "রিলিজ পেজ খুলুন" else "Open release page"
     val updateLater get() = if (isBengali) "পরে" else "Later"
     val skipThisVersion get() = if (isBengali) "এই সংস্করণ বাদ দিন" else "Skip version"
     fun installedVersionLabel(ver: String): String =
@@ -388,11 +391,46 @@ class AppStrings(val isBengali: Boolean) {
     val saveAndCheck get() = if (isBengali) "সেভ করে দেখুন" else "Save & check"
     val upToDateMsg get() = if (isBengali) "আপনার অ্যাপটি সর্বশেষ সংস্করণে আছে।" else "You are on the latest version."
     val needsRepoSetupMsg get() = if (isBengali) "আপডেট খুঁজতে আপনার গিটহাব রিপোজিটরি যোগ করুন।" else "Add your GitHub repository to check for updates."
-    val updateKeepDataNote get() = if (isBengali) "একই কী দিয়ে সাইন করা APK আনইনস্টল ছাড়াই সরাসরি ইনস্টল হবে এবং সব ডেটা সুরক্ষিত থাকবে।" else "Same-key GitHub release APKs install right over your app without uninstalling and keep all data intact."
+    val updateKeepDataNote get() = if (isBengali) "নতুন সংস্করণ ডাউনলোড হলে ফাইলটি খুলুন এবং Update চাপুন — আনইনস্টল ছাড়াই আপনার সব ডেটা অক্ষুণ্ণ থাকবে।" else "Once the new APK downloads, open it and tap Update to install over this app while keeping all your data."
     val updateInvalidRepoMsg get() = if (isBengali) "সঠিক গিটহাব রিপো (owner/repo) দিন।" else "Enter a valid GitHub repo (owner/repo)."
     val updateNotFoundMsg get() = if (isBengali) "রিপো বা কোনো পাবলিশ করা রিলিজ পাওয়া যায়নি।" else "Repository or published GitHub release not found."
     val updateNetworkErrorMsg get() = if (isBengali) "ইন্টারনেট সংযোগ নেই বা গিটহাব পাওয়া যাচ্ছে না।" else "No internet connection or GitHub is unreachable."
     val updateRateLimitMsg get() = if (isBengali) "গিটহাব সীমা পূর্ণ হয়েছে, একটু পরে আবার চেষ্টা করুন।" else "GitHub rate limit reached. Try again later."
+
+    // Reports & Simplified Entry Helpers
+    val reportsChartsTitle get() = if (isBengali) "রিপোর্ট ও বিশ্লেষণ" else "Reports & analytics"
+    val reportsChartsDesc get() = if (isBengali) "মাসিক হিসাব, দৈনিক ওটি লগ ও ঋণের ফিল্টার করা তালিকা এক জায়গায় দেখুন" else "Filtered monthly reports, daily OT logs & loan records in one clean place"
+    val openReports get() = if (isBengali) "রিপোর্ট দেখুন" else "Open reports"
+    val reportMonthsTab get() = if (isBengali) "মাসিক" else "Months"
+    val reportOtTab get() = if (isBengali) "ওটি লগ" else "OT Log"
+    val reportLoansTab get() = if (isBengali) "ঋণ" else "Loans"
+    val viewOtReport get() = if (isBengali) "সব ওটি এন্ট্রি ও ফিল্টার দেখুন" else "View OT entries & filters"
+    val viewLoansReport get() = if (isBengali) "সব ঋণের তালিকা ও ফিল্টার দেখুন" else "View loan list & filters"
+    val viewMonthlyReport get() = if (isBengali) "মাসিক রিপোর্ট ও তুলনা দেখুন" else "View monthly reports & charts"
+    val otEntryGuide get() = if (isBengali) "তারিখ ও ঘণ্টা লিখে সেভ করুন—সব তালিকা ও চার্ট রিপোর্ট পেজে পাবেন।" else "Log today's hours here. View, filter & edit past entries in Reports."
+    val loanEntryGuide get() = if (isBengali) "নতুন ঋণ এখানে যোগ করুন—সব তালিকা, পেমেন্ট ও ফিল্টার রিপোর্ট পেজে পাবেন।" else "Add a loan here. Track repayments & filter records in Reports."
+    val howCalculatedToggle get() = if (isBengali) "কীভাবে হিসাব হয়েছে দেখুন" else "How this is calculated"
+    val otSavedMsg get() = if (isBengali) "ওটি এন্ট্রি সেভ হয়েছে।" else "OT entry saved."
+    val loanSavedMsg get() = if (isBengali) "ঋণ সেভ হয়েছে।" else "Loan saved."
+    val allMonths get() = if (isBengali) "সব মাস" else "All months"
+    val last3Months get() = if (isBengali) "শেষ ৩ মাস" else "Last 3M"
+    val last6Months get() = if (isBengali) "শেষ ৬ মাস" else "Last 6M"
+    val trackedOnly get() = if (isBengali) "হিসাবকৃত" else "Tracked"
+    val surplusOnly get() = if (isBengali) "উদ্বৃত্ত" else "Surplus"
+    val deficitOnly get() = if (isBengali) "ঘাটতি" else "Deficit"
+    val searchMonthHint get() = if (isBengali) "মাস বা নোট খুঁজুন" else "Search month or note"
+    val clearFilters get() = if (isBengali) "ফিল্টার মুছুন" else "Clear filters"
+    val showAll get() = if (isBengali) "সব দেখান" else "Show all"
+    val noMonthsMatch get() = if (isBengali) "এই ফিল্টারে কোনো মাস মেলেনি।" else "No months match this filter."
+    val earnedLabel get() = if (isBengali) "মোট আয়" else "Earned"
+    val receivedLabel get() = if (isBengali) "হাতে পাওয়া" else "Received"
+    val filtersLabel get() = if (isBengali) "ফিল্টার" else "Filters"
+    val reportMonthlyCards get() = if (isBengali) "মাসভিত্তিক রিপোর্ট" else "Monthly breakdown"
+    fun showingCount(shown: Int, total: Int): String {
+        val s = if (isBengali) FinanceCalculator.toBanglaDigits(shown.toString()) else shown.toString()
+        val t = if (isBengali) FinanceCalculator.toBanglaDigits(total.toString()) else total.toString()
+        return if (isBengali) "$t টির মধ্যে $s টি দেখাচ্ছে" else "Showing $s of $t"
+    }
 
     val copyrightNotice get() = "All Rights Reserved by Hasanur Rahman"
 }

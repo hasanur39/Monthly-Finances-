@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -28,13 +30,17 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Payments
@@ -46,14 +52,13 @@ import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,6 +88,7 @@ import com.example.ui.components.AppFooter
 import com.example.ui.components.softRoundedShadow
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.EspressoHeroCard
+import com.example.ui.components.GlassTextField
 import com.example.ui.components.HeroChip
 import com.example.ui.components.LocalScreenLayout
 import com.example.ui.components.NumericInputRow
@@ -103,6 +109,7 @@ fun MonthDetailScreen(
     onSelectMonth: (String) -> Unit,
     onAddNextMonth: () -> Unit,
     onOpenOtTab: () -> Unit,
+    onOpenMonthlyReport: () -> Unit,
     onUpdateMonth: (MonthRecordEntity, (MonthRecordEntity) -> MonthRecordEntity) -> Unit,
     onUpdateFixed: (MonthRecordEntity, FixedExpenseKey, Double) -> Unit,
     onAddMisc: (String) -> Unit,
@@ -185,6 +192,21 @@ fun MonthDetailScreen(
                         strings.otTotal,
                         FinanceCalculator.formatTaka(m.otPay + m.tiffinTotal + m.nightTotal, isBn)
                     )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onOpenMonthlyReport,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
+                        .testTag("open_month_report_button")
+                ) {
+                    Icon(Icons.Rounded.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("${strings.viewMonthlyReport} ›", fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -523,24 +545,19 @@ private fun MonthNoteCard(
                 noteText = rec.note
             }
         }
-        OutlinedTextField(
+        GlassTextField(
             value = noteText,
             onValueChange = {
                 noteText = it
                 onUpdateMonth(rec) { cur -> cur.copy(note = it) }
             },
-            placeholder = { Text(strings.noteOptional) },
+            placeholder = strings.noteOptional,
+            singleLine = false,
             minLines = 2,
+            maxLines = 4,
             shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
-                focusedContainerColor = ext.glassSurfaceTop,
-                unfocusedContainerColor = ext.glassInputBg
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { isNoteFocused = it.isFocused }
+            onFocusChanged = { isNoteFocused = it },
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -558,28 +575,60 @@ private fun MonthExplanationCard(
     val mId = m.record.monthId
     val prevId = FinanceCalculator.prevMonthId(mId)
     val nextId = FinanceCalculator.nextMonthId(mId)
-    WarmCard {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val earnedStr = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)
-            val grossStr = FinanceCalculator.formatTaka(m.grossSalary, isBn)
-            val otStr = FinanceCalculator.formatTaka(m.otPay, isBn)
-            val billsSum = m.tiffinTotal + m.nightTotal
-            val attPart = if (m.record.attendanceBonus > 0) " + ${strings.attendanceBonus} ${FinanceCalculator.formatTaka(m.record.attendanceBonus, isBn)}" else ""
-            val billsPart = if (billsSum > 0) " + ${strings.otAccount} ${FinanceCalculator.formatTaka(billsSum, isBn)}" else ""
-            val dedPart = if (m.absenceDeduction > 0) " − ${FinanceCalculator.formatTaka(m.absenceDeduction, isBn)}" else ""
-            val lagPart = if (cfgLag == 1) {
-                if (isBn) " (${strings.monthLabel(nextId)} এ পাবেন)" else " (paid in ${strings.monthLabel(nextId)})"
-            } else ""
+    var expanded by remember(mId) { mutableStateOf(false) }
 
-            Text(
-                text = if (isBn) {
-                    "এই মাসের কাজে আয় হয়েছে $earnedStr (বেতন $grossStr + ওটি $otStr$attPart$billsPart$dedPart)$lagPart"
-                } else {
-                    "This month's work earns $earnedStr (Gross $grossStr + OT $otStr$attPart$billsPart$dedPart)$lagPart."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = ext.mutedText
-            )
+    WarmCard(animateSize = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (expanded) {
+                        strings.howCalculatedToggle
+                    } else {
+                        "${strings.earnedLabel}: ${FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)} · ${strings.howCalculatedToggle}"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = ext.mutedText
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier.padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val earnedStr = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)
+                    val grossStr = FinanceCalculator.formatTaka(m.grossSalary, isBn)
+                    val otStr = FinanceCalculator.formatTaka(m.otPay, isBn)
+                    val billsSum = m.tiffinTotal + m.nightTotal
+                    val attPart = if (m.record.attendanceBonus > 0) " + ${strings.attendanceBonus} ${FinanceCalculator.formatTaka(m.record.attendanceBonus, isBn)}" else ""
+                    val billsPart = if (billsSum > 0) " + ${strings.otAccount} ${FinanceCalculator.formatTaka(billsSum, isBn)}" else ""
+                    val dedPart = if (m.absenceDeduction > 0) " − ${FinanceCalculator.formatTaka(m.absenceDeduction, isBn)}" else ""
+                    val lagPart = if (cfgLag == 1) {
+                        if (isBn) " (${strings.monthLabel(nextId)} এ পাবেন)" else " (paid in ${strings.monthLabel(nextId)})"
+                    } else ""
+
+                    Text(
+                        text = if (isBn) {
+                            "এই মাসের কাজে আয় হয়েছে $earnedStr (বেতন $grossStr + ওটি $otStr$attPart$billsPart$dedPart)$lagPart"
+                        } else {
+                            "This month's work earns $earnedStr (Gross $grossStr + OT $otStr$attPart$billsPart$dedPart)$lagPart."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ext.mutedText
+                    )
 
             if (cfgLag == 1) {
                 val srcDesc = when {
@@ -703,6 +752,8 @@ private fun MonthExplanationCard(
         }
     }
 }
+}
+}
 
 @Composable
 private fun MiscExpenseRow(
@@ -736,46 +787,37 @@ private fun MiscExpenseRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        OutlinedTextField(
+        GlassTextField(
             value = label,
             onValueChange = {
                 label = it
                 onUpdate(item.copy(label = it))
             },
-            placeholder = { Text(strings.item) },
+            placeholder = strings.item,
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
-                focusedContainerColor = ext.glassSurfaceTop,
-                unfocusedContainerColor = ext.glassInputBg
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { isLabelFocused = it.isFocused }
+            minHeight = 46.dp,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            onFocusChanged = { isLabelFocused = it },
+            modifier = Modifier.weight(1f)
         )
-        OutlinedTextField(
+        GlassTextField(
             value = amtText,
             onValueChange = { raw ->
                 val cleaned = FinanceCalculator.normalizeNumberInput(raw)
                 amtText = cleaned
                 onUpdate(item.copy(amount = FinanceCalculator.parseSafeDouble(cleaned)))
             },
-            placeholder = { Text("0", textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) },
+            placeholder = "0",
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.End),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
             shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
-                focusedContainerColor = ext.glassSurfaceTop,
-                unfocusedContainerColor = ext.glassInputBg
-            ),
-            modifier = Modifier
-                .widthIn(min = 84.dp, max = 104.dp)
-                .onFocusChanged { isAmtFocused = it.isFocused }
+            minHeight = 46.dp,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            onFocusChanged = { isAmtFocused = it },
+            modifier = Modifier.widthIn(min = 84.dp, max = 104.dp)
         )
         IconButton(onClick = onDelete) {
             Icon(Icons.Rounded.Close, contentDescription = "Remove item", tint = ext.negative)

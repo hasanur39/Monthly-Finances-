@@ -17,6 +17,7 @@ import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
 import com.example.domain.model.FixedExpenseKey
 import com.example.domain.model.MainTab
+import com.example.domain.model.ReportSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,8 +61,17 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     private val _activeTab = MutableStateFlow(MainTab.OVERVIEW)
     val activeTab: StateFlow<MainTab> = _activeTab.asStateFlow()
 
+    private val _activeReportSection = MutableStateFlow(ReportSection.MONTHS)
+    val activeReportSection: StateFlow<ReportSection> = _activeReportSection.asStateFlow()
+
     private val _selectedMonthId = MutableStateFlow(FinanceCalculator.currentMonthId())
     val selectedMonthId: StateFlow<String> = _selectedMonthId.asStateFlow()
+
+    private val _editingOtEntry = MutableStateFlow<OtEntryEntity?>(null)
+    val editingOtEntry: StateFlow<OtEntryEntity?> = _editingOtEntry.asStateFlow()
+
+    private val _editingLoan = MutableStateFlow<LoanEntity?>(null)
+    val editingLoan: StateFlow<LoanEntity?> = _editingLoan.asStateFlow()
 
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
@@ -79,9 +89,36 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         _activeTab.value = tab
     }
 
+    fun selectReportSection(section: ReportSection) {
+        _activeReportSection.value = section
+    }
+
+    fun openReports(section: ReportSection = ReportSection.MONTHS) {
+        _activeReportSection.value = section
+        _activeTab.value = MainTab.REPORTS
+    }
+
     fun openMonth(monthId: String) {
         _selectedMonthId.value = monthId
         _activeTab.value = MainTab.MONTH
+    }
+
+    fun startEditOt(entry: OtEntryEntity) {
+        _editingOtEntry.value = entry
+        _activeTab.value = MainTab.OT
+    }
+
+    fun clearEditingOt() {
+        _editingOtEntry.value = null
+    }
+
+    fun startEditLoan(loan: LoanEntity) {
+        _editingLoan.value = loan
+        _activeTab.value = MainTab.LOANS
+    }
+
+    fun clearEditingLoan() {
+        _editingLoan.value = null
     }
 
     fun navigateBackToOverview() {
@@ -175,24 +212,32 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     }
 
     fun saveOtEntry(entry: OtEntryEntity) {
+        _editingOtEntry.value = null
         viewModelScope.launch(Dispatchers.IO) {
             repository.upsertOtEntry(entry)
         }
     }
 
     fun deleteOtEntry(id: Long) {
+        if (_editingOtEntry.value?.id == id) {
+            _editingOtEntry.value = null
+        }
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteOtEntry(id)
         }
     }
 
     fun saveLoan(loan: LoanEntity) {
+        _editingLoan.value = null
         viewModelScope.launch(Dispatchers.IO) {
             repository.saveLoan(loan)
         }
     }
 
     fun deleteLoan(id: Long) {
+        if (_editingLoan.value?.id == id) {
+            _editingLoan.value = null
+        }
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteLoan(id)
         }
@@ -233,7 +278,7 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
                 onSuccess = { payload ->
                     withContext(Dispatchers.IO) {
                         repository.replaceAllData(
-                            config = payload.config,
+                            config = payload.config.copy(onboardingCompleted = true),
                             months = payload.months,
                             otEntries = payload.otEntries,
                             loans = payload.loans
@@ -255,6 +300,8 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
             val currentId = FinanceCalculator.currentMonthId()
             repository.resetAllData(currentId)
             withContext(Dispatchers.Main) {
+                _editingOtEntry.value = null
+                _editingLoan.value = null
                 _selectedMonthId.value = currentId
                 _activeTab.value = MainTab.OVERVIEW
             }

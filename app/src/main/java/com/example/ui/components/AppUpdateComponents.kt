@@ -28,8 +28,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -100,18 +98,12 @@ fun AppUpdateDialog(
                     color = ext.mutedText
                 )
 
-                OutlinedTextField(
+                GlassTextField(
                     value = repoInput,
                     onValueChange = { repoInput = it },
-                    placeholder = { Text(strings.githubRepoHint) },
+                    placeholder = strings.githubRepoHint,
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = ext.border.copy(alpha = 0.85f),
-                        focusedContainerColor = ext.glassSurfaceTop,
-                        unfocusedContainerColor = ext.glassInputBg
-                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("github_repo_input")
@@ -206,6 +198,16 @@ fun AppUpdateDialog(
                                     .fillMaxWidth()
                                     .testTag("dialog_update_now_button")
                             )
+                            if (updateStatus.release.releasePageUrl.isNotBlank() &&
+                                updateStatus.release.releasePageUrl != updateStatus.release.downloadUrl
+                            ) {
+                                TextButton(
+                                    onClick = { onOpenDownloadUrl(updateStatus.release.releasePageUrl) },
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                ) {
+                                    Text(strings.openReleasePage)
+                                }
+                            }
                         }
 
                         is UpdateCheckStatus.Error -> {
@@ -269,6 +271,7 @@ fun UpdateAvailablePromptDialog(
     release: GitHubReleaseInfo,
     strings: AppStrings,
     onUpdateNow: () -> Unit,
+    onUpdatePageOpen: (String) -> Unit,
     onSkipVersion: () -> Unit,
     onLater: () -> Unit
 ) {
@@ -327,6 +330,14 @@ fun UpdateAvailablePromptDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = ext.mutedText
                 )
+                if (release.releasePageUrl.isNotBlank() && release.releasePageUrl != release.downloadUrl) {
+                    TextButton(
+                        onClick = { onUpdatePageOpen(release.releasePageUrl) },
+                        modifier = Modifier.align(Alignment.Start)
+                    ) {
+                        Text(strings.openReleasePage)
+                    }
+                }
             }
         },
         confirmButton = {
