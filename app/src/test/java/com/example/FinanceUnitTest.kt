@@ -338,4 +338,49 @@ class FinanceUnitTest {
         assertEquals(1, rf.filterLoans(state.loans, filter = com.example.domain.LoanReportFilter.SETTLED).size)
         assertEquals(1, rf.filterLoans(state.loans, query = "hasan").size)
     }
+
+    @Test
+    fun `user config starts with zero defaults and expense filter groups by month and category`() {
+        val fresh = UserConfigEntity()
+        assertEquals(0.0, fresh.basicSalary, 0.001)
+        assertEquals(0.0, fresh.otRate, 0.001)
+        assertEquals(0.0, fresh.defaultTiffinBill, 0.001)
+        assertEquals(0.0, fresh.tiffinAfterHours, 0.001)
+        assertEquals(0.0, fresh.defaultNightBill, 0.001)
+        assertEquals("", fresh.dutyStartTime)
+        assertEquals("", fresh.dutyEndTime)
+
+        val months = listOf(
+            MonthWithMisc(
+                MonthRecordEntity(monthId = "2026-01", rentExpense = 5000.0, foodExpense = 2500.0),
+                listOf(com.example.data.local.entity.MiscExpenseEntity(id = 1, monthId = "2026-01", label = "Bus", amount = 400.0))
+            ),
+            MonthWithMisc(
+                MonthRecordEntity(monthId = "2026-02", rentExpense = 5000.0),
+                listOf(com.example.data.local.entity.MiscExpenseEntity(id = 2, monthId = "2026-02", label = "Tea", amount = 150.0))
+            )
+        )
+        val state = FinanceCalculator.computeDashboard(
+            config = fresh.copy(basicSalary = 15000.0, salaryLagMonths = 0),
+            monthsWithMisc = months,
+            otEntries = emptyList(),
+            loansWithPayments = emptyList(),
+            todayDate = "2026-02-15"
+        )
+        val rf = com.example.domain.ReportFilters
+        val allGroups = rf.filterMonthExpenses(state.months)
+        assertEquals(2, allGroups.size)
+        assertEquals("2026-02", allGroups[0].month.record.monthId)
+        assertEquals(2, allGroups[0].rows.size)
+        assertEquals(3, allGroups[1].rows.size)
+
+        val miscOnly = rf.filterMonthExpenses(
+            state.months,
+            categoryFilter = com.example.domain.ExpenseCategoryFilter.MISC,
+            query = "tea"
+        )
+        assertEquals(1, miscOnly.size)
+        assertEquals(150.0, miscOnly[0].filteredExpenseTotal, 0.01)
+    }
 }
+

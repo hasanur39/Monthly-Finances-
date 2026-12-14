@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.LoanEntity
 import com.example.domain.FinanceCalculator
+import com.example.domain.model.EditLoanRequest
 import com.example.domain.model.FinanceDashboardState
 import com.example.ui.components.AppFooter
 import com.example.ui.components.CardSectionHeader
@@ -74,7 +75,7 @@ import com.example.ui.theme.LocalFinanceColors
 @Composable
 fun LoansScreen(
     state: FinanceDashboardState,
-    editingLoan: LoanEntity?,
+    editingRequest: EditLoanRequest?,
     strings: AppStrings,
     onSaveLoan: (LoanEntity) -> Unit,
     onClearEditing: () -> Unit,
@@ -95,7 +96,8 @@ fun LoansScreen(
     var installment by remember { mutableDoubleStateOf(0.0) }
     var loanNote by remember { mutableStateOf("") }
 
-    LaunchedEffect(editingLoan) {
+    LaunchedEffect(editingRequest) {
+        val editingLoan = editingRequest?.loan
         if (editingLoan != null) {
             editingId = editingLoan.id
             direction = editingLoan.direction

@@ -23,6 +23,36 @@ enum class LoanReportFilter {
     ALL, TOOK, GAVE, OPEN, SETTLED, OVERDUE
 }
 
+enum class ExpenseCategoryFilter {
+    ALL, RENT, WIFE, ELECTRICITY, GAS, INTERNET, FOOD, MEDICAL, SHOPPING, MISC;
+
+    fun toFixedKey(): FixedExpenseKey? = when (this) {
+        RENT -> FixedExpenseKey.RENT
+        WIFE -> FixedExpenseKey.WIFE
+        ELECTRICITY -> FixedExpenseKey.ELECTRICITY
+        GAS -> FixedExpenseKey.GAS
+        INTERNET -> FixedExpenseKey.INTERNET
+        FOOD -> FixedExpenseKey.FOOD
+        MEDICAL -> FixedExpenseKey.MEDICAL
+        SHOPPING -> FixedExpenseKey.SHOPPING
+        ALL, MISC -> null
+    }
+}
+
+data class ExpenseReportRow(
+    val monthId: String,
+    val fixedKey: FixedExpenseKey?,
+    val miscItem: com.example.data.local.entity.MiscExpenseEntity?,
+    val label: String,
+    val amount: Double
+)
+
+data class MonthExpenseGroup(
+    val month: MonthComputed,
+    val rows: List<ExpenseReportRow>,
+    val filteredExpenseTotal: Double
+)
+
 object ReportFilters {
 
     fun filterMonths(
@@ -73,6 +103,98 @@ object ReportFilters {
         val nonZero = rawCats.filter { it.amount > 0.0 }.sortedByDescending { it.amount }
         val sum = nonZero.sumOf { it.amount }.takeIf { it > 0.0 } ?: 1.0
         return nonZero.map { it.copy(percentage = it.amount / sum * 100.0) }
+    }
+
+    fun filterMonthExpenses(
+        months: List<MonthComputed>,
+        period: MonthPeriodFilter = MonthPeriodFilter.ALL,
+        yearFilter: String? = null,
+        monthIdFilter: String? = null,
+        categoryFilter: ExpenseCategoryFilter = ExpenseCategoryFilter.ALL,
+        query: String = "",
+        monthLabelResolver: (String) -> String = { it },
+        fixedNameResolver: (FixedExpenseKey) -> String = { it.name }
+    ): List<MonthExpenseGroup> {
+        val baseMonths = filterMonths(
+            months = months,
+            period = period,
+            yearFilter = yearFilter,
+            status = MonthStatusFilter.ALL,
+            query = "",
+            monthLabelResolver = monthLabelResolver
+        ).filter { m ->
+            monthIdFilter.isNullOrBlank() || m.record.monthId == monthIdFilter
+        }.sortedByDescending { it.record.monthId }
+
+        val q = query.trim().lowercase(Locale.getDefault())
+        val isFilteredByRow = categoryFilter != ExpenseCategoryFilter.ALL || q.isNotEmpty()
+
+        return baseMonths.mapNotNull { m ->
+            val rec = m.record
+            val fixedPairs = listOf(
+                FixedExpenseKey.RENT to rec.rentExpense,
+                FixedExpenseKey.WIFE to rec.wifeExpense,
+                FixedExpenseKey.ELECTRICITY to rec.electricityExpense,
+                FixedExpenseKey.GAS to rec.gasExpense,
+                FixedExpenseKey.INTERNET to rec.internetExpense,
+                FixedExpenseKey.FOOD to rec.foodExpense,
+                FixedExpenseKey.MEDICAL to rec.medicalExpense,
+                FixedExpenseKey.SHOPPING to rec.shoppingExpense
+            )
+            val allRows = buildList {
+                fixedPairs.forEach { (key, amt) ->
+                    if (amt > 0.0) {
+                        add(
+                            ExpenseReportRow(
+                                monthId = rec.monthId,
+                                fixedKey = key,
+                                miscItem = null,
+                                label = fixedNameResolver(key),
+                                amount = amt
+                            )
+                        )
+                    }
+                }
+                m.miscExpenses.forEach { misc ->
+                    add(
+                        ExpenseReportRow(
+                            monthId = rec.monthId,
+                            fixedKey = null,
+                            miscItem = misc,
+                            label = misc.label,
+                            amount = misc.amount
+                        )
+                    )
+                }
+            }
+
+            val monthTextMatches = q.isEmpty() ||
+                (rec.monthId + " " + monthLabelResolver(rec.monthId) + " " + rec.note)
+                    .lowercase(Locale.getDefault())
+                    .contains(q)
+
+            val matchingRows = allRows.filter { row ->
+                val matchesCat = when (categoryFilter) {
+                    ExpenseCategoryFilter.ALL -> true
+                    ExpenseCategoryFilter.MISC -> row.miscItem != null
+                    else -> row.fixedKey == categoryFilter.toFixedKey()
+                }
+                val matchesQuery = q.isEmpty() ||
+                    monthTextMatches ||
+                    row.label.lowercase(Locale.getDefault()).contains(q)
+                matchesCat && matchesQuery
+            }
+
+            if (isFilteredByRow && matchingRows.isEmpty()) {
+                null
+            } else {
+                MonthExpenseGroup(
+                    month = m,
+                    rows = matchingRows,
+                    filteredExpenseTotal = matchingRows.sumOf { it.amount }
+                )
+            }
+        }
     }
 
     fun filterOtEntries(

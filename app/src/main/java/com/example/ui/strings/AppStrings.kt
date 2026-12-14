@@ -426,6 +426,38 @@ class AppStrings(val isBengali: Boolean) {
     val receivedLabel get() = if (isBengali) "হাতে পাওয়া" else "Received"
     val filtersLabel get() = if (isBengali) "ফিল্টার" else "Filters"
     val reportMonthlyCards get() = if (isBengali) "মাসভিত্তিক রিপোর্ট" else "Monthly breakdown"
+    val colDays get() = if (isBengali) "দিন" else "Days"
+    val colTotal get() = if (isBengali) "মোট" else "Total"
+    val colAction get() = if (isBengali) "কাজ" else "Action"
+    val colAbsentShort get() = if (isBengali) "অনুপস্থিত" else "Absent"
+    val tapRowToEditHint get() = if (isBengali) "বিস্তারিত বা এডিট করতে সারিতে ট্যাপ করুন" else "Tap a row to view details or edit"
+    val reportExpensesTab get() = if (isBengali) "খরচ" else "Expenses"
+    val incomeAndExpenses get() = if (isBengali) "আয় ও খরচ" else "Income & Expenses"
+    val monthlyExpensesTable get() = if (isBengali) "মাসিক খরচের তালিকা" else "Monthly expenses"
+    val colCategory get() = if (isBengali) "খাত / আইটেম" else "Category / Item"
+    val colAmount get() = if (isBengali) "পরিমাণ" else "Amount"
+    val searchExpenseHint get() = if (isBengali) "খরচ, খাত, মাস বা নোট খুঁজুন" else "Search expense, category or note"
+    val noExpensesMatch get() = if (isBengali) "এই ফিল্টারে কোনো খরচ মেলেনি।" else "No expenses match this filter."
+    val fixedTag get() = if (isBengali) "নির্ধারিত" else "Fixed"
+    val miscTag get() = if (isBengali) "বিবিধ" else "Misc"
+    val saveEarnings get() = if (isBengali) "আয় ও ওটি সেভ করুন" else "Save income & OT"
+    val saveExpenses get() = if (isBengali) "খরচ সেভ করুন" else "Save expenses"
+    val saveNote get() = if (isBengali) "নোট সেভ করুন" else "Save note"
+    val saveItem get() = if (isBengali) "আইটেম সেভ করুন" else "Save item"
+    val addExpenseItem get() = if (isBengali) "নতুন খরচ যোগ করুন" else "Add expense item"
+    val editExpenseTitle get() = if (isBengali) "খরচ সম্পাদনা" else "Edit expense"
+    val deleteMonth get() = if (isBengali) "মাস মুছুন" else "Delete month"
+    fun deleteMonthConfirm(monthId: String): String =
+        if (isBengali) "${monthLabel(monthId)} এবং এর সব খরচ মুছবেন?"
+        else "Delete ${monthLabel(monthId)} and all its expenses?"
+    val deleteExpenseConfirm get() = if (isBengali) "এই খরচটি মুছবেন?" else "Delete this expense item?"
+    val enterItemAndAmount get() = if (isBengali) "অনুগ্রহ করে আইটেমের নাম ও পরিমাণ দিন।" else "Please enter an item name and amount."
+    val savedMsg get() = if (isBengali) "সেভ হয়েছে।" else "Saved."
+    val deletedMsg get() = if (isBengali) "মুছে ফেলা হয়েছে।" else "Deleted."
+    fun spentOfIncomePct(pct: Int): String {
+        val p = if (isBengali) FinanceCalculator.toBanglaDigits(pct.toString()) else pct.toString()
+        return if (isBengali) "আয়ের $p% খরচ হয়েছে" else "$p% of income spent"
+    }
     fun showingCount(shown: Int, total: Int): String {
         val s = if (isBengali) FinanceCalculator.toBanglaDigits(shown.toString()) else shown.toString()
         val t = if (isBengali) FinanceCalculator.toBanglaDigits(total.toString()) else total.toString()

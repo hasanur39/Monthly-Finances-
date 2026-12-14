@@ -14,6 +14,8 @@ import com.example.data.repository.FinanceRepository
 import com.example.data.update.AppUpdateChecker
 import com.example.data.update.UpdateCheckStatus
 import com.example.domain.FinanceCalculator
+import com.example.domain.model.EditLoanRequest
+import com.example.domain.model.EditOtRequest
 import com.example.domain.model.FinanceDashboardState
 import com.example.domain.model.FixedExpenseKey
 import com.example.domain.model.MainTab
@@ -67,11 +69,11 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     private val _selectedMonthId = MutableStateFlow(FinanceCalculator.currentMonthId())
     val selectedMonthId: StateFlow<String> = _selectedMonthId.asStateFlow()
 
-    private val _editingOtEntry = MutableStateFlow<OtEntryEntity?>(null)
-    val editingOtEntry: StateFlow<OtEntryEntity?> = _editingOtEntry.asStateFlow()
+    private val _editingOtRequest = MutableStateFlow<EditOtRequest?>(null)
+    val editingOtRequest: StateFlow<EditOtRequest?> = _editingOtRequest.asStateFlow()
 
-    private val _editingLoan = MutableStateFlow<LoanEntity?>(null)
-    val editingLoan: StateFlow<LoanEntity?> = _editingLoan.asStateFlow()
+    private val _editingLoanRequest = MutableStateFlow<EditLoanRequest?>(null)
+    val editingLoanRequest: StateFlow<EditLoanRequest?> = _editingLoanRequest.asStateFlow()
 
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
@@ -104,21 +106,21 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     }
 
     fun startEditOt(entry: OtEntryEntity) {
-        _editingOtEntry.value = entry
+        _editingOtRequest.value = EditOtRequest(entry = entry)
         _activeTab.value = MainTab.OT
     }
 
     fun clearEditingOt() {
-        _editingOtEntry.value = null
+        _editingOtRequest.value = null
     }
 
     fun startEditLoan(loan: LoanEntity) {
-        _editingLoan.value = loan
+        _editingLoanRequest.value = EditLoanRequest(loan = loan)
         _activeTab.value = MainTab.LOANS
     }
 
     fun clearEditingLoan() {
-        _editingLoan.value = null
+        _editingLoanRequest.value = null
     }
 
     fun navigateBackToOverview() {
@@ -176,9 +178,78 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         }
     }
 
-    fun updateFixedExpense(month: MonthRecordEntity, key: FixedExpenseKey, value: Double) {
+    fun saveMonthEarnings(
+        monthId: String,
+        manualOtHours: Double,
+        attendanceBonus: Double,
+        tiffinBonus: Double,
+        absentDays: Double,
+        receivedOverride: Double?,
+        openingBalanceOverride: Double?
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.updateMonth(month.monthId) { latest ->
+            repository.updateMonth(monthId) { latest ->
+                latest.copy(
+                    manualOtHours = manualOtHours,
+                    attendanceBonus = attendanceBonus,
+                    tiffinBonus = tiffinBonus,
+                    absentDays = absentDays,
+                    receivedOverride = receivedOverride,
+                    openingBalanceOverride = openingBalanceOverride
+                )
+            }
+        }
+    }
+
+    fun saveMonthFixedExpenses(
+        monthId: String,
+        rent: Double,
+        wife: Double,
+        electricity: Double,
+        gas: Double,
+        internet: Double,
+        food: Double,
+        medical: Double,
+        shopping: Double
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateMonth(monthId) { latest ->
+                latest.copy(
+                    rentExpense = rent,
+                    wifeExpense = wife,
+                    electricityExpense = electricity,
+                    gasExpense = gas,
+                    internetExpense = internet,
+                    foodExpense = food,
+                    medicalExpense = medical,
+                    shoppingExpense = shopping
+                )
+            }
+        }
+    }
+
+    fun saveMonthNote(monthId: String, note: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateMonth(monthId) { latest ->
+                latest.copy(note = note.trim())
+            }
+        }
+    }
+
+    fun deleteMonth(monthId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val nextSelected = repository.deleteMonth(monthId, FinanceCalculator.currentMonthId())
+            withContext(Dispatchers.Main) {
+                if (_selectedMonthId.value == monthId) {
+                    _selectedMonthId.value = nextSelected
+                }
+            }
+        }
+    }
+
+    fun updateFixedExpense(monthId: String, key: FixedExpenseKey, value: Double) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateMonth(monthId) { latest ->
                 when (key) {
                     FixedExpenseKey.RENT -> latest.copy(rentExpense = value)
                     FixedExpenseKey.WIFE -> latest.copy(wifeExpense = value)
@@ -193,9 +264,9 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         }
     }
 
-    fun addMiscExpense(monthId: String) {
+    fun addMiscExpense(monthId: String, label: String = "", amount: Double = 0.0) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.addMiscExpense(monthId)
+            repository.addMiscExpense(monthId, label.trim(), amount)
         }
     }
 
@@ -212,15 +283,15 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     }
 
     fun saveOtEntry(entry: OtEntryEntity) {
-        _editingOtEntry.value = null
+        _editingOtRequest.value = null
         viewModelScope.launch(Dispatchers.IO) {
             repository.upsertOtEntry(entry)
         }
     }
 
     fun deleteOtEntry(id: Long) {
-        if (_editingOtEntry.value?.id == id) {
-            _editingOtEntry.value = null
+        if (_editingOtRequest.value?.entry?.id == id) {
+            _editingOtRequest.value = null
         }
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteOtEntry(id)
@@ -228,15 +299,15 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     }
 
     fun saveLoan(loan: LoanEntity) {
-        _editingLoan.value = null
+        _editingLoanRequest.value = null
         viewModelScope.launch(Dispatchers.IO) {
             repository.saveLoan(loan)
         }
     }
 
     fun deleteLoan(id: Long) {
-        if (_editingLoan.value?.id == id) {
-            _editingLoan.value = null
+        if (_editingLoanRequest.value?.loan?.id == id) {
+            _editingLoanRequest.value = null
         }
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteLoan(id)
@@ -300,8 +371,8 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
             val currentId = FinanceCalculator.currentMonthId()
             repository.resetAllData(currentId)
             withContext(Dispatchers.Main) {
-                _editingOtEntry.value = null
-                _editingLoan.value = null
+                _editingOtRequest.value = null
+                _editingLoanRequest.value = null
                 _selectedMonthId.value = currentId
                 _activeTab.value = MainTab.OVERVIEW
             }

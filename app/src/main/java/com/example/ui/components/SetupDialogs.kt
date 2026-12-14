@@ -206,7 +206,7 @@ fun OtSetupDialog(
                     icon = Icons.Rounded.Schedule,
                     label = strings.tiffinAfterLabel,
                     value = draft.tiffinAfterHours,
-                    onValueChange = { draft = draft.copy(tiffinAfterHours = if (it > 0) it else 10.0) }
+                    onValueChange = { draft = draft.copy(tiffinAfterHours = it) }
                 )
                 NumericInputRow(
                     icon = Icons.Rounded.Nightlight,

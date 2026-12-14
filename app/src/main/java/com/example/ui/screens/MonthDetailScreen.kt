@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,8 +34,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -49,44 +53,47 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.MiscExpenseEntity
 import com.example.data.local.entity.MonthRecordEntity
+import com.example.data.local.entity.UserConfigEntity
 import com.example.domain.FinanceCalculator
 import com.example.domain.model.FinanceDashboardState
 import com.example.domain.model.FixedExpenseKey
 import com.example.domain.model.MonthComputed
 import com.example.ui.components.AdaptiveTwoColumn
 import com.example.ui.components.AppFooter
-import com.example.ui.components.softRoundedShadow
 import com.example.ui.components.CardSectionHeader
+import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.GlassTextField
 import com.example.ui.components.HeroChip
@@ -97,9 +104,12 @@ import com.example.ui.components.SilkGradientButton
 import com.example.ui.components.WarmCard
 import com.example.ui.components.formatEditableNumber
 import com.example.ui.components.softGlassRimBrush
+import com.example.ui.components.softInnerGlassBrush
+import com.example.ui.components.softRoundedShadow
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.LocalFinanceColors
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun MonthDetailScreen(
@@ -108,13 +118,17 @@ fun MonthDetailScreen(
     strings: AppStrings,
     onSelectMonth: (String) -> Unit,
     onAddNextMonth: () -> Unit,
+    onDeleteMonth: (String) -> Unit,
     onOpenOtTab: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
-    onUpdateMonth: (MonthRecordEntity, (MonthRecordEntity) -> MonthRecordEntity) -> Unit,
-    onUpdateFixed: (MonthRecordEntity, FixedExpenseKey, Double) -> Unit,
-    onAddMisc: (String) -> Unit,
+    onOpenExpensesReport: () -> Unit,
+    onSaveEarnings: (String, Double, Double, Double, Double, Double?, Double?) -> Unit,
+    onSaveFixedExpenses: (String, Double, Double, Double, Double, Double, Double, Double, Double) -> Unit,
+    onAddMisc: (String, String, Double) -> Unit,
     onUpdateMisc: (MiscExpenseEntity) -> Unit,
     onDeleteMisc: (Long) -> Unit,
+    onSaveNote: (String, String) -> Unit,
+    onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ext = LocalFinanceColors.current
@@ -128,6 +142,8 @@ fun MonthDetailScreen(
     val rec = m.record
     val isWide = LocalScreenLayout.current.isWide
     val listState = rememberLazyListState()
+    var showDeleteMonthConfirm by remember(rec.monthId) { mutableStateOf(false) }
+    var pendingDeleteMiscId by remember { mutableStateOf<Long?>(null) }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -194,20 +210,54 @@ fun MonthDetailScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onOpenMonthlyReport,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
-                        .testTag("open_month_report_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("${strings.viewMonthlyReport} ›", fontWeight = FontWeight.SemiBold)
+                    OutlinedButton(
+                        onClick = onOpenMonthlyReport,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, softGlassRimBrush(ext.isDark)),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.glassInputBg),
+                        modifier = Modifier
+                            .weight(1f)
+                            .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
+                            .testTag("open_month_report_button")
+                    ) {
+                        Icon(Icons.Rounded.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "${strings.viewMonthlyReport} ›",
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { showDeleteMonthConfirm = true },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, ext.negative.copy(alpha = 0.45f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = ext.glassInputBg,
+                            contentColor = ext.negative
+                        ),
+                        modifier = Modifier
+                            .softRoundedShadow(14.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
+                            .testTag("delete_month_button")
+                    ) {
+                        Icon(Icons.Rounded.Delete, contentDescription = strings.deleteMonth, modifier = Modifier.size(18.dp))
+                    }
                 }
+            }
+
+            item(key = "month_income_vs_expense", contentType = "comparison") {
+                MonthIncomeExpenseSideBySideCard(
+                    income = m.income,
+                    expenses = m.totalExpenses,
+                    strings = strings,
+                    isBn = isBn,
+                    onOpenExpensesReport = onOpenExpensesReport
+                )
             }
 
             item(key = "month_explanation", contentType = "explanation") {
@@ -230,15 +280,22 @@ fun MonthDetailScreen(
                                 strings = strings,
                                 isBn = isBn,
                                 onOpenOtTab = onOpenOtTab,
-                                onUpdateMonth = onUpdateMonth,
-                                onClearFocus = { focusManager.clearFocus() }
+                                onSave = { otHrs, att, tif, absDays, recvOv, openOv ->
+                                    focusManager.clearFocus()
+                                    onSaveEarnings(rec.monthId, otHrs, att, tif, absDays, recvOv, openOv)
+                                    onShowMessage(strings.savedMsg)
+                                }
                             )
                         },
                         second = {
                             MonthFixedExpensesCard(
                                 rec = rec,
                                 strings = strings,
-                                onUpdateFixed = onUpdateFixed
+                                onSave = { r, w, e, g, i, f, med, sh ->
+                                    focusManager.clearFocus()
+                                    onSaveFixedExpenses(rec.monthId, r, w, e, g, i, f, med, sh)
+                                    onShowMessage(strings.savedMsg)
+                                }
                             )
                         }
                     )
@@ -247,31 +304,35 @@ fun MonthDetailScreen(
                 item(key = "month_misc_note_wide", contentType = "two_col_misc_note") {
                     AdaptiveTwoColumn(
                         first = {
-                            WarmCard {
-                                CardSectionHeader(icon = Icons.Rounded.Receipt, title = strings.miscellaneous)
-                                if (m.miscExpenses.isEmpty()) {
-                                    Text(strings.noItemsYet, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-                                } else {
-                                    m.miscExpenses.forEach { misc ->
-                                        MiscExpenseRow(
-                                            item = misc,
-                                            strings = strings,
-                                            onUpdate = onUpdateMisc,
-                                            onDelete = { onDeleteMisc(misc.id) }
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                SilkGradientButton(
-                                    text = strings.addItem,
-                                    icon = Icons.Rounded.Add,
-                                    onClick = { onAddMisc(rec.monthId) },
-                                    modifier = Modifier.testTag("add_misc_button")
-                                )
-                            }
+                            MiscExpenseSectionCard(
+                                monthId = rec.monthId,
+                                miscExpenses = m.miscExpenses,
+                                strings = strings,
+                                isBn = isBn,
+                                onAddMisc = { lbl, amt ->
+                                    focusManager.clearFocus()
+                                    onAddMisc(rec.monthId, lbl, amt)
+                                    onShowMessage(strings.savedMsg)
+                                },
+                                onUpdateMisc = { item ->
+                                    focusManager.clearFocus()
+                                    onUpdateMisc(item)
+                                    onShowMessage(strings.savedMsg)
+                                },
+                                onDeleteMiscClick = { pendingDeleteMiscId = it },
+                                onInvalidMisc = { onShowMessage(strings.enterItemAndAmount) }
+                            )
                         },
                         second = {
-                            MonthNoteCard(rec = rec, strings = strings, onUpdateMonth = onUpdateMonth)
+                            MonthNoteCard(
+                                rec = rec,
+                                strings = strings,
+                                onSaveNote = { note ->
+                                    focusManager.clearFocus()
+                                    onSaveNote(rec.monthId, note)
+                                    onShowMessage(strings.savedMsg)
+                                }
+                            )
                         }
                     )
                 }
@@ -284,8 +345,11 @@ fun MonthDetailScreen(
                         strings = strings,
                         isBn = isBn,
                         onOpenOtTab = onOpenOtTab,
-                        onUpdateMonth = onUpdateMonth,
-                        onClearFocus = { focusManager.clearFocus() }
+                        onSave = { otHrs, att, tif, absDays, recvOv, openOv ->
+                            focusManager.clearFocus()
+                            onSaveEarnings(rec.monthId, otHrs, att, tif, absDays, recvOv, openOv)
+                            onShowMessage(strings.savedMsg)
+                        }
                     )
                 }
 
@@ -293,54 +357,45 @@ fun MonthDetailScreen(
                     MonthFixedExpensesCard(
                         rec = rec,
                         strings = strings,
-                        onUpdateFixed = onUpdateFixed
+                        onSave = { r, w, e, g, i, f, med, sh ->
+                            focusManager.clearFocus()
+                            onSaveFixedExpenses(rec.monthId, r, w, e, g, i, f, med, sh)
+                            onShowMessage(strings.savedMsg)
+                        }
                     )
                 }
 
-                item(key = "month_misc_header", contentType = "misc_header") {
-                    WarmCard {
-                        CardSectionHeader(icon = Icons.Rounded.Receipt, title = strings.miscellaneous)
-                        if (m.miscExpenses.isEmpty()) {
-                            Text(strings.noItemsYet, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-                            Spacer(modifier = Modifier.height(10.dp))
-                            SilkGradientButton(
-                                text = strings.addItem,
-                                icon = Icons.Rounded.Add,
-                                onClick = { onAddMisc(rec.monthId) },
-                                modifier = Modifier.testTag("add_misc_button")
-                            )
-                        }
-                    }
-                }
-
-                if (m.miscExpenses.isNotEmpty()) {
-                    items(
-                        items = m.miscExpenses,
-                        key = { "misc_${it.id}" },
-                        contentType = { "misc_row" }
-                    ) { misc ->
-                        WarmCard {
-                            MiscExpenseRow(
-                                item = misc,
-                                strings = strings,
-                                onUpdate = onUpdateMisc,
-                                onDelete = { onDeleteMisc(misc.id) }
-                            )
-                        }
-                    }
-
-                    item(key = "month_misc_add", contentType = "misc_add_btn") {
-                        SilkGradientButton(
-                            text = strings.addItem,
-                            icon = Icons.Rounded.Add,
-                            onClick = { onAddMisc(rec.monthId) },
-                            modifier = Modifier.testTag("add_misc_button")
-                        )
-                    }
+                item(key = "month_misc_card", contentType = "misc_card") {
+                    MiscExpenseSectionCard(
+                        monthId = rec.monthId,
+                        miscExpenses = m.miscExpenses,
+                        strings = strings,
+                        isBn = isBn,
+                        onAddMisc = { lbl, amt ->
+                            focusManager.clearFocus()
+                            onAddMisc(rec.monthId, lbl, amt)
+                            onShowMessage(strings.savedMsg)
+                        },
+                        onUpdateMisc = { item ->
+                            focusManager.clearFocus()
+                            onUpdateMisc(item)
+                            onShowMessage(strings.savedMsg)
+                        },
+                        onDeleteMiscClick = { pendingDeleteMiscId = it },
+                        onInvalidMisc = { onShowMessage(strings.enterItemAndAmount) }
+                    )
                 }
 
                 item(key = "month_note", contentType = "note") {
-                    MonthNoteCard(rec = rec, strings = strings, onUpdateMonth = onUpdateMonth)
+                    MonthNoteCard(
+                        rec = rec,
+                        strings = strings,
+                        onSaveNote = { note ->
+                            focusManager.clearFocus()
+                            onSaveNote(rec.monthId, note)
+                            onShowMessage(strings.savedMsg)
+                        }
+                    )
                 }
             }
 
@@ -349,20 +404,176 @@ fun MonthDetailScreen(
             }
         }
     }
+
+    if (showDeleteMonthConfirm) {
+        ConfirmActionDialog(
+            message = strings.deleteMonthConfirm(rec.monthId),
+            confirmLabel = strings.yes,
+            cancelLabel = strings.cancel,
+            onConfirm = {
+                onDeleteMonth(rec.monthId)
+                onShowMessage(strings.deletedMsg)
+            },
+            onDismiss = { showDeleteMonthConfirm = false }
+        )
+    }
+
+    pendingDeleteMiscId?.let { miscId ->
+        ConfirmActionDialog(
+            message = strings.deleteExpenseConfirm,
+            confirmLabel = strings.yes,
+            cancelLabel = strings.cancel,
+            onConfirm = {
+                onDeleteMisc(miscId)
+                onShowMessage(strings.deletedMsg)
+            },
+            onDismiss = { pendingDeleteMiscId = null }
+        )
+    }
+}
+
+@Composable
+private fun MonthIncomeExpenseSideBySideCard(
+    income: Double,
+    expenses: Double,
+    strings: AppStrings,
+    isBn: Boolean,
+    onOpenExpensesReport: () -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    val isExtraNarrow = LocalScreenLayout.current.isExtraNarrow
+    val ratio = if (income > 0.0) (expenses / income).toFloat().coerceIn(0f, 1f) else 0f
+    val pct = if (income > 0.0) ((expenses / income) * 100.0).roundToInt() else 0
+
+    WarmCard {
+        CardSectionHeader(
+            icon = Icons.Rounded.PieChart,
+            title = strings.incomeAndExpenses,
+            trailing = {
+                OutlinedButton(
+                    onClick = onOpenExpensesReport,
+                    shape = RoundedCornerShape(999.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${strings.reportExpensesTab} ›",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+        )
+        if (isExtraNarrow) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ComparisonPanelBox(
+                    label = strings.income,
+                    amount = FinanceCalculator.formatTaka(income, isBn),
+                    accentColor = ext.positive,
+                    containerColor = ext.positiveContainer,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ComparisonPanelBox(
+                    label = strings.expenses,
+                    amount = FinanceCalculator.formatTaka(expenses, isBn),
+                    accentColor = ext.negative,
+                    containerColor = ext.negativeContainer,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ComparisonPanelBox(
+                    label = strings.income,
+                    amount = FinanceCalculator.formatTaka(income, isBn),
+                    accentColor = ext.positive,
+                    containerColor = ext.positiveContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                ComparisonPanelBox(
+                    label = strings.expenses,
+                    amount = FinanceCalculator.formatTaka(expenses, isBn),
+                    accentColor = ext.negative,
+                    containerColor = ext.negativeContainer,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        LinearProgressIndicator(
+            progress = { ratio },
+            color = if (expenses > income && income > 0.0) ext.negative else MaterialTheme.colorScheme.primary,
+            trackColor = ext.border,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(7.dp)
+                .clip(RoundedCornerShape(999.dp))
+        )
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            text = strings.spentOfIncomePct(pct),
+            style = MaterialTheme.typography.labelSmall,
+            color = ext.mutedText
+        )
+    }
+}
+
+@Composable
+private fun ComparisonPanelBox(
+    label: String,
+    amount: String,
+    accentColor: androidx.compose.ui.graphics.Color,
+    containerColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    val ext = LocalFinanceColors.current
+    val boxShape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .softRoundedShadow(16.dp, ext.glassShadowSpot, 4.dp, if (ext.isDark) 0.20f else 0.06f, 1.5.dp)
+            .clip(boxShape)
+            .background(containerColor)
+            .border(0.9.dp, softGlassRimBrush(ext.isDark), boxShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ext.mutedText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = amount,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = accentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 @Composable
 private fun MonthEarningsCard(
     m: MonthComputed,
     rec: MonthRecordEntity,
-    cfg: com.example.data.local.entity.UserConfigEntity,
+    cfg: UserConfigEntity,
     strings: AppStrings,
     isBn: Boolean,
     onOpenOtTab: () -> Unit,
-    onUpdateMonth: (MonthRecordEntity, (MonthRecordEntity) -> MonthRecordEntity) -> Unit,
-    onClearFocus: () -> Unit
+    onSave: (Double, Double, Double, Double, Double?, Double?) -> Unit
 ) {
     val ext = LocalFinanceColors.current
+    var manualOt by remember(rec.monthId, rec.manualOtHours) { mutableDoubleStateOf(rec.manualOtHours) }
+    var attBonus by remember(rec.monthId, rec.attendanceBonus) { mutableDoubleStateOf(rec.attendanceBonus) }
+    var tiffinBonus by remember(rec.monthId, rec.tiffinBonus) { mutableDoubleStateOf(rec.tiffinBonus) }
+    var absentDays by remember(rec.monthId, rec.absentDays) { mutableDoubleStateOf(rec.absentDays) }
+    var receivedOv by remember(rec.monthId, rec.receivedOverride) { mutableStateOf(rec.receivedOverride) }
+    var openingOv by remember(rec.monthId, rec.openingBalanceOverride) { mutableStateOf(rec.openingBalanceOverride) }
+
     WarmCard {
         CardSectionHeader(icon = Icons.Rounded.Schedule, title = strings.earningsAndOt)
         if (m.usesDailyOt) {
@@ -393,46 +604,43 @@ private fun MonthEarningsCard(
                 icon = Icons.Rounded.Schedule,
                 label = strings.overtimeHours,
                 subtitle = "@ ${FinanceCalculator.formatTaka(cfg.otRate, isBn)}/hr",
-                value = rec.manualOtHours,
-                onValueChange = { v -> onUpdateMonth(rec) { it.copy(manualOtHours = v) } }
+                value = manualOt,
+                onValueChange = { manualOt = it }
             )
         }
         NumericInputRow(
             icon = Icons.Rounded.EmojiEvents,
             label = strings.attendanceBonus,
-            value = rec.attendanceBonus,
-            onValueChange = { v -> onUpdateMonth(rec) { it.copy(attendanceBonus = v) } },
+            value = attBonus,
+            onValueChange = { attBonus = it },
             testTag = "month_attendance_input"
         )
         NumericInputRow(
             icon = Icons.Rounded.Restaurant,
             label = strings.tiffinAllowance,
-            value = rec.tiffinBonus,
-            onValueChange = { v -> onUpdateMonth(rec) { it.copy(tiffinBonus = v) } },
+            value = tiffinBonus,
+            onValueChange = { tiffinBonus = it },
             testTag = "month_tiffin_input"
         )
         NumericInputRow(
             icon = Icons.Rounded.Block,
             label = strings.absentDays,
-            value = rec.absentDays,
-            onValueChange = { v -> onUpdateMonth(rec) { it.copy(absentDays = v) } }
+            value = absentDays,
+            onValueChange = { absentDays = it }
         )
         if (cfg.salaryLagMonths == 1) {
             NumericInputRow(
                 icon = Icons.Rounded.Payments,
                 label = strings.payReceivedMonth,
                 subtitle = strings.autoFromLastMonthHint,
-                value = rec.receivedOverride ?: 0.0,
-                isNullableValue = rec.receivedOverride == null,
+                value = receivedOv ?: 0.0,
+                isNullableValue = receivedOv == null,
                 allowEmptyNull = true,
                 placeholder = FinanceCalculator.formatNumber(m.recvAuto, isBn, 0),
                 onValueChange = {},
-                onNullableChange = { ov -> onUpdateMonth(rec) { it.copy(receivedOverride = ov) } },
+                onNullableChange = { receivedOv = it },
                 trailingAction = {
-                    IconButton(onClick = {
-                        onClearFocus()
-                        onUpdateMonth(rec) { it.copy(receivedOverride = null) }
-                    }) {
+                    IconButton(onClick = { receivedOv = null }) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
                     }
                 }
@@ -443,22 +651,30 @@ private fun MonthEarningsCard(
                 icon = Icons.Rounded.AccountBalanceWallet,
                 label = strings.cashInHandLastMonth,
                 subtitle = strings.autoFromLastMonthHint,
-                value = rec.openingBalanceOverride ?: 0.0,
-                isNullableValue = rec.openingBalanceOverride == null,
+                value = openingOv ?: 0.0,
+                isNullableValue = openingOv == null,
                 allowEmptyNull = true,
                 placeholder = FinanceCalculator.formatNumber(m.carryAuto, isBn, 0),
                 onValueChange = {},
-                onNullableChange = { ov -> onUpdateMonth(rec) { it.copy(openingBalanceOverride = ov) } },
+                onNullableChange = { openingOv = it },
                 trailingAction = {
-                    IconButton(onClick = {
-                        onClearFocus()
-                        onUpdateMonth(rec) { it.copy(openingBalanceOverride = null) }
-                    }) {
+                    IconButton(onClick = { openingOv = null }) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
                     }
                 }
             )
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        SilkGradientButton(
+            text = strings.saveEarnings,
+            icon = Icons.Rounded.Save,
+            onClick = {
+                onSave(manualOt, attBonus, tiffinBonus, absentDays, receivedOv, openingOv)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("save_month_earnings_button")
+        )
     }
 }
 
@@ -466,66 +682,333 @@ private fun MonthEarningsCard(
 private fun MonthFixedExpensesCard(
     rec: MonthRecordEntity,
     strings: AppStrings,
-    onUpdateFixed: (MonthRecordEntity, FixedExpenseKey, Double) -> Unit
+    onSave: (Double, Double, Double, Double, Double, Double, Double, Double) -> Unit
 ) {
+    var rent by remember(rec.monthId, rec.rentExpense) { mutableDoubleStateOf(rec.rentExpense) }
+    var wife by remember(rec.monthId, rec.wifeExpense) { mutableDoubleStateOf(rec.wifeExpense) }
+    var elec by remember(rec.monthId, rec.electricityExpense) { mutableDoubleStateOf(rec.electricityExpense) }
+    var gas by remember(rec.monthId, rec.gasExpense) { mutableDoubleStateOf(rec.gasExpense) }
+    var internet by remember(rec.monthId, rec.internetExpense) { mutableDoubleStateOf(rec.internetExpense) }
+    var food by remember(rec.monthId, rec.foodExpense) { mutableDoubleStateOf(rec.foodExpense) }
+    var medical by remember(rec.monthId, rec.medicalExpense) { mutableDoubleStateOf(rec.medicalExpense) }
+    var shopping by remember(rec.monthId, rec.shoppingExpense) { mutableDoubleStateOf(rec.shoppingExpense) }
+
     WarmCard {
         CardSectionHeader(icon = Icons.Rounded.PushPin, title = strings.fixedExpenses)
         NumericInputRow(
             icon = Icons.Rounded.Home,
             label = strings.fixedExpenseName(FixedExpenseKey.RENT),
-            value = rec.rentExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.RENT, v) },
+            value = rent,
+            onValueChange = { rent = it },
             testTag = "fixed_rent"
         )
         NumericInputRow(
             icon = Icons.Rounded.Face,
             label = strings.fixedExpenseName(FixedExpenseKey.WIFE),
-            value = rec.wifeExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.WIFE, v) },
+            value = wife,
+            onValueChange = { wife = it },
             testTag = "fixed_wife"
         )
         NumericInputRow(
             icon = Icons.Rounded.Bolt,
             label = strings.fixedExpenseName(FixedExpenseKey.ELECTRICITY),
-            value = rec.electricityExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.ELECTRICITY, v) },
+            value = elec,
+            onValueChange = { elec = it },
             testTag = "fixed_electricity"
         )
         NumericInputRow(
             icon = Icons.Rounded.LocalFireDepartment,
             label = strings.fixedExpenseName(FixedExpenseKey.GAS),
-            value = rec.gasExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.GAS, v) },
+            value = gas,
+            onValueChange = { gas = it },
             testTag = "fixed_gas"
         )
         NumericInputRow(
             icon = Icons.Rounded.Wifi,
             label = strings.fixedExpenseName(FixedExpenseKey.INTERNET),
-            value = rec.internetExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.INTERNET, v) },
+            value = internet,
+            onValueChange = { internet = it },
             testTag = "fixed_internet"
         )
         NumericInputRow(
             icon = Icons.Rounded.Restaurant,
             label = strings.fixedExpenseName(FixedExpenseKey.FOOD),
-            value = rec.foodExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.FOOD, v) },
+            value = food,
+            onValueChange = { food = it },
             testTag = "fixed_food"
         )
         NumericInputRow(
             icon = Icons.Rounded.LocalHospital,
             label = strings.fixedExpenseName(FixedExpenseKey.MEDICAL),
-            value = rec.medicalExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.MEDICAL, v) },
+            value = medical,
+            onValueChange = { medical = it },
             testTag = "fixed_medical"
         )
         NumericInputRow(
             icon = Icons.Rounded.ShoppingBag,
             label = strings.fixedExpenseName(FixedExpenseKey.SHOPPING),
-            value = rec.shoppingExpense,
-            onValueChange = { v -> onUpdateFixed(rec, FixedExpenseKey.SHOPPING, v) },
+            value = shopping,
+            onValueChange = { shopping = it },
             testTag = "fixed_shopping"
         )
+        Spacer(modifier = Modifier.height(10.dp))
+        SilkGradientButton(
+            text = strings.saveExpenses,
+            icon = Icons.Rounded.Save,
+            onClick = {
+                onSave(rent, wife, elec, gas, internet, food, medical, shopping)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("save_month_fixed_button")
+        )
+    }
+}
+
+@Composable
+private fun MiscExpenseSectionCard(
+    monthId: String,
+    miscExpenses: List<MiscExpenseEntity>,
+    strings: AppStrings,
+    isBn: Boolean,
+    onAddMisc: (String, Double) -> Unit,
+    onUpdateMisc: (MiscExpenseEntity) -> Unit,
+    onDeleteMiscClick: (Long) -> Unit,
+    onInvalidMisc: () -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    var newLabel by remember(monthId) { mutableStateOf("") }
+    var newAmountText by remember(monthId) { mutableStateOf("") }
+
+    WarmCard(animateSize = true) {
+        CardSectionHeader(icon = Icons.Rounded.Receipt, title = strings.miscellaneous)
+        if (miscExpenses.isEmpty()) {
+            Text(
+                text = strings.noItemsYet,
+                style = MaterialTheme.typography.bodySmall,
+                color = ext.mutedText,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        } else {
+            miscExpenses.forEachIndexed { idx, misc ->
+                MiscExpenseItemRow(
+                    item = misc,
+                    strings = strings,
+                    isBn = isBn,
+                    onUpdate = onUpdateMisc,
+                    onDeleteClick = { onDeleteMiscClick(misc.id) },
+                    onInvalid = onInvalidMisc
+                )
+                if (idx < miscExpenses.lastIndex) {
+                    HorizontalDivider(color = ext.border.copy(alpha = 0.55f))
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        val addBoxShape = RoundedCornerShape(16.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(addBoxShape)
+                .background(softInnerGlassBrush(ext.isDark))
+                .border(0.9.dp, softGlassRimBrush(ext.isDark), addBoxShape)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = strings.addExpenseItem,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassTextField(
+                    value = newLabel,
+                    onValueChange = { newLabel = it },
+                    placeholder = strings.item,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    minHeight = 46.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("add_misc_label_input")
+                )
+                GlassTextField(
+                    value = newAmountText,
+                    onValueChange = { newAmountText = FinanceCalculator.normalizeNumberInput(it) },
+                    placeholder = strings.amount,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.End,
+                    shape = RoundedCornerShape(12.dp),
+                    minHeight = 46.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .widthIn(min = 90.dp, max = 112.dp)
+                        .testTag("add_misc_amount_input")
+                )
+            }
+            SilkGradientButton(
+                text = strings.saveItem,
+                icon = Icons.Rounded.Add,
+                onClick = {
+                    val amt = FinanceCalculator.parseSafeDouble(newAmountText)
+                    if (newLabel.isBlank() || amt <= 0.0) {
+                        onInvalidMisc()
+                    } else {
+                        onAddMisc(newLabel.trim(), amt)
+                        newLabel = ""
+                        newAmountText = ""
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("add_misc_button")
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiscExpenseItemRow(
+    item: MiscExpenseEntity,
+    strings: AppStrings,
+    isBn: Boolean,
+    onUpdate: (MiscExpenseEntity) -> Unit,
+    onDeleteClick: () -> Unit,
+    onInvalid: () -> Unit
+) {
+    val ext = LocalFinanceColors.current
+    var isEditing by remember(item.id) { mutableStateOf(false) }
+    var editLabel by remember(item.id, item.label, isEditing) { mutableStateOf(item.label) }
+    var editAmtText by remember(item.id, item.amount, isEditing) {
+        mutableStateOf(formatEditableNumber(item.amount))
+    }
+
+    if (isEditing) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassTextField(
+                    value = editLabel,
+                    onValueChange = { editLabel = it },
+                    placeholder = strings.item,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    minHeight = 46.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                GlassTextField(
+                    value = editAmtText,
+                    onValueChange = { editAmtText = FinanceCalculator.normalizeNumberInput(it) },
+                    placeholder = "0",
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.End,
+                    shape = RoundedCornerShape(12.dp),
+                    minHeight = 46.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.widthIn(min = 84.dp, max = 106.dp)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = { isEditing = false },
+                    shape = RoundedCornerShape(999.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(strings.cancel, style = MaterialTheme.typography.labelMedium)
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        val amt = FinanceCalculator.parseSafeDouble(editAmtText)
+                        if (editLabel.isBlank() || amt <= 0.0) {
+                            onInvalid()
+                        } else {
+                            onUpdate(item.copy(label = editLabel.trim(), amount = amt))
+                            isEditing = false
+                        }
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(strings.save, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = item.label.ifBlank { strings.item },
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = FinanceCalculator.formatTaka(item.amount, isBn),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            IconButton(
+                onClick = { isEditing = true },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.Edit,
+                    contentDescription = strings.edit,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            IconButton(
+                onClick = onDeleteClick,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.Delete,
+                    contentDescription = "Delete",
+                    tint = ext.negative,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }
 
@@ -533,31 +1016,30 @@ private fun MonthFixedExpensesCard(
 private fun MonthNoteCard(
     rec: MonthRecordEntity,
     strings: AppStrings,
-    onUpdateMonth: (MonthRecordEntity, (MonthRecordEntity) -> MonthRecordEntity) -> Unit
+    onSaveNote: (String) -> Unit
 ) {
-    val ext = LocalFinanceColors.current
+    var noteText by remember(rec.monthId, rec.note) { mutableStateOf(rec.note) }
+
     WarmCard {
         CardSectionHeader(icon = Icons.Rounded.Description, title = strings.note)
-        var noteText by remember(rec.monthId) { mutableStateOf(rec.note) }
-        var isNoteFocused by remember { mutableStateOf(false) }
-        LaunchedEffect(rec.note, isNoteFocused) {
-            if (!isNoteFocused && noteText != rec.note) {
-                noteText = rec.note
-            }
-        }
         GlassTextField(
             value = noteText,
-            onValueChange = {
-                noteText = it
-                onUpdateMonth(rec) { cur -> cur.copy(note = it) }
-            },
+            onValueChange = { noteText = it },
             placeholder = strings.noteOptional,
             singleLine = false,
             minLines = 2,
             maxLines = 4,
             shape = RoundedCornerShape(14.dp),
-            onFocusChanged = { isNoteFocused = it },
             modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        SilkGradientButton(
+            text = strings.saveNote,
+            icon = Icons.Rounded.Save,
+            onClick = { onSaveNote(noteText) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("save_month_note_button")
         )
     }
 }
@@ -630,197 +1112,126 @@ private fun MonthExplanationCard(
                         color = ext.mutedText
                     )
 
-            if (cfgLag == 1) {
-                val srcDesc = when {
-                    m.receivedOverride -> if (isBn) "(আপনার দেওয়া)" else "(entered by you)"
-                    m.hasPreviousMonth -> if (isBn) "${strings.monthLabel(prevId)} এর কাজ থেকে" else "from ${strings.monthLabel(prevId)} work"
-                    else -> if (isBn) "(আগের মাসের তথ্য নেই)" else "(no last-month data)"
-                }
-                Text(
-                    text = if (isBn) {
-                        "এই মাসে পেয়েছেন: ${FinanceCalculator.formatTaka(m.income, true)} $srcDesc"
-                    } else {
-                        "Received this month: ${FinanceCalculator.formatTaka(m.income, false)} $srcDesc"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ext.mutedText
-                )
-            }
-
-            if (m.loanCashIn > 0 || m.loanCashOut > 0) {
-                val netDiff = m.loanCashIn - m.loanCashOut
-                Text(
-                    text = "${strings.loans}: +${FinanceCalculator.formatTaka(m.loanCashIn, isBn)} / −${FinanceCalculator.formatTaka(m.loanCashOut, isBn)} = ${FinanceCalculator.formatTaka(netDiff, isBn)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ext.mutedText
-                )
-            }
-
-            if (cfgCarry || m.openingBalance > 0) {
-                Text(
-                    text = "${strings.cashInHandLastMonth}: ${FinanceCalculator.formatTaka(m.openingBalance, isBn)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ext.mutedText
-                )
-            }
-
-            if (m.tracked) {
-                Text(
-                    text = if (isBn) {
-                        "মাস শেষে অবশিষ্ট: ${FinanceCalculator.formatTaka(m.closingBalance, true)}"
-                    } else {
-                        "Left at month end: ${FinanceCalculator.formatTaka(m.closingBalance, false)}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = ext.positive
-                )
-            }
-
-            // Smart Month Snapshot Pills (Top Spending Category + Delta vs Last Month)
-            if (m.topCategoryAmount > 0.0 || m.expenseDeltaVsPrevPct != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (m.topCategoryAmount > 0.0) {
-                        val topName = when {
-                            m.topCategoryIsMisc -> strings.miscellaneous
-                            m.topCategoryKey != null -> strings.fixedExpenseName(m.topCategoryKey)
-                            else -> ""
+                    if (cfgLag == 1) {
+                        val srcDesc = when {
+                            m.receivedOverride -> if (isBn) "(আপনার দেওয়া)" else "(entered by you)"
+                            m.hasPreviousMonth -> if (isBn) "${strings.monthLabel(prevId)} এর কাজ থেকে" else "from ${strings.monthLabel(prevId)} work"
+                            else -> if (isBn) "(আগের মাসের তথ্য নেই)" else "(no last-month data)"
                         }
-                        if (topName.isNotEmpty()) {
-                            val pillShape = RoundedCornerShape(999.dp)
-                            Row(
-                                modifier = Modifier
-                                    .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
-                                    .clip(pillShape)
-                                    .background(ext.glassInputBg)
-                                    .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PieChart,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "${strings.topSpendCategory}: $topName · ${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                        Text(
+                            text = if (isBn) {
+                                "এই মাসে পেয়েছেন: ${FinanceCalculator.formatTaka(m.income, true)} $srcDesc"
+                            } else {
+                                "Received this month: ${FinanceCalculator.formatTaka(m.income, false)} $srcDesc"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.mutedText
+                        )
+                    }
+
+                    if (m.loanCashIn > 0 || m.loanCashOut > 0) {
+                        val netDiff = m.loanCashIn - m.loanCashOut
+                        Text(
+                            text = "${strings.loans}: +${FinanceCalculator.formatTaka(m.loanCashIn, isBn)} / −${FinanceCalculator.formatTaka(m.loanCashOut, isBn)} = ${FinanceCalculator.formatTaka(netDiff, isBn)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.mutedText
+                        )
+                    }
+
+                    if (cfgCarry || m.openingBalance > 0) {
+                        Text(
+                            text = "${strings.cashInHandLastMonth}: ${FinanceCalculator.formatTaka(m.openingBalance, isBn)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.mutedText
+                        )
+                    }
+
+                    if (m.tracked) {
+                        Text(
+                            text = if (isBn) {
+                                "মাস শেষে অবশিষ্ট: ${FinanceCalculator.formatTaka(m.closingBalance, true)}"
+                            } else {
+                                "Left at month end: ${FinanceCalculator.formatTaka(m.closingBalance, false)}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ext.positive
+                        )
+                    }
+
+                    if (m.topCategoryAmount > 0.0 || m.expenseDeltaVsPrevPct != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (m.topCategoryAmount > 0.0) {
+                                val topName = when {
+                                    m.topCategoryIsMisc -> strings.miscellaneous
+                                    m.topCategoryKey != null -> strings.fixedExpenseName(m.topCategoryKey)
+                                    else -> ""
+                                }
+                                if (topName.isNotEmpty()) {
+                                    val pillShape = RoundedCornerShape(999.dp)
+                                    Row(
+                                        modifier = Modifier
+                                            .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
+                                            .clip(pillShape)
+                                            .background(ext.glassInputBg)
+                                            .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PieChart,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Text(
+                                            text = "${strings.topSpendCategory}: $topName · ${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+
+                            m.expenseDeltaVsPrevPct?.let { delta ->
+                                val absPct = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
+                                val isLower = delta <= 0.0
+                                val sign = if (isLower) "▼" else "▲"
+                                val pillShape = RoundedCornerShape(999.dp)
+                                Row(
+                                    modifier = Modifier
+                                        .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
+                                        .clip(pillShape)
+                                        .background(if (isLower) ext.positiveContainer else ext.negativeContainer)
+                                        .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (isLower) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
+                                        contentDescription = null,
+                                        tint = if (isLower) ext.positive else ext.negative,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "$sign $absPct ${strings.vsLastMonth}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isLower) ext.positive else ext.negative
+                                    )
+                                }
                             }
                         }
                     }
-
-                    m.expenseDeltaVsPrevPct?.let { delta ->
-                        val absPct = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
-                        val isLower = delta <= 0.0
-                        val sign = if (isLower) "▼" else "▲"
-                        val pillShape = RoundedCornerShape(999.dp)
-                        Row(
-                            modifier = Modifier
-                                .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
-                                .clip(pillShape)
-                                .background(if (isLower) ext.positiveContainer else ext.negativeContainer)
-                                .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = if (isLower) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
-                                contentDescription = null,
-                                tint = if (isLower) ext.positive else ext.negative,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = "$sign $absPct ${strings.vsLastMonth}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isLower) ext.positive else ext.negative
-                            )
-                        }
-                    }
                 }
             }
-        }
-    }
-}
-}
-}
-
-@Composable
-private fun MiscExpenseRow(
-    item: MiscExpenseEntity,
-    strings: AppStrings,
-    onUpdate: (MiscExpenseEntity) -> Unit,
-    onDelete: () -> Unit
-) {
-    val ext = LocalFinanceColors.current
-    var isLabelFocused by remember { mutableStateOf(false) }
-    var isAmtFocused by remember { mutableStateOf(false) }
-    var label by remember(item.id) { mutableStateOf(item.label) }
-    var amtText by remember(item.id) { mutableStateOf(formatEditableNumber(item.amount)) }
-
-    LaunchedEffect(item.id, item.label, isLabelFocused) {
-        if (!isLabelFocused && label != item.label) {
-            label = item.label
-        }
-    }
-    LaunchedEffect(item.id, item.amount, isAmtFocused) {
-        if (!isAmtFocused) {
-            val formatted = formatEditableNumber(item.amount)
-            if (amtText != formatted) amtText = formatted
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        GlassTextField(
-            value = label,
-            onValueChange = {
-                label = it
-                onUpdate(item.copy(label = it))
-            },
-            placeholder = strings.item,
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            minHeight = 46.dp,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            onFocusChanged = { isLabelFocused = it },
-            modifier = Modifier.weight(1f)
-        )
-        GlassTextField(
-            value = amtText,
-            onValueChange = { raw ->
-                val cleaned = FinanceCalculator.normalizeNumberInput(raw)
-                amtText = cleaned
-                onUpdate(item.copy(amount = FinanceCalculator.parseSafeDouble(cleaned)))
-            },
-            placeholder = "0",
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            textStyle = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.End,
-            shape = RoundedCornerShape(12.dp),
-            minHeight = 46.dp,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            onFocusChanged = { isAmtFocused = it },
-            modifier = Modifier.widthIn(min = 84.dp, max = 104.dp)
-        )
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Rounded.Close, contentDescription = "Remove item", tint = ext.negative)
         }
     }
 }

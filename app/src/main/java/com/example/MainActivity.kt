@@ -177,8 +177,8 @@ class MainActivity : ComponentActivity() {
             val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
             val activeReportSection by viewModel.activeReportSection.collectAsStateWithLifecycle()
             val selectedMonthId by viewModel.selectedMonthId.collectAsStateWithLifecycle()
-            val editingOtEntry by viewModel.editingOtEntry.collectAsStateWithLifecycle()
-            val editingLoan by viewModel.editingLoan.collectAsStateWithLifecycle()
+            val editingOtRequest by viewModel.editingOtRequest.collectAsStateWithLifecycle()
+            val editingLoanRequest by viewModel.editingLoanRequest.collectAsStateWithLifecycle()
             val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
             val isBn = state.config.languageCode == "bn"
             val strings = remember(isBn) { AppStrings(isBn) }
@@ -470,7 +470,7 @@ class MainActivity : ComponentActivity() {
 
                                                 MainTab.OT -> OtScreen(
                                                     state = state,
-                                                    editingEntry = editingOtEntry,
+                                                    editingRequest = editingOtRequest,
                                                     strings = strings,
                                                     onSaveOt = { viewModel.saveOtEntry(it) },
                                                     onClearEditing = { viewModel.clearEditingOt() },
@@ -480,7 +480,7 @@ class MainActivity : ComponentActivity() {
 
                                                 MainTab.LOANS -> LoansScreen(
                                                     state = state,
-                                                    editingLoan = editingLoan,
+                                                    editingRequest = editingLoanRequest,
                                                     strings = strings,
                                                     onSaveLoan = { viewModel.saveLoan(it) },
                                                     onClearEditing = { viewModel.clearEditingLoan() },
@@ -494,13 +494,21 @@ class MainActivity : ComponentActivity() {
                                                     strings = strings,
                                                     onSelectMonth = { mId -> viewModel.openMonth(mId) },
                                                     onAddNextMonth = { viewModel.addNextMonth() },
+                                                    onDeleteMonth = { mId -> viewModel.deleteMonth(mId) },
                                                     onOpenOtTab = { viewModel.selectTab(MainTab.OT) },
                                                     onOpenMonthlyReport = { viewModel.openReports(ReportSection.MONTHS) },
-                                                    onUpdateMonth = { m, updater -> viewModel.updateMonthField(m, updater) },
-                                                    onUpdateFixed = { m, key, v -> viewModel.updateFixedExpense(m, key, v) },
-                                                    onAddMisc = { mId -> viewModel.addMiscExpense(mId) },
+                                                    onOpenExpensesReport = { viewModel.openReports(ReportSection.EXPENSES) },
+                                                    onSaveEarnings = { mId, ot, att, tif, absDays, recv, openBal ->
+                                                        viewModel.saveMonthEarnings(mId, ot, att, tif, absDays, recv, openBal)
+                                                    },
+                                                    onSaveFixedExpenses = { mId, r, w, e, g, i, f, med, sh ->
+                                                        viewModel.saveMonthFixedExpenses(mId, r, w, e, g, i, f, med, sh)
+                                                    },
+                                                    onAddMisc = { mId, lbl, amt -> viewModel.addMiscExpense(mId, lbl, amt) },
                                                     onUpdateMisc = { item -> viewModel.updateMiscExpense(item) },
-                                                    onDeleteMisc = { id -> viewModel.deleteMiscExpense(id) }
+                                                    onDeleteMisc = { id -> viewModel.deleteMiscExpense(id) },
+                                                    onSaveNote = { mId, note -> viewModel.saveMonthNote(mId, note) },
+                                                    onShowMessage = { viewModel.emitMessage(it) }
                                                 )
 
                                                 MainTab.REPORTS -> ReportsScreen(
@@ -509,6 +517,15 @@ class MainActivity : ComponentActivity() {
                                                     strings = strings,
                                                     onSelectSection = { viewModel.selectReportSection(it) },
                                                     onOpenMonth = { mId -> viewModel.openMonth(mId) },
+                                                    onDeleteMonth = { mId -> viewModel.deleteMonth(mId) },
+                                                    onUpdateFixedExpense = { mId, key, v ->
+                                                        viewModel.updateFixedExpense(mId, key, v)
+                                                    },
+                                                    onAddMiscExpense = { mId, lbl, amt ->
+                                                        viewModel.addMiscExpense(mId, lbl, amt)
+                                                    },
+                                                    onUpdateMiscExpense = { item -> viewModel.updateMiscExpense(item) },
+                                                    onDeleteMiscExpense = { id -> viewModel.deleteMiscExpense(id) },
                                                     onEditOt = { entry -> viewModel.startEditOt(entry) },
                                                     onDeleteOt = { id -> viewModel.deleteOtEntry(id) },
                                                     onEditLoan = { loan -> viewModel.startEditLoan(loan) },
@@ -536,6 +553,7 @@ class MainActivity : ComponentActivity() {
                         onSave = { updated ->
                             viewModel.updateConfig(updated)
                             showProfileDialog = false
+                            viewModel.emitMessage(strings.savedMsg)
                         },
                         onDismiss = { showProfileDialog = false }
                     )
@@ -548,6 +566,7 @@ class MainActivity : ComponentActivity() {
                         onSave = { updated ->
                             viewModel.updateConfig(updated)
                             showSalarySetupDialog = false
+                            viewModel.emitMessage(strings.savedMsg)
                         },
                         onDismiss = { showSalarySetupDialog = false }
                     )
@@ -560,6 +579,7 @@ class MainActivity : ComponentActivity() {
                         onSave = { updated ->
                             viewModel.updateConfig(updated)
                             showOtSetupDialog = false
+                            viewModel.emitMessage(strings.savedMsg)
                         },
                         onOpenOtPage = {
                             showOtSetupDialog = false
@@ -577,6 +597,7 @@ class MainActivity : ComponentActivity() {
                         onSave = { updated ->
                             viewModel.updateConfig(updated)
                             showLoanSetupDialog = false
+                            viewModel.emitMessage(strings.savedMsg)
                         },
                         onOpenLoansPage = {
                             showLoanSetupDialog = false
@@ -1125,7 +1146,7 @@ private fun EditProfileDialog(
                 ),
                 shape = RoundedCornerShape(999.dp)
             ) {
-                Text(strings.done)
+                Text(strings.save)
             }
         },
         dismissButton = {

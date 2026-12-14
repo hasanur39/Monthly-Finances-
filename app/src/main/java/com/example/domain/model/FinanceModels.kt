@@ -16,8 +16,20 @@ enum class MainTab {
 }
 
 enum class ReportSection {
-    MONTHS, OT, LOANS
+    MONTHS, EXPENSES, OT, LOANS
 }
+
+@Immutable
+data class EditOtRequest(
+    val entry: OtEntryEntity,
+    val nonce: Long = System.nanoTime()
+)
+
+@Immutable
+data class EditLoanRequest(
+    val loan: com.example.data.local.entity.LoanEntity,
+    val nonce: Long = System.nanoTime()
+)
 
 enum class LoanFilter {
     ALL, TOOK, GAVE, OPEN, SETTLED

@@ -63,6 +63,19 @@ class FinanceRepository(private val db: AppDatabase) {
         }
     }
 
+    suspend fun deleteMonth(monthId: String, fallbackCurrentMonthId: String): String {
+        return db.withTransaction {
+            monthDao.deleteMonthById(monthId)
+            val remaining = monthDao.getMonthsWithMiscOnce()
+            if (remaining.isEmpty()) {
+                monthDao.insertMonthIfAbsent(MonthRecordEntity(monthId = fallbackCurrentMonthId))
+                fallbackCurrentMonthId
+            } else {
+                remaining.last().month.monthId
+            }
+        }
+    }
+
     suspend fun addMiscExpense(monthId: String, label: String = "", amount: Double = 0.0) {
         db.withTransaction {
             monthDao.insertMonthIfAbsent(MonthRecordEntity(monthId = monthId))
@@ -88,6 +101,9 @@ class FinanceRepository(private val db: AppDatabase) {
         db.withTransaction {
             val existingByDate = otDao.getByDate(entry.date)
             val targetId = if (entry.id != 0L) entry.id else (existingByDate?.id ?: 0L)
+            if (targetId != 0L) {
+                otDao.deleteDuplicateDate(entry.date, targetId)
+            }
             val savedId = otDao.upsert(entry.copy(id = targetId))
             val effectiveId = if (targetId != 0L) targetId else savedId
             otDao.deleteDuplicateDate(entry.date, effectiveId)

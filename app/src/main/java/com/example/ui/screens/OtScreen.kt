@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.OtEntryEntity
 import com.example.domain.FinanceCalculator
+import com.example.domain.model.EditOtRequest
 import com.example.domain.model.FinanceDashboardState
 import com.example.ui.components.AppFooter
 import com.example.ui.components.CardSectionHeader
@@ -79,7 +80,7 @@ import com.example.ui.theme.LocalFinanceColors
 @Composable
 fun OtScreen(
     state: FinanceDashboardState,
-    editingEntry: OtEntryEntity?,
+    editingRequest: EditOtRequest?,
     strings: AppStrings,
     onSaveOt: (OtEntryEntity) -> Unit,
     onClearEditing: () -> Unit,
@@ -104,7 +105,8 @@ fun OtScreen(
     var tiffinBill by remember(cfg.defaultTiffinBill) { mutableDoubleStateOf(cfg.defaultTiffinBill) }
     var formNote by remember { mutableStateOf("") }
 
-    LaunchedEffect(editingEntry) {
+    LaunchedEffect(editingRequest) {
+        val editingEntry = editingRequest?.entry
         if (editingEntry != null) {
             editingId = editingEntry.id
             formDate = editingEntry.date
@@ -312,7 +314,7 @@ fun OtScreen(
                             NumericInputRow(
                                 icon = Icons.Rounded.Schedule,
                                 label = strings.otHours,
-                                subtitle = "${cfg.dutyEndTime} →",
+                                subtitle = cfg.dutyEndTime.takeIf { it.isNotBlank() }?.let { "$it →" },
                                 value = dayHours,
                                 onValueChange = { dayHours = it },
                                 testTag = "ot_hours_input"

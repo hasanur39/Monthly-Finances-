@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.data.local.entity.MiscExpenseEntity
 import com.example.data.local.entity.MonthRecordEntity
 import com.example.data.local.entity.MonthWithMisc
@@ -24,11 +25,14 @@ interface MonthDao {
     @Query("SELECT * FROM month_records WHERE month_id = :monthId")
     suspend fun getMonthOnce(monthId: String): MonthRecordEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertMonth(month: MonthRecordEntity)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMonthIfAbsent(month: MonthRecordEntity): Long
+
+    @Query("DELETE FROM month_records WHERE month_id = :monthId")
+    suspend fun deleteMonthById(monthId: String)
 
     @Query("DELETE FROM month_records")
     suspend fun clearAllMonths()

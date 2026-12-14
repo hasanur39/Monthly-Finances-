@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import com.example.data.local.entity.LoanEntity
 import com.example.data.local.entity.LoanPaymentEntity
 import com.example.data.local.entity.LoanWithPayments
@@ -20,7 +21,7 @@ interface LoanDao {
     @Query("SELECT * FROM loans ORDER BY date DESC, id DESC")
     suspend fun getLoansWithPaymentsOnce(): List<LoanWithPayments>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertLoan(loan: LoanEntity): Long
 
     @Query("DELETE FROM loans WHERE id = :id")

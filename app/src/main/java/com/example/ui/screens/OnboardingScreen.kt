@@ -58,6 +58,7 @@ import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.GlassTextField
 import com.example.ui.components.NumericInputRow
 import com.example.ui.components.SilkGradientButton
+import com.example.ui.components.TimePickerFieldRow
 import com.example.ui.components.WarmCard
 import com.example.ui.components.softGlassRimBrush
 import com.example.ui.components.softRoundedShadow
@@ -282,6 +283,37 @@ fun OnboardingScreen(
                         label = strings.otRatePerHour,
                         value = draft.otRate,
                         onValueChange = { draft = draft.copy(otRate = it) }
+                    )
+                    NumericInputRow(
+                        icon = Icons.Rounded.Fastfood,
+                        label = strings.defaultTiffinBill,
+                        value = draft.defaultTiffinBill,
+                        onValueChange = { draft = draft.copy(defaultTiffinBill = it) }
+                    )
+                    NumericInputRow(
+                        icon = Icons.Rounded.Schedule,
+                        label = strings.tiffinAfterLabel,
+                        value = draft.tiffinAfterHours,
+                        onValueChange = { draft = draft.copy(tiffinAfterHours = it) }
+                    )
+                    NumericInputRow(
+                        icon = Icons.Rounded.Schedule,
+                        label = strings.defaultNightBill,
+                        value = draft.defaultNightBill,
+                        onValueChange = { draft = draft.copy(defaultNightBill = it) }
+                    )
+                    TimePickerFieldRow(
+                        icon = Icons.Rounded.Schedule,
+                        label = strings.dutyStartTime,
+                        timeValue = draft.dutyStartTime,
+                        onTimeSelected = { draft = draft.copy(dutyStartTime = it) }
+                    )
+                    TimePickerFieldRow(
+                        icon = Icons.Rounded.Schedule,
+                        label = strings.dutyEndTime,
+                        subtitle = strings.otStartsAfter,
+                        timeValue = draft.dutyEndTime,
+                        onTimeSelected = { draft = draft.copy(dutyEndTime = it) }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
