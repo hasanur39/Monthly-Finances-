@@ -391,7 +391,7 @@ class AppStrings(val isBengali: Boolean) {
     val saveAndCheck get() = if (isBengali) "সেভ করে দেখুন" else "Save & check"
     val upToDateMsg get() = if (isBengali) "আপনার অ্যাপটি সর্বশেষ সংস্করণে আছে।" else "You are on the latest version."
     val needsRepoSetupMsg get() = if (isBengali) "আপডেট খুঁজতে আপনার গিটহাব রিপোজিটরি যোগ করুন।" else "Add your GitHub repository to check for updates."
-    val updateKeepDataNote get() = if (isBengali) "নতুন সংস্করণ ডাউনলোড হলে ফাইলটি খুলুন এবং Update চাপুন — আনইনস্টল ছাড়াই আপনার সব ডেটা অক্ষুণ্ণ থাকবে।" else "Once the new APK downloads, open it and tap Update to install over this app while keeping all your data."
+    val updateKeepDataNote get() = if (isBengali) "নতুন APK ডাউনলোড হলে ফাইলটি খুলে Update চাপুন—সব ডেটা অক্ষুণ্ণ থাকবে। পুরনো ভার্সনের সাথে সিগনেচার সমস্যা দেখালে আগে Backup (.json) সেভ করে পুরনো অ্যাপ একবার আনইনস্টল করুন, তারপর নতুনটি ইনস্টল করে ব্যাকআপ রিস্টোর করুন।" else "Once the new APK downloads, open it and tap Update to keep your data. If Android shows a signature conflict from an older build, save a Backup (.json) first, uninstall the old app once, install the new APK, and restore your backup."
     val updateInvalidRepoMsg get() = if (isBengali) "সঠিক গিটহাব রিপো (owner/repo) দিন।" else "Enter a valid GitHub repo (owner/repo)."
     val updateNotFoundMsg get() = if (isBengali) "রিপো বা কোনো পাবলিশ করা রিলিজ পাওয়া যায়নি।" else "Repository or published GitHub release not found."
     val updateNetworkErrorMsg get() = if (isBengali) "ইন্টারনেট সংযোগ নেই বা গিটহাব পাওয়া যাচ্ছে না।" else "No internet connection or GitHub is unreachable."
