@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,6 +91,7 @@ fun OtScreen(
     val ext = LocalFinanceColors.current
     val cfg = state.config
     val isBn = strings.isBengali
+    val focusManager = LocalFocusManager.current
 
     var editingId by remember { mutableStateOf<Long?>(null) }
     var formDate by remember { mutableStateOf(FinanceCalculator.currentDateString()) }
@@ -104,25 +106,31 @@ fun OtScreen(
     var tiffinBill by remember(cfg.defaultTiffinBill) { mutableDoubleStateOf(cfg.defaultTiffinBill) }
     var formNote by remember { mutableStateOf("") }
 
+    fun loadEntry(editingEntry: OtEntryEntity) {
+        focusManager.clearFocus()
+        editingId = editingEntry.id
+        formDate = editingEntry.date
+        isAbsent = editingEntry.isAbsent
+        dayHours = editingEntry.dayOtHours
+        leftOfficeAt = ""
+        hasNight = editingEntry.hasNightOt
+        nightHours = editingEntry.nightOtHours
+        workedUntil = ""
+        nightBill = editingEntry.nightBill
+        hasTiffin = editingEntry.hasTiffin
+        tiffinBill = editingEntry.tiffinBill
+        formNote = editingEntry.note
+    }
+
     LaunchedEffect(editingRequest) {
         val editingEntry = editingRequest?.entry
         if (editingEntry != null) {
-            editingId = editingEntry.id
-            formDate = editingEntry.date
-            isAbsent = editingEntry.isAbsent
-            dayHours = editingEntry.dayOtHours
-            leftOfficeAt = ""
-            hasNight = editingEntry.hasNightOt
-            nightHours = editingEntry.nightOtHours
-            workedUntil = ""
-            nightBill = editingEntry.nightBill
-            hasTiffin = editingEntry.hasTiffin
-            tiffinBill = editingEntry.tiffinBill
-            formNote = editingEntry.note
+            loadEntry(editingEntry)
         }
     }
 
     fun resetForm() {
+        focusManager.clearFocus()
         editingId = null
         formDate = FinanceCalculator.currentDateString()
         isAbsent = false
@@ -235,6 +243,7 @@ fun OtScreen(
                             FilterChip(
                                 selected = !isAbsent && !hasNight && dayHours == hrs,
                                 onClick = {
+                                    focusManager.clearFocus()
                                     isAbsent = false
                                     hasNight = false
                                     dayHours = hrs
@@ -249,6 +258,7 @@ fun OtScreen(
                             FilterChip(
                                 selected = !isAbsent && hasNight && nightHours == 4.0,
                                 onClick = {
+                                    focusManager.clearFocus()
                                     isAbsent = false
                                     hasNight = true
                                     if (dayHours == 0.0) dayHours = 4.0
@@ -264,6 +274,7 @@ fun OtScreen(
                             FilterChip(
                                 selected = isAbsent,
                                 onClick = {
+                                    focusManager.clearFocus()
                                     isAbsent = true
                                     dayHours = 0.0
                                     hasNight = false
@@ -280,7 +291,10 @@ fun OtScreen(
                         label = strings.date,
                         dateValue = formDate,
                         displayText = strings.formatShortDate(formDate),
-                        onDateSelected = { formDate = it }
+                        onDateSelected = {
+                            focusManager.clearFocus()
+                            formDate = it
+                        }
                     )
                     Row(
                         modifier = Modifier
@@ -309,7 +323,13 @@ fun OtScreen(
                             )
                             Text(strings.noOtCounted, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                         }
-                        Switch(checked = isAbsent, onCheckedChange = { isAbsent = it })
+                        Switch(
+                            checked = isAbsent,
+                            onCheckedChange = {
+                                focusManager.clearFocus()
+                                isAbsent = it
+                            }
+                        )
                     }
 
                     AnimatedVisibility(visible = !isAbsent) {
@@ -328,7 +348,10 @@ fun OtScreen(
                                 items(listOf(1, 2, 3, 4, 5, 6)) { h ->
                                     FilterChip(
                                         selected = dayHours == h.toDouble(),
-                                        onClick = { dayHours = h.toDouble() },
+                                        onClick = {
+                                            focusManager.clearFocus()
+                                            dayHours = h.toDouble()
+                                        },
                                         label = { Text(strings.hoursUnit(h.toDouble())) }
                                     )
                                 }
@@ -339,6 +362,7 @@ fun OtScreen(
                                 subtitle = strings.fillsOtHours,
                                 timeValue = leftOfficeAt,
                                 onTimeSelected = { t ->
+                                    focusManager.clearFocus()
                                     leftOfficeAt = t
                                     FinanceCalculator.computeDayOtFromOutTime(t, cfg)?.let { dayHours = it }
                                 }
@@ -370,7 +394,13 @@ fun OtScreen(
                                     )
                                     Text(strings.pastMidnightNote, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                                 }
-                                Switch(checked = hasNight, onCheckedChange = { hasNight = it })
+                                Switch(
+                                    checked = hasNight,
+                                    onCheckedChange = {
+                                        focusManager.clearFocus()
+                                        hasNight = it
+                                    }
+                                )
                             }
                             AnimatedVisibility(visible = hasNight) {
                                 Column {
@@ -387,6 +417,7 @@ fun OtScreen(
                                         subtitle = strings.fillsNightHours,
                                         timeValue = workedUntil,
                                         onTimeSelected = { t ->
+                                            focusManager.clearFocus()
                                             workedUntil = t
                                             FinanceCalculator.computeNightOtFromUntilTime(t, dayHours, cfg)?.let { nightHours = it }
                                         }
@@ -414,7 +445,13 @@ fun OtScreen(
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        Switch(checked = hasTiffin, onCheckedChange = { hasTiffin = it })
+                                        Switch(
+                                            checked = hasTiffin,
+                                            onCheckedChange = {
+                                                focusManager.clearFocus()
+                                                hasTiffin = it
+                                            }
+                                        )
                                     }
                                     if (hasTiffin) {
                                         NumericInputRow(
@@ -467,15 +504,40 @@ fun OtScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         if (duplicateEntry != null) {
-                            Text(
-                                text = if (isBn) {
-                                    "⚠️ ${strings.formatFullDate(formDate)} তারিখে আগে থেকেই ${strings.hoursUnit(duplicateEntry.totalHours)} আছে। সেভ করলে সেটি বদলে যাবে।"
-                                } else {
-                                    "⚠️ ${strings.formatFullDate(formDate)} already has ${strings.hoursUnit(duplicateEntry.totalHours)}. Saving will replace it."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ext.negative
-                            )
+                            val existingSummary = if (duplicateEntry.entry.isAbsent) {
+                                strings.absentThatDay
+                            } else {
+                                "${strings.hoursUnit(duplicateEntry.totalHours)} (${FinanceCalculator.formatTaka(duplicateEntry.totalAmount, isBn)})"
+                            }
+                            val hasPendingReplacement = isAbsent || totalOtPreview > 0.0
+                            val dateLabel = strings.formatShortDate(formDate)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (hasPendingReplacement) {
+                                        strings.otReplaceWarning(dateLabel, existingSummary)
+                                    } else {
+                                        strings.otLoggedForDate(dateLabel, existingSummary)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (hasPendingReplacement) ext.negative else ext.mutedText,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedButton(
+                                    onClick = { loadEntry(duplicateEntry.entry) },
+                                    shape = RoundedCornerShape(999.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                    modifier = Modifier.testTag("edit_existing_ot_button")
+                                ) {
+                                    Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(strings.edit, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
                         }
                     }
 
@@ -483,6 +545,7 @@ fun OtScreen(
                         SilkGradientButton(
                             text = if (editingId == null) strings.addOtEntry else strings.saveChanges,
                             onClick = {
+                                focusManager.clearFocus()
                                 if (!isAbsent && totalOtPreview <= 0.0) {
                                     onShowMessage(strings.enterDateAndHours)
                                     return@SilkGradientButton

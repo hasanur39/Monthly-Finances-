@@ -146,12 +146,6 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         }
     }
 
-    fun updateConfigField(update: (UserConfigEntity) -> UserConfigEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.updateConfig(update)
-        }
-    }
-
     fun addOrOpenMonth(monthId: String) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.ensureMonthExists(monthId)
@@ -167,15 +161,6 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         val lastId = months.lastOrNull()?.record?.monthId ?: FinanceCalculator.currentMonthId()
         val nextId = FinanceCalculator.nextMonthId(lastId)
         addOrOpenMonth(nextId)
-    }
-
-    fun updateMonthField(
-        month: MonthRecordEntity,
-        update: (MonthRecordEntity) -> MonthRecordEntity
-    ) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.updateMonth(month.monthId, update)
-        }
     }
 
     fun saveMonthEarnings(

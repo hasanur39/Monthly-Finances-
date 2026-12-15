@@ -229,10 +229,7 @@ fun OtSetupDialog(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
-                    onClick = {
-                        onSave(draft)
-                        onOpenOtPage()
-                    },
+                    onClick = onOpenOtPage,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -326,10 +323,7 @@ fun LoanSetupDialog(
                     )
                 }
                 OutlinedButton(
-                    onClick = {
-                        onSave(draft)
-                        onOpenLoansPage()
-                    },
+                    onClick = onOpenLoansPage,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {

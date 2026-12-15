@@ -54,6 +54,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -704,17 +705,21 @@ fun NumericInputRow(
 ) {
     val ext = LocalFinanceColors.current
     var isFocused by remember { mutableStateOf(false) }
+    var lastEmittedValue by remember { mutableDoubleStateOf(value) }
+    var lastEmittedIsNull by remember { mutableStateOf(allowEmptyNull && isNullableValue) }
     var textBuffer by remember {
         mutableStateOf(
-            if (isNullableValue && value == 0.0) "" else formatEditableNumber(value)
+            if ((allowEmptyNull && isNullableValue) || value == 0.0) "" else formatEditableNumber(value)
         )
     }
 
-    LaunchedEffect(value, isFocused) {
-        if (!isFocused) {
-            textBuffer = if (allowEmptyNull && isNullableValue) {
-                ""
-            } else if (value == 0.0) {
+    LaunchedEffect(value, isNullableValue, isFocused) {
+        val currentIsNull = allowEmptyNull && isNullableValue
+        val externalChange = abs(value - lastEmittedValue) > 1e-6 || currentIsNull != lastEmittedIsNull
+        if (externalChange || !isFocused) {
+            lastEmittedValue = value
+            lastEmittedIsNull = currentIsNull
+            textBuffer = if (currentIsNull || value == 0.0) {
                 ""
             } else {
                 formatEditableNumber(value)
@@ -774,12 +779,20 @@ fun NumericInputRow(
                 textBuffer = cleaned
                 if (allowEmptyNull && onNullableChange != null) {
                     if (cleaned.isEmpty()) {
+                        lastEmittedIsNull = true
+                        lastEmittedValue = 0.0
                         onNullableChange(null)
                     } else {
-                        onNullableChange(FinanceCalculator.parseSafeDouble(cleaned))
+                        val parsed = FinanceCalculator.parseSafeDouble(cleaned)
+                        lastEmittedIsNull = false
+                        lastEmittedValue = parsed
+                        onNullableChange(parsed)
                     }
                 } else {
-                    onValueChange(FinanceCalculator.parseSafeDouble(cleaned))
+                    val parsed = FinanceCalculator.parseSafeDouble(cleaned)
+                    lastEmittedIsNull = false
+                    lastEmittedValue = parsed
+                    onValueChange(parsed)
                 }
             },
             placeholder = placeholder,

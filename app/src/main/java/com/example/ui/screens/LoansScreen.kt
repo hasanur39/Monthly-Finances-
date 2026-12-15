@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,6 +87,7 @@ fun LoansScreen(
     val ext = LocalFinanceColors.current
     val isBn = strings.isBengali
     val totals = state.loanTotals
+    val focusManager = LocalFocusManager.current
 
     var editingId by remember { mutableStateOf<Long?>(null) }
     var direction by remember { mutableStateOf("TOOK") }
@@ -251,7 +253,10 @@ fun LoansScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = direction == "TOOK",
-                            onClick = { direction = "TOOK" },
+                            onClick = {
+                                focusManager.clearFocus()
+                                direction = "TOOK"
+                            },
                             label = { Text(strings.iTookLoan) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -260,7 +265,10 @@ fun LoansScreen(
                         )
                         FilterChip(
                             selected = direction == "GAVE",
-                            onClick = { direction = "GAVE" },
+                            onClick = {
+                                focusManager.clearFocus()
+                                direction = "GAVE"
+                            },
                             label = { Text(strings.iGaveLoan) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -324,6 +332,7 @@ fun LoansScreen(
                         SilkGradientButton(
                             text = if (editingId == null) strings.saveLoan else strings.saveChanges,
                             onClick = {
+                                focusManager.clearFocus()
                                 val p = personName.trim()
                                 if (p.isEmpty() || amount <= 0.0) {
                                     onShowMessage(strings.enterPersonAmount)

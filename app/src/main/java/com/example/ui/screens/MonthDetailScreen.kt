@@ -567,6 +567,7 @@ private fun MonthEarningsCard(
     onSave: (Double, Double, Double, Double, Double?, Double?) -> Unit
 ) {
     val ext = LocalFinanceColors.current
+    val focusManager = LocalFocusManager.current
     var manualOt by remember(rec.monthId, rec.manualOtHours) { mutableDoubleStateOf(rec.manualOtHours) }
     var attBonus by remember(rec.monthId, rec.attendanceBonus) { mutableDoubleStateOf(rec.attendanceBonus) }
     var tiffinBonus by remember(rec.monthId, rec.tiffinBonus) { mutableDoubleStateOf(rec.tiffinBonus) }
@@ -640,7 +641,10 @@ private fun MonthEarningsCard(
                 onValueChange = {},
                 onNullableChange = { receivedOv = it },
                 trailingAction = {
-                    IconButton(onClick = { receivedOv = null }) {
+                    IconButton(onClick = {
+                        focusManager.clearFocus()
+                        receivedOv = null
+                    }) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
                     }
                 }
@@ -658,7 +662,10 @@ private fun MonthEarningsCard(
                 onValueChange = {},
                 onNullableChange = { openingOv = it },
                 trailingAction = {
-                    IconButton(onClick = { openingOv = null }) {
+                    IconButton(onClick = {
+                        focusManager.clearFocus()
+                        openingOv = null
+                    }) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
                     }
                 }

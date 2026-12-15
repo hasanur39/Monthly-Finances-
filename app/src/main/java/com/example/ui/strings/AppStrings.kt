@@ -279,6 +279,12 @@ class AppStrings(val isBengali: Boolean) {
     val enterDateAndHours get() = if (isBengali) "অনুগ্রহ করে আগে তারিখ ও ওটি ঘণ্টা দিন।" else "Please enter a date and OT hours first."
     val noOtMatch get() = if (isBengali) "এই ফিল্টারে কোনো এন্ট্রি মেলেনি।" else "No entries match this filter."
     val noOtYet get() = if (isBengali) "এখনো দৈনিক ওটি নেই। উপরে প্রথম দিনটি যোগ করুন।" else "No daily OT yet. Add your first day above."
+    fun otLoggedForDate(dateLabel: String, summary: String): String =
+        if (isBengali) "$dateLabel তারিখে সেভ করা আছে: $summary"
+        else "Logged for $dateLabel: $summary"
+    fun otReplaceWarning(dateLabel: String, summary: String): String =
+        if (isBengali) "⚠️ $dateLabel তারিখে আগে থেকেই $summary আছে। সেভ করলে সেটি বদলে যাবে।"
+        else "⚠️ $dateLabel already has $summary. Saving will replace it."
 
     // Loans Screen
     val loanAccount get() = if (isBengali) "ঋণের হিসাব · নিট অবস্থা" else "Loan account · Net position"
