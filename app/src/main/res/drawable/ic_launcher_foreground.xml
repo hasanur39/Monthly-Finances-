@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/finances_icon_fg_1797008915044"
+        android:drawable="@drawable/salarix_icon_fg"
         android:gravity="center" />
 </layer-list>

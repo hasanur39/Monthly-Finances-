@@ -241,7 +241,7 @@ class FinanceUnitTest {
     @Test
     fun `github update checker normalizes repo inputs compares versions and parses apk release asset`() {
         val checker = com.example.data.update.AppUpdateChecker
-        assertEquals("hasanur39/Monthly-Finances-", checker.normalizeGitHubRepo(checker.DEFAULT_GITHUB_REPO))
+        assertEquals("hasanur39/Salarix", checker.normalizeGitHubRepo(checker.DEFAULT_GITHUB_REPO))
         assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("hasanur/my-finances"))
         assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("https://github.com/hasanur/my-finances.git"))
         assertEquals("hasanur/my-finances", checker.normalizeGitHubRepo("https://github.com/hasanur/my-finances/releases"))
@@ -257,27 +257,27 @@ class FinanceUnitTest {
         val releaseJson = """
             {
               "tag_name": "v1.0.12",
-              "name": "My Finances v1.0.12",
+              "name": "Salarix v1.0.12",
               "body": "Improved UI & bug fixes",
-              "html_url": "https://github.com/hasanur/my-finances/releases/tag/v1.0.12",
+              "html_url": "https://github.com/hasanur/salarix/releases/tag/v1.0.12",
               "published_at": "2026-12-12T10:00:00Z",
               "assets": [
                 {
                   "name": "checksums.txt",
-                  "browser_download_url": "https://github.com/hasanur/my-finances/releases/download/v1.0.12/checksums.txt"
+                  "browser_download_url": "https://github.com/hasanur/salarix/releases/download/v1.0.12/checksums.txt"
                 },
                 {
-                  "name": "My-Finances-v1.0.12.apk",
-                  "browser_download_url": "https://github.com/hasanur/my-finances/releases/download/v1.0.12/My-Finances-v1.0.12.apk"
+                  "name": "Salarix-v1.0.12.apk",
+                  "browser_download_url": "https://github.com/hasanur/salarix/releases/download/v1.0.12/Salarix-v1.0.12.apk"
                 }
               ]
             }
         """.trimIndent()
-        val parsed = checker.parseLatestReleaseJson(releaseJson, "hasanur/my-finances")
+        val parsed = checker.parseLatestReleaseJson(releaseJson, "hasanur/salarix")
         assertTrue(parsed != null)
         assertEquals("v1.0.12", parsed!!.tagName)
         assertEquals("1.0.12", parsed.versionName)
-        assertEquals("https://github.com/hasanur/my-finances/releases/download/v1.0.12/My-Finances-v1.0.12.apk", parsed.downloadUrl)
+        assertEquals("https://github.com/hasanur/salarix/releases/download/v1.0.12/Salarix-v1.0.12.apk", parsed.downloadUrl)
     }
 
     @Test

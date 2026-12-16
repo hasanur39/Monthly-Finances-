@@ -1,4 +1,4 @@
-name: Build My Finances APK
+name: Build Salarix APK
 
 on:
   push:
@@ -112,7 +112,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: My-Finances-APK
+          name: Salarix-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -122,14 +122,14 @@ jobs:
           TAG: v1.0.${{ github.run_number }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          APK_ASSET="My-Finances-${TAG}.apk"
+          APK_ASSET="Salarix-${TAG}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK_ASSET"
-          NOTES="${COMMIT_MSG:-Updated My Finances build ${TAG}}"$'\n\n'"Signing SHA-256: ${SIGNING_SHA256:-unknown}"
+          NOTES="${COMMIT_MSG:-Updated Salarix build ${TAG}}"$'\n\n'"Signing SHA-256: ${SIGNING_SHA256:-unknown}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_ASSET" --clobber
           else
             gh release create "$TAG" "$APK_ASSET" \
-              --title "My Finances ${TAG}" \
+              --title "Salarix ${TAG}" \
               --notes "$NOTES" \
               --latest
           fi

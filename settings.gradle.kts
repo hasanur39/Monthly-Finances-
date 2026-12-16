@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "My Finances"
+rootProject.name = "Salarix"
 
 include(":app")

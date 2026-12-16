@@ -1,5 +1,5 @@
 {
-  "name": "My Finances",
+  "name": "Salarix",
   "description": "Offline encrypted salary, daily overtime, loan, and monthly expense tracker.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

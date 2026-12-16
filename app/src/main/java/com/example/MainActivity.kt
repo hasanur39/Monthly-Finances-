@@ -15,6 +15,7 @@ import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,9 +96,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -129,19 +132,19 @@ import com.example.ui.screens.OtScreen
 import com.example.ui.screens.OverviewScreen
 import com.example.ui.screens.ReportsScreen
 import com.example.ui.strings.AppStrings
+import com.example.ui.theme.BordeauxNightBg
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.BurgundyRich
 import com.example.ui.theme.ChampagneBright
 import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MyFinancesTheme
+import com.example.ui.theme.SilkBg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
-
-private val HeaderAvatarBrush = Brush.linearGradient(listOf(BurgundyDeep, BurgundyRich, ChampagnePeach))
 
 class MainActivity : ComponentActivity() {
 
@@ -191,8 +194,14 @@ class MainActivity : ComponentActivity() {
                 }
                 var savedGithubRepo by remember {
                     val stored = updatePrefs.getString("github_repo", null)
+                    val migrated = if (stored.equals("hasanur39/Monthly-Finances-", ignoreCase = true)) {
+                        updatePrefs.edit().putString("github_repo", AppUpdateChecker.DEFAULT_GITHUB_REPO).apply()
+                        AppUpdateChecker.DEFAULT_GITHUB_REPO
+                    } else {
+                        stored
+                    }
                     mutableStateOf(
-                        if (stored.isNullOrBlank()) AppUpdateChecker.DEFAULT_GITHUB_REPO else stored
+                        if (migrated.isNullOrBlank()) AppUpdateChecker.DEFAULT_GITHUB_REPO else migrated
                     )
                 }
                 var skippedUpdateTag by remember {
@@ -315,13 +324,14 @@ class MainActivity : ComponentActivity() {
                     BackHandler { viewModel.navigateBackToOverview() }
                 }
 
-                // Plain solid backdrop behind frosted soft-glass cards + single root screen layout measurement
+                // Color-graded Salarix backdrop behind frosted soft-glass cards + root screen layout measurement
                 val bgColor = MaterialTheme.colorScheme.background
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(bgColor)
                 ) {
+                    SalarixBackdrop(isDarkTheme = isDarkTheme)
                     val layoutInfo = remember(maxWidth) {
                         ScreenLayoutInfo(
                             isWide = maxWidth >= 600.dp,
@@ -406,7 +416,7 @@ class MainActivity : ComponentActivity() {
                                     initialConfig = state.config,
                                     strings = strings,
                                     onComplete = { viewModel.completeOnboarding(it) },
-                                    onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
+                                    onBackupClick = { backupJsonLauncher.launch("salarix-backup.json") },
                                     onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
                                     onRestoreText = { txt ->
                                         viewModel.restoreFromBackup(
@@ -464,7 +474,7 @@ class MainActivity : ComponentActivity() {
                                                     onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
                                                     onOpenReports = { section -> viewModel.openReports(section) },
                                                     onAddMonth = { mId -> viewModel.addOrOpenMonth(mId) },
-                                                    onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
+                                                    onBackupClick = { backupJsonLauncher.launch("salarix-backup.json") },
                                                     onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
                                                     onRestoreText = { txt ->
                                                         viewModel.restoreFromBackup(
@@ -473,7 +483,7 @@ class MainActivity : ComponentActivity() {
                                                             successMessage = strings.restoreSuccessMsg
                                                         )
                                                     },
-                                                    onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
+                                                    onExportCsvClick = { exportCsvLauncher.launch("salarix.csv") },
                                                     onCheckUpdatesClick = { showAppUpdateDialog = true },
                                                     onResetData = { viewModel.resetAllData() }
                                                 )
@@ -545,7 +555,7 @@ class MainActivity : ComponentActivity() {
                                                         viewModel.addLoanPayment(lId, amt, dt, nt)
                                                     },
                                                     onDeleteLoanPayment = { pId -> viewModel.deleteLoanPayment(pId) },
-                                                    onExportCsvClick = { exportCsvLauncher.launch("my-finances.csv") },
+                                                    onExportCsvClick = { exportCsvLauncher.launch("salarix.csv") },
                                                     onShowMessage = { viewModel.emitMessage(it) }
                                                 )
                                             }
@@ -674,9 +684,6 @@ private fun ScaffoldTopHeader(
     val ext = LocalFinanceColors.current
     var menuExpanded by remember { mutableStateOf(false) }
     val trimmedName = config.name.trim()
-    val initials = if (trimmedName.isNotEmpty()) {
-        trimmedName.split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("")
-    } else "৳"
     val subtitle = listOfNotNull(
         config.employeeId.takeIf { it.isNotBlank() }?.let { "ID $it" },
         config.section.takeIf { it.isNotBlank() },
@@ -728,15 +735,14 @@ private fun ScaffoldTopHeader(
                                     offsetY = 2.dp
                                 )
                                 .clip(RoundedCornerShape(15.dp))
-                                .background(HeaderAvatarBrush)
                                 .border(0.9.dp, ChampagneBright.copy(alpha = 0.45f), RoundedCornerShape(15.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = initials,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = ChampagneBright,
-                                fontWeight = FontWeight.Bold
+                            Image(
+                                painter = painterResource(id = R.drawable.salarix_icon_fg),
+                                contentDescription = strings.appTitle,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
                         if (canOpenSetupMenu) {
@@ -1188,5 +1194,46 @@ private fun readBoundedTextFromUri(
         }
     } catch (_: Exception) {
         null
+    }
+}
+
+private val LightBackdropVeilBrush = Brush.verticalGradient(
+    colors = listOf(
+        SilkBg.copy(alpha = 0.24f),
+        SilkBg.copy(alpha = 0.08f),
+        SilkBg.copy(alpha = 0.22f)
+    )
+)
+
+private val DarkBackdropVeilBrush = Brush.verticalGradient(
+    colors = listOf(
+        BordeauxNightBg.copy(alpha = 0.28f),
+        BordeauxNightBg.copy(alpha = 0.12f),
+        BordeauxNightBg.copy(alpha = 0.30f)
+    )
+)
+
+@Composable
+private fun SalarixBackdrop(isDarkTheme: Boolean) {
+    Crossfade(
+        targetState = isDarkTheme,
+        animationSpec = tween(durationMillis = 320),
+        label = "salarix_backdrop"
+    ) { dark ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            Image(
+                painter = painterResource(
+                    id = if (dark) R.drawable.img_app_bg_dark else R.drawable.img_app_bg_light
+                ),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(if (dark) DarkBackdropVeilBrush else LightBackdropVeilBrush)
+            )
+        }
     }
 }

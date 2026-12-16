@@ -62,7 +62,7 @@ data class GitHubReleaseDto(
 
 object AppUpdateChecker {
 
-    const val DEFAULT_GITHUB_REPO = "hasanur39/Monthly-Finances-"
+    const val DEFAULT_GITHUB_REPO = "hasanur39/Salarix"
 
     private val repoSegmentRegex = Regex("^[A-Za-z0-9_.-]+$")
     private val embeddedVersionRegex = Regex("""(\d+(?:\.\d+)+)""")
@@ -184,7 +184,7 @@ object AppUpdateChecker {
                 readTimeout = 8000
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-                setRequestProperty("User-Agent", "MyFinances-Android/$currentVersion")
+                setRequestProperty("User-Agent", "Salarix-Android/$currentVersion")
             }
 
             val code = conn.responseCode

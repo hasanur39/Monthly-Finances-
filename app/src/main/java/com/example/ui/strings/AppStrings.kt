@@ -95,7 +95,7 @@ class AppStrings(val isBengali: Boolean) {
         FixedExpenseKey.SHOPPING -> if (isBengali) "কেনাকাটা" else "Shopping"
     }
 
-    val appTitle get() = if (isBengali) "আমার হিসাব" else "My Finances"
+    val appTitle get() = if (isBengali) "স্যালারিক্স" else "Salarix"
     val appSubtitle get() = if (isBengali) "বেতন, ওটি ও খরচের হিসাব" else "Salary, OT & expense tracker"
     val langToggleLabel get() = if (isBengali) "EN" else "বাংলা"
 
@@ -394,7 +394,7 @@ class AppStrings(val isBengali: Boolean) {
     fun installedVersionLabel(ver: String): String =
         if (isBengali) "ইনস্টল করা সংস্করণ: v$ver" else "Installed version: v$ver"
     val githubRepoLabel get() = if (isBengali) "গিটহাব রিপোজিটরি (owner/repo বা লিংক)" else "GitHub repository (owner/repo or URL)"
-    val githubRepoHint get() = if (isBengali) "যেমন: username/my-finances" else "e.g. username/my-finances"
+    val githubRepoHint get() = if (isBengali) "যেমন: username/Salarix" else "e.g. username/Salarix"
     val saveAndCheck get() = if (isBengali) "সেভ করে দেখুন" else "Save & check"
     val upToDateMsg get() = if (isBengali) "আপনার অ্যাপটি সর্বশেষ সংস্করণে আছে।" else "You are on the latest version."
     val needsRepoSetupMsg get() = if (isBengali) "আপডেট খুঁজতে আপনার গিটহাব রিপোজিটরি যোগ করুন।" else "Add your GitHub repository to check for updates."
