@@ -32,7 +32,9 @@ class DatabaseKeyManager(context: Context) {
             SecureRandom().nextBytes(this)
         }
         val wrapped = encryptPassphrase(rawPassphrase)
-        prefs.edit().putString(KEY_WRAPPED_PASSPHRASE, wrapped).apply()
+        check(prefs.edit().putString(KEY_WRAPPED_PASSPHRASE, wrapped).commit()) {
+            "Failed to persist wrapped database passphrase"
+        }
         return rawPassphrase
     }
 

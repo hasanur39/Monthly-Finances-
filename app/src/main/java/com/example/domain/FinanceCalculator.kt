@@ -28,6 +28,9 @@ import kotlin.math.roundToLong
 object FinanceCalculator {
 
     private val banglaDigits = charArrayOf('০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯')
+    private val indianNumberFormat = ThreadLocal.withInitial {
+        NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"))
+    }
 
     fun currentMonthId(calendar: Calendar = Calendar.getInstance()): String {
         val y = calendar.get(Calendar.YEAR)
@@ -58,7 +61,9 @@ object FinanceCalculator {
         val fromCal = parseIsoDateCalendar(fromDate) ?: return null
         val toCal = parseIsoDateCalendar(toDate) ?: return null
         val diffMs = toCal.timeInMillis - fromCal.timeInMillis
-        return TimeUnit.MILLISECONDS.toDays(diffMs).toInt()
+        return TimeUnit.MILLISECONDS.toDays(diffMs)
+            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+            .toInt()
     }
 
     private fun parseIsoDateCalendar(iso: String): Calendar? {
@@ -241,7 +246,9 @@ object FinanceCalculator {
                 dueSoonCount++
             }
             val monthsLeft = if (loan.monthlyInstallment > 0.0 && remaining > 0.0) {
-                ceil(remaining / loan.monthlyInstallment).toInt()
+                ceil(remaining / loan.monthlyInstallment)
+                    .coerceAtMost(Int.MAX_VALUE.toDouble())
+                    .toInt()
             } else 0
 
             LoanComputed(
@@ -335,8 +342,9 @@ object FinanceCalculator {
             val tracked = totalExp > 0.0 || m.receivedOverride != null || otHours > 0.0 || m.attendanceBonus > 0.0 || tifTotal > 0.0 || ngtTotal > 0.0
 
             val ratio = if (income > 0.0) net / income else null
-            val deltaPct = if (totalExp > 0.0 && lastTrackedExpenses != null && lastTrackedExpenses!! > 0.0) {
-                ((totalExp - lastTrackedExpenses!!) / lastTrackedExpenses!!) * 100.0
+            val prevExp = lastTrackedExpenses
+            val deltaPct = if (totalExp > 0.0 && prevExp != null && prevExp > 0.0) {
+                ((totalExp - prevExp) / prevExp) * 100.0
             } else null
             if (totalExp > 0.0) {
                 lastTrackedExpenses = totalExp
@@ -509,7 +517,7 @@ object FinanceCalculator {
         val safe = if (amount.isFinite()) amount else 0.0
         val sign = if (safe < -0.5) "−" else ""
         val rounded = abs(safe).roundToLong()
-        val nf = NumberFormat.getNumberInstance(Locale("en", "IN"))
+        val nf = indianNumberFormat.get() ?: NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"))
         val numStr = nf.format(rounded)
         val result = "${sign}৳$numStr"
         return if (isBengali) toBanglaDigits(result) else result

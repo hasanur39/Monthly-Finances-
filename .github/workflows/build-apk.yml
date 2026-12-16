@@ -38,7 +38,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.9.4'
 
       - name: Restore cached debug keystore
         uses: actions/cache@v6
@@ -89,13 +89,16 @@ jobs:
         run: |
           NEXT_CODE=$((VER_CODE + 1))
           VER_NAME="1.0.${VER_CODE}"
-          if [ -f ./gradlew ] && [ -f ./gradle/wrapper/gradle-wrapper.jar ]; then
+          if command -v gradle >/dev/null 2>&1; then
+            gradle :app:testDebugUnitTest --tests "com.example.FinanceUnitTest" --tests "com.example.ExampleUnitTest"
+            gradle :app:assembleDebug -PversionCode="$NEXT_CODE" -PversionName="$VER_NAME"
+          elif [ -f ./gradlew ] && [ -f ./gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x ./gradlew
             ./gradlew :app:testDebugUnitTest --tests "com.example.FinanceUnitTest" --tests "com.example.ExampleUnitTest"
             ./gradlew :app:assembleDebug -PversionCode="$NEXT_CODE" -PversionName="$VER_NAME"
           else
-            gradle :app:testDebugUnitTest --tests "com.example.FinanceUnitTest" --tests "com.example.ExampleUnitTest"
-            gradle :app:assembleDebug -PversionCode="$NEXT_CODE" -PversionName="$VER_NAME"
+            echo "Gradle binary not found." >&2
+            exit 1
           fi
 
       - name: Save persistent keystore artifact

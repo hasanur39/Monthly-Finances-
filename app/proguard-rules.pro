@@ -19,3 +19,9 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+-keep class net.zetetic.** { *; }
+-dontwarn net.zetetic.**
+-keepclassmembers class * {
+    @com.squareup.moshi.Json <fields>;
+}

@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 @Immutable
 data class GitHubReleaseInfo(
@@ -106,18 +106,18 @@ object AppUpdateChecker {
         return raw.trim().removePrefix("v").removePrefix("V")
     }
 
-    fun parseVersionParts(raw: String): List<Int>? {
+    fun parseVersionParts(raw: String): List<Long>? {
         val trimmed = normalizeVersionTag(raw)
         if (trimmed.isEmpty()) return null
 
         val directCandidate = trimmed.substringBefore("-").substringBefore("+")
         val directParts = directCandidate.split('.')
         if (directParts.isNotEmpty() && directParts.all { it.isNotEmpty() && it.all(Char::isDigit) }) {
-            return directParts.mapNotNull { it.toIntOrNull() }
+            return directParts.mapNotNull { it.toLongOrNull() }
         }
 
         val match = embeddedVersionRegex.find(trimmed)?.groupValues?.getOrNull(1) ?: return null
-        return match.split('.').mapNotNull { it.toIntOrNull() }.takeIf { it.isNotEmpty() }
+        return match.split('.').mapNotNull { it.toLongOrNull() }.takeIf { it.isNotEmpty() }
     }
 
     fun isRemoteVersionNewer(currentVersion: String, remoteTag: String): Boolean {
@@ -125,8 +125,8 @@ object AppUpdateChecker {
         val remoteParts = parseVersionParts(remoteTag) ?: return false
         val maxLen = maxOf(currentParts.size, remoteParts.size)
         for (i in 0 until maxLen) {
-            val cur = currentParts.getOrElse(i) { 0 }
-            val rem = remoteParts.getOrElse(i) { 0 }
+            val cur = currentParts.getOrElse(i) { 0L }
+            val rem = remoteParts.getOrElse(i) { 0L }
             if (rem > cur) return true
             if (rem < cur) return false
         }
@@ -177,7 +177,7 @@ object AppUpdateChecker {
 
         var conn: HttpURLConnection? = null
         try {
-            val url = URL("https://api.github.com/repos/$slug/releases/latest")
+            val url = URI("https://api.github.com/repos/$slug/releases/latest").toURL()
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 8000

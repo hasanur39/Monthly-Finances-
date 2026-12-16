@@ -1495,6 +1495,7 @@ private fun parseIsoDateMillis(iso: String): Long? {
     if (iso.isBlank()) return System.currentTimeMillis()
     return try {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            isLenient = false
             timeZone = TimeZone.getTimeZone("UTC")
         }
         sdf.parse(iso)?.time
