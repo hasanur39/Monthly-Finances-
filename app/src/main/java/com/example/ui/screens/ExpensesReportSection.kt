@@ -503,10 +503,10 @@ private fun MonthExpensesTableCard(
                     )
                 }
             }
-            IconButton(onClick = onOpenMonth, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onOpenMonth, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.Edit, contentDescription = strings.edit, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
-            IconButton(onClick = onDeleteMonth, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onDeleteMonth, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.Delete, contentDescription = strings.deleteMonth, tint = ext.negative, modifier = Modifier.size(18.dp))
             }
             Icon(
@@ -575,6 +575,8 @@ private fun MonthExpensesTableCard(
                         modifier = Modifier.padding(vertical = 6.dp)
                     )
                 } else {
+                    val isNarrow = LocalScreenLayout.current.isNarrow
+                    val amtColWidth = if (isNarrow) 76.dp else 86.dp
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -594,7 +596,7 @@ private fun MonthExpensesTableCard(
                             color = ext.mutedText,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.End,
-                            modifier = Modifier.width(86.dp)
+                            modifier = Modifier.width(amtColWidth)
                         )
                         Text(
                             text = strings.colAction,
@@ -602,7 +604,7 @@ private fun MonthExpensesTableCard(
                             color = ext.mutedText,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.End,
-                            modifier = Modifier.width(68.dp)
+                            modifier = Modifier.width(96.dp)
                         )
                     }
                     HorizontalDivider(color = ext.border)
@@ -636,16 +638,16 @@ private fun MonthExpensesTableCard(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 minFontSize = 9.sp,
                                 textAlign = TextAlign.End,
-                                modifier = Modifier.width(86.dp)
+                                modifier = Modifier.width(amtColWidth)
                             )
                             Row(
-                                modifier = Modifier.width(68.dp),
+                                modifier = Modifier.width(96.dp),
                                 horizontalArrangement = Arrangement.End,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(
                                     onClick = { onEditRow(row) },
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.Edit,
@@ -656,11 +658,11 @@ private fun MonthExpensesTableCard(
                                 }
                                 IconButton(
                                     onClick = { onDeleteRow(row) },
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.Delete,
-                                        contentDescription = "Delete",
+                                        contentDescription = if (isBn) "মুছুন" else "Delete",
                                         tint = ext.negative,
                                         modifier = Modifier.size(16.dp)
                                     )

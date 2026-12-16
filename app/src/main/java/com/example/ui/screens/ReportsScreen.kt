@@ -119,6 +119,7 @@ import com.example.ui.components.softRoundedShadow
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.BurgundyMid
+import com.example.ui.theme.BurgundyRich
 import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.RoseTerracotta
@@ -512,13 +513,11 @@ fun ReportsScreen(
             loan = target,
             strings = strings,
             onSave = { amt, date, note ->
-                val clamped = if (amt > target.remainingAmount) {
-                    onShowMessage(strings.clampedPaymentMsg)
-                    target.remainingAmount
-                } else amt
+                val wasClamped = amt > target.remainingAmount
+                val clamped = if (wasClamped) target.remainingAmount else amt
                 onAddLoanPayment(target.data.loan.id, clamped, date, note)
                 paymentDialogLoan = null
-                onShowMessage(strings.savedMsg)
+                onShowMessage(if (wasClamped) strings.clampedPaymentMsg else strings.savedMsg)
             },
             onInvalid = { onShowMessage(strings.enterPaymentAmount) },
             onDismiss = { paymentDialogLoan = null }
@@ -807,8 +806,14 @@ private fun LazyListScope.monthsReportItems(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ReportLegendDot(color = BurgundyDeep, label = strings.monthlySalary)
-                        ReportLegendDot(color = RoseTerracotta, label = strings.expenses)
+                        ReportLegendDot(
+                            color = if (ext.isDark) RoseTerracotta else BurgundyDeep,
+                            label = strings.monthlySalary
+                        )
+                        ReportLegendDot(
+                            color = if (ext.isDark) ChampagnePeach else RoseTerracotta,
+                            label = strings.expenses
+                        )
                     }
                 }
             },
@@ -952,7 +957,7 @@ private fun MonthlySummaryTableCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = ext.mutedText,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(0.28f)
+                modifier = Modifier.weight(0.29f)
             )
             Text(
                 text = "${strings.reportMonthsTab} / ${strings.expenses}",
@@ -962,7 +967,7 @@ private fun MonthlySummaryTableCard(
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.32f)
+                modifier = Modifier.weight(0.38f)
             )
             Text(
                 text = strings.remainingShort,
@@ -972,7 +977,7 @@ private fun MonthlySummaryTableCard(
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.24f)
+                modifier = Modifier.weight(0.33f)
             )
             Text(
                 text = strings.colAction,
@@ -980,7 +985,7 @@ private fun MonthlySummaryTableCard(
                 color = ext.mutedText,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(64.dp)
+                modifier = Modifier.width(96.dp)
             )
         }
         HorizontalDivider(color = ext.border)
@@ -996,7 +1001,7 @@ private fun MonthlySummaryTableCard(
                     .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(0.28f)) {
+                Column(modifier = Modifier.weight(0.29f)) {
                     Text(
                         text = strings.monthLabel(rec.monthId),
                         style = MaterialTheme.typography.bodySmall,
@@ -1013,7 +1018,7 @@ private fun MonthlySummaryTableCard(
                     )
                 }
                 Column(
-                    modifier = Modifier.weight(0.32f),
+                    modifier = Modifier.weight(0.38f),
                     horizontalAlignment = Alignment.End
                 ) {
                     AutoFitAmountText(
@@ -1036,7 +1041,7 @@ private fun MonthlySummaryTableCard(
                     )
                 }
                 Box(
-                    modifier = Modifier.weight(0.24f),
+                    modifier = Modifier.weight(0.33f),
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     AutoFitAmountText(
@@ -1050,13 +1055,13 @@ private fun MonthlySummaryTableCard(
                     )
                 }
                 Row(
-                    modifier = Modifier.width(64.dp),
+                    modifier = Modifier.width(96.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = { onOpenMonth(rec.monthId) },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Rounded.Edit,
@@ -1067,7 +1072,7 @@ private fun MonthlySummaryTableCard(
                     }
                     IconButton(
                         onClick = { onDeleteMonthClick(rec.monthId) },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Rounded.Delete,
@@ -1097,7 +1102,7 @@ private fun MonthlySummaryTableCard(
                     SalaryReportBreakdownRow(strings.attendanceBonus, "+ ${FinanceCalculator.formatTaka(rec.attendanceBonus, isBn)}", ext.positive)
                     if (m.absenceDeduction > 0.0 || rec.absentDays > 0.0) {
                         SalaryReportBreakdownRow(
-                            "${strings.absentDeduction} (${strings.daysCountLabel(rec.absentDays.toInt())})",
+                            "${strings.absentDeduction} (${strings.daysCountText(rec.absentDays)})",
                             "− ${FinanceCalculator.formatTaka(m.absenceDeduction, isBn)}",
                             ext.negative
                         )
@@ -1222,6 +1227,19 @@ private fun LazyListScope.otReportItems(
                     }
                 }
             }
+            val thisMonthRange = remember {
+                val cal = Calendar.getInstance()
+                val y = cal.get(Calendar.YEAR)
+                val m = cal.get(Calendar.MONTH) + 1
+                val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                "%04d-%02d-01".format(Locale.US, y, m) to "%04d-%02d-%02d".format(Locale.US, y, m, lastDay)
+            }
+            val sevenDaysRange = remember {
+                FinanceCalculator.daysAgoDateString(6) to FinanceCalculator.currentDateString()
+            }
+            val thirtyDaysRange = remember {
+                FinanceCalculator.daysAgoDateString(29) to FinanceCalculator.currentDateString()
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     FilterChip(
@@ -1232,41 +1250,22 @@ private fun LazyListScope.otReportItems(
                 }
                 item {
                     FilterChip(
-                        selected = false,
-                        onClick = {
-                            val cal = Calendar.getInstance()
-                            val y = cal.get(Calendar.YEAR)
-                            val m = cal.get(Calendar.MONTH) + 1
-                            val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-                            onDateRangeChange(
-                                "%04d-%02d-01".format(Locale.US, y, m),
-                                "%04d-%02d-%02d".format(Locale.US, y, m, lastDay)
-                            )
-                        },
+                        selected = fromDate == thisMonthRange.first && toDate == thisMonthRange.second,
+                        onClick = { onDateRangeChange(thisMonthRange.first, thisMonthRange.second) },
                         label = { Text(strings.thisMonth) }
                     )
                 }
                 item {
                     FilterChip(
-                        selected = false,
-                        onClick = {
-                            onDateRangeChange(
-                                FinanceCalculator.daysAgoDateString(6),
-                                FinanceCalculator.currentDateString()
-                            )
-                        },
+                        selected = fromDate == sevenDaysRange.first && toDate == sevenDaysRange.second,
+                        onClick = { onDateRangeChange(sevenDaysRange.first, sevenDaysRange.second) },
                         label = { Text(strings.sevenDays) }
                     )
                 }
                 item {
                     FilterChip(
-                        selected = false,
-                        onClick = {
-                            onDateRangeChange(
-                                FinanceCalculator.daysAgoDateString(29),
-                                FinanceCalculator.currentDateString()
-                            )
-                        },
+                        selected = fromDate == thirtyDaysRange.first && toDate == thirtyDaysRange.second,
+                        onClick = { onDateRangeChange(thirtyDaysRange.first, thirtyDaysRange.second) },
                         label = { Text(strings.thirtyDays) }
                     )
                 }
@@ -1479,7 +1478,12 @@ private fun LazyListScope.otReportItems(
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(BurgundyMid))
+                            Box(
+                                Modifier
+                                    .size(10.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(if (ext.isDark) BurgundyRich else BurgundyMid)
+                            )
                             Spacer(Modifier.width(6.dp))
                             Text(strings.noTiffin, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
                         }
@@ -1579,7 +1583,7 @@ private fun MonthOtTableCard(
                         color = ext.mutedText,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(68.dp)
+                        modifier = Modifier.width(96.dp)
                     )
                 }
                 HorizontalDivider(color = ext.border)
@@ -1649,13 +1653,13 @@ private fun MonthOtTableCard(
                         )
 
                         Row(
-                            modifier = Modifier.width(68.dp),
+                            modifier = Modifier.width(96.dp),
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconButton(
                                 onClick = { onEditOt(e) },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Rounded.Edit,
@@ -1666,11 +1670,11 @@ private fun MonthOtTableCard(
                             }
                             IconButton(
                                 onClick = { onDeleteOt(e.id) },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Rounded.Delete,
-                                    contentDescription = "Delete",
+                                    contentDescription = if (isBn) "মুছুন" else "Delete",
                                     tint = ext.negative,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -2042,7 +2046,7 @@ private fun MonthLoansTableCard(
                                     Text(
                                         text = strings.dueInDaysLabel(dDays),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (dDays < 0) ext.negative else BurgundyDeep,
+                                        color = if (dDays < 0) ext.negative else MaterialTheme.colorScheme.primary,
                                         maxLines = 1
                                     )
                                 }
@@ -2097,9 +2101,9 @@ private fun MonthLoansTableCard(
                                         )
                                         IconButton(
                                             onClick = { onDeletePayment(p.id) },
-                                            modifier = Modifier.size(28.dp)
+                                            modifier = Modifier.size(48.dp)
                                         ) {
-                                            Icon(Icons.Rounded.Delete, contentDescription = "Delete payment", tint = ext.negative, modifier = Modifier.size(14.dp))
+                                            Icon(Icons.Rounded.Delete, contentDescription = if (isBn) "পেমেন্ট মুছুন" else "Delete payment", tint = ext.negative, modifier = Modifier.size(14.dp))
                                         }
                                     }
                                 }
@@ -2276,7 +2280,7 @@ internal fun CollapsibleReportFilterCard(
                 IconButton(
                     onClick = onExportCsvClick,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .let { if (exportTestTag != null) it.testTag(exportTestTag) else it }
                 ) {
                     Icon(

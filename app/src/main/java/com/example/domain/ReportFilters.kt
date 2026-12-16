@@ -206,12 +206,17 @@ object ReportFilters {
         query: String = "",
         dateLabelResolver: (String) -> String = { it }
     ): List<OtComputed> {
+        val (effFrom, effTo) = if (fromDate.isNotEmpty() && toDate.isNotEmpty() && fromDate > toDate) {
+            toDate to fromDate
+        } else {
+            fromDate to toDate
+        }
         val q = query.trim().lowercase(Locale.getDefault())
         return entries.filter { item ->
             val e = item.entry
             val matchesMonth = monthIdFilter.isNullOrBlank() || e.date.startsWith(monthIdFilter)
-            val matchesFrom = fromDate.isEmpty() || e.date >= fromDate
-            val matchesTo = toDate.isEmpty() || e.date <= toDate
+            val matchesFrom = effFrom.isEmpty() || e.date >= effFrom
+            val matchesTo = effTo.isEmpty() || e.date <= effTo
             val matchesType = when (typeFilter) {
                 OtTypeFilter.ALL -> true
                 OtTypeFilter.NIGHT_ONLY -> e.hasNightOt && !e.isAbsent

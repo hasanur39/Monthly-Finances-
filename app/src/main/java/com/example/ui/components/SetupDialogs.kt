@@ -224,16 +224,13 @@ fun OtSetupDialog(
 
 @Composable
 fun LoanSetupDialog(
-    config: UserConfigEntity,
     loanTotals: LoanTotals,
     strings: AppStrings,
-    onSave: (UserConfigEntity) -> Unit,
     onOpenLoansPage: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val ext = LocalFinanceColors.current
     val isBn = strings.isBengali
-    var draft by remember(config) { mutableStateOf(config) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -289,18 +286,15 @@ fun LoanSetupDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(draft) },
+                onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 shape = RoundedCornerShape(999.dp)
             ) {
-                Text(strings.save)
+                Text(strings.done)
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.cancel) }
         }
     )
 }

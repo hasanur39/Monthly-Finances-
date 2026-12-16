@@ -238,7 +238,7 @@ class FinanceSecurityAndMigrationTest {
     }
 
     @Test
-    fun `linear finance calculator computes lag salary carry over and bangla digits`() {
+    fun `linear finance calculator computes direct monthly salary and bangla digits`() {
         assertEquals("1250.5", FinanceCalculator.normalizeNumberInput("১২৫০.৫"))
         val config = UserConfigEntity(
             basicSalary = 12000.0,
@@ -277,10 +277,12 @@ class FinanceSecurityAndMigrationTest {
         val oct = state.months[0]
         val nov = state.months[1]
         assertEquals(20950.0, oct.earnedThisMonth, 0.01) // 20450 gross + 400 OT + 100 tiffin
+        assertEquals(20000.0, oct.income, 0.01)
         assertEquals(15000.0, oct.closingBalance, 0.01) // 20000 - 5000
-        assertEquals(20950.0, nov.income, 0.01) // paid from Oct work
-        assertEquals(15000.0, nov.openingBalance, 0.01) // carried from Oct
-        assertEquals(16950.0, nov.netSurplus, 0.01) // 20950 - 5000 + 1000 loan
-        assertEquals(31950.0, nov.closingBalance, 0.01) // 15000 + 16950
+        assertEquals(20450.0, nov.income, 0.01) // direct monthly salary
+        assertEquals(0.0, nov.openingBalance, 0.01)
+        assertEquals(15450.0, nov.netSurplus, 0.01) // 20450 - 5000
+        assertEquals(15450.0, nov.closingBalance, 0.01)
+        assertEquals(1000.0, state.loanTotals.youOwe, 0.01)
     }
 }

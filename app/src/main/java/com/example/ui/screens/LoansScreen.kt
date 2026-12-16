@@ -113,6 +113,7 @@ fun LoansScreen(
     }
 
     fun resetForm() {
+        focusManager.clearFocus()
         editingId = null
         personName = ""
         amount = 0.0

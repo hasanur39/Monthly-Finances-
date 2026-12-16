@@ -79,11 +79,13 @@ class FinanceRepository(private val db: AppDatabase) {
     suspend fun addMiscExpense(monthId: String, label: String = "", amount: Double = 0.0) {
         db.withTransaction {
             monthDao.insertMonthIfAbsent(MonthRecordEntity(monthId = monthId))
+            val nextOrder = monthDao.getMaxMiscSortOrder(monthId) + 1
             monthDao.insertMisc(
                 MiscExpenseEntity(
                     monthId = monthId,
                     label = label,
-                    amount = amount
+                    amount = amount,
+                    sortOrder = nextOrder
                 )
             )
         }

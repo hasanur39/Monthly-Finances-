@@ -17,6 +17,7 @@ import com.example.domain.model.SmartInsightsMetrics
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -67,9 +68,9 @@ object FinanceCalculator {
         val m = parts[1].toIntOrNull() ?: return null
         val d = parts[2].toIntOrNull() ?: return null
         if (m !in 1..12 || d !in 1..31) return null
-        return Calendar.getInstance().apply {
-            set(y, m - 1, d, 0, 0, 0)
-            set(Calendar.MILLISECOND, 0)
+        return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(y, m - 1, d)
         }
     }
 
@@ -131,7 +132,12 @@ object FinanceCalculator {
     fun computeDayOtFromOutTime(outTime: String, config: UserConfigEntity): Double? {
         val outMin = parseMinutes(outTime) ?: return null
         val dutyEnd = parseMinutes(config.dutyEndTime) ?: (16 * 60)
-        val raw = (outMin - dutyEnd) / 60.0
+        val dutyStart = parseMinutes(config.dutyStartTime) ?: (8 * 60)
+        var diffMin = outMin - dutyEnd
+        if (diffMin < 0 && (dutyEnd >= 20 * 60 || dutyEnd < dutyStart) && outMin < dutyStart) {
+            diffMin += 1440
+        }
+        val raw = diffMin / 60.0
         return max(0.0, (raw * 4.0).roundToLong() / 4.0)
     }
 

@@ -254,7 +254,9 @@ class MainActivity : ComponentActivity() {
                             try {
                                 val json = viewModel.exportBackupJson()
                                 withContext(Dispatchers.IO) {
-                                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                                    val stream = context.contentResolver.openOutputStream(uri)
+                                        ?: throw IllegalStateException("Unable to open output stream")
+                                    stream.use { out ->
                                         out.write(json.toByteArray(Charsets.UTF_8))
                                     }
                                 }
@@ -274,7 +276,9 @@ class MainActivity : ComponentActivity() {
                             try {
                                 val csv = viewModel.exportCsvContent()
                                 withContext(Dispatchers.IO) {
-                                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                                    val stream = context.contentResolver.openOutputStream(uri)
+                                        ?: throw IllegalStateException("Unable to open output stream")
+                                    stream.use { out ->
                                         out.write(csv.toByteArray(Charsets.UTF_8))
                                     }
                                 }
@@ -598,14 +602,8 @@ class MainActivity : ComponentActivity() {
 
                 if (showLoanSetupDialog) {
                     LoanSetupDialog(
-                        config = state.config,
                         loanTotals = state.loanTotals,
                         strings = strings,
-                        onSave = { updated ->
-                            viewModel.updateConfig(updated)
-                            showLoanSetupDialog = false
-                            viewModel.emitMessage(strings.savedMsg)
-                        },
                         onOpenLoansPage = {
                             showLoanSetupDialog = false
                             viewModel.selectTab(MainTab.LOANS)
@@ -887,24 +885,30 @@ private fun ScaffoldTopHeader(
             IconButton(
                 onClick = onToggleTheme,
                 modifier = Modifier
-                    .size(44.dp)
-                    .softRoundedShadow(
-                        cornerRadius = 999.dp,
-                        color = ext.glassShadowSpot,
-                        elevation = 3.dp,
-                        maxAlpha = if (ext.isDark) 0.22f else 0.06f,
-                        offsetY = 1.5.dp
-                    )
-                    .clip(CircleShape)
-                    .background(ext.glassInputBg)
-                    .border(0.9.dp, softGlassRimBrush(ext.isDark), CircleShape)
+                    .size(48.dp)
                     .testTag("theme_toggle_button")
             ) {
-                Icon(
-                    imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                    contentDescription = if (isDarkTheme) "Light theme" else "Dark theme",
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .softRoundedShadow(
+                            cornerRadius = 999.dp,
+                            color = ext.glassShadowSpot,
+                            elevation = 3.dp,
+                            maxAlpha = if (ext.isDark) 0.22f else 0.06f,
+                            offsetY = 1.5.dp
+                        )
+                        .clip(CircleShape)
+                        .background(ext.glassInputBg)
+                        .border(0.9.dp, softGlassRimBrush(ext.isDark), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                        contentDescription = if (isDarkTheme) "Light theme" else "Dark theme",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(6.dp))
             OutlinedButton(

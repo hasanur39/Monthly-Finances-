@@ -37,6 +37,9 @@ interface MonthDao {
     @Query("DELETE FROM month_records")
     suspend fun clearAllMonths()
 
+    @Query("SELECT COALESCE(MAX(sort_order), -1) FROM misc_expenses WHERE month_id = :monthId")
+    suspend fun getMaxMiscSortOrder(monthId: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMisc(item: MiscExpenseEntity): Long
 

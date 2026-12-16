@@ -103,10 +103,17 @@ fun OtScreen(
     var hasNight by remember { mutableStateOf(false) }
     var nightHours by remember { mutableDoubleStateOf(0.0) }
     var workedUntil by remember { mutableStateOf("") }
-    var nightBill by remember(cfg.defaultNightBill) { mutableDoubleStateOf(cfg.defaultNightBill) }
+    var nightBill by remember { mutableDoubleStateOf(cfg.defaultNightBill) }
     var hasTiffin by remember { mutableStateOf(true) }
-    var tiffinBill by remember(cfg.defaultTiffinBill) { mutableDoubleStateOf(cfg.defaultTiffinBill) }
+    var tiffinBill by remember { mutableDoubleStateOf(cfg.defaultTiffinBill) }
     var formNote by remember { mutableStateOf("") }
+
+    LaunchedEffect(cfg.defaultNightBill, cfg.defaultTiffinBill, editingId) {
+        if (editingId == null) {
+            nightBill = cfg.defaultNightBill
+            tiffinBill = cfg.defaultTiffinBill
+        }
+    }
 
     fun loadEntry(editingEntry: OtEntryEntity) {
         focusManager.clearFocus()
@@ -564,8 +571,8 @@ fun OtScreen(
                                         hasNightOt = !isAbsent && hasNight,
                                         nightOtHours = if (isAbsent || !hasNight) 0.0 else nightHours,
                                         nightBill = if (isAbsent || !hasNight) 0.0 else nightBill,
-                                        hasTiffin = hasTiffin,
-                                        tiffinBill = tiffinBill,
+                                        hasTiffin = showTiffin && hasTiffin,
+                                        tiffinBill = if (showTiffin && hasTiffin) tiffinBill else 0.0,
                                         note = formNote.trim()
                                     )
                                 )

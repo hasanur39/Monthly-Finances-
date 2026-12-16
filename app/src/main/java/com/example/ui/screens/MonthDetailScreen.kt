@@ -625,7 +625,14 @@ private fun MonthEarningsCard(
             text = strings.saveEarnings,
             icon = Icons.Rounded.Save,
             onClick = {
-                onSave(manualOt, attBonus, tiffinBonus, absentDays, null, null)
+                onSave(
+                    manualOt,
+                    attBonus,
+                    tiffinBonus,
+                    absentDays,
+                    rec.receivedOverride,
+                    rec.openingBalanceOverride
+                )
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -944,7 +951,7 @@ private fun MiscExpenseItemRow(
             )
             IconButton(
                 onClick = { isEditing = true },
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     Icons.Rounded.Edit,
@@ -955,7 +962,7 @@ private fun MiscExpenseItemRow(
             }
             IconButton(
                 onClick = onDeleteClick,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     Icons.Rounded.Delete,
@@ -1050,7 +1057,7 @@ private fun MonthlySalarySheetCard(
         )
         if (m.absenceDeduction > 0.0 || rec.absentDays > 0.0) {
             PayslipLineRow(
-                label = "${strings.absentDeduction} (${strings.daysCountLabel(rec.absentDays.toInt())})",
+                label = "${strings.absentDeduction} (${strings.daysCountText(rec.absentDays)})",
                 amountText = "− ${FinanceCalculator.formatTaka(m.absenceDeduction, isBn)}",
                 amountColor = ext.negative
             )

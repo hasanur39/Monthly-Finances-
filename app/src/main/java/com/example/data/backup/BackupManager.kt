@@ -14,7 +14,9 @@ import com.example.domain.model.MonthComputed
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 @JsonClass(generateAdapter = true)
 data class NativeBackupDto(
@@ -218,9 +220,9 @@ object BackupManager {
     private const val MAX_BACKUP_CHARS = 5 * 1024 * 1024 // 5 MB safety cap
     private const val MAX_TEXT_LEN = 240
     private const val MAX_NOTE_LEN = 1200
-    private val MONTH_ID_REGEX = Regex("^\\d{4}-\\d{2}$")
-    private val DATE_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}$")
-    private val TIME_REGEX = Regex("^\\d{2}:\\d{2}$")
+    private val MONTH_ID_REGEX = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
+    private val DATE_REGEX = Regex("^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$")
+    private val TIME_REGEX = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
 
     private val moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
@@ -396,7 +398,7 @@ object BackupManager {
             MonthWithMisc(monthEntity, misc)
         }
 
-        val ots = dto.otEntries.filter { DATE_REGEX.matches(it.date) }.distinctBy { it.date }.map { bo ->
+        val ots = dto.otEntries.filter { isValidIsoDate(it.date) }.distinctBy { it.date }.map { bo ->
             OtEntryEntity(
                 date = bo.date,
                 isAbsent = bo.isAbsent,
@@ -413,9 +415,9 @@ object BackupManager {
         val loans = dto.loans.mapNotNull { bl ->
             val person = cleanText(bl.personName, MAX_TEXT_LEN)
             val amt = nonNeg(bl.amount)
-            if (person.isEmpty() || amt <= 0.0 || !DATE_REGEX.matches(bl.date)) return@mapNotNull null
+            if (person.isEmpty() || amt <= 0.0 || !isValidIsoDate(bl.date)) return@mapNotNull null
             val dir = if (bl.direction == "GAVE") "GAVE" else "TOOK"
-            val due = bl.dueDate?.takeIf { DATE_REGEX.matches(it) }
+            val due = bl.dueDate?.takeIf { isValidIsoDate(it) }
             val loanEntity = LoanEntity(
                 direction = dir,
                 personName = person,
@@ -427,7 +429,7 @@ object BackupManager {
             )
             val pays = bl.payments.mapNotNull { bp ->
                 val pAmt = nonNeg(bp.amount)
-                if (pAmt <= 0.0 || !DATE_REGEX.matches(bp.date)) return@mapNotNull null
+                if (pAmt <= 0.0 || !isValidIsoDate(bp.date)) return@mapNotNull null
                 LoanPaymentEntity(
                     loanId = 0,
                     amount = pAmt,
@@ -508,7 +510,7 @@ object BackupManager {
         }
         require(months.isNotEmpty()) { "Backup contains no valid months." }
 
-        val ots = dto.ot.orEmpty().filter { DATE_REGEX.matches(it.date) }.distinctBy { it.date }.map { bo ->
+        val ots = dto.ot.orEmpty().filter { isValidIsoDate(it.date) }.distinctBy { it.date }.map { bo ->
             val absent = bo.absent
             val night = bo.night && !absent
             OtEntryEntity(
@@ -527,9 +529,9 @@ object BackupManager {
         val loans = dto.loans.orEmpty().mapNotNull { bl ->
             val person = cleanText(bl.person, MAX_TEXT_LEN)
             val amt = nonNeg(bl.amt)
-            if (person.isEmpty() || amt <= 0.0 || !DATE_REGEX.matches(bl.date)) return@mapNotNull null
+            if (person.isEmpty() || amt <= 0.0 || !isValidIsoDate(bl.date)) return@mapNotNull null
             val dir = if (bl.dir == "gave") "GAVE" else "TOOK"
-            val due = bl.due?.takeIf { DATE_REGEX.matches(it) }
+            val due = bl.due?.takeIf { isValidIsoDate(it) }
             val entity = LoanEntity(
                 direction = dir,
                 personName = person,
@@ -541,7 +543,7 @@ object BackupManager {
             )
             val pays = bl.pays.mapNotNull { po ->
                 val pAmt = nonNeg(po.amt)
-                if (pAmt <= 0.0 || !DATE_REGEX.matches(po.date)) return@mapNotNull null
+                if (pAmt <= 0.0 || !isValidIsoDate(po.date)) return@mapNotNull null
                 LoanPaymentEntity(
                     loanId = 0,
                     amount = pAmt,
@@ -600,4 +602,23 @@ object BackupManager {
 
     private fun validTimeOrDefault(t: String, fallback: String): String =
         if (TIME_REGEX.matches(t.trim())) t.trim() else fallback
+
+    private fun isValidIsoDate(date: String): Boolean {
+        if (!DATE_REGEX.matches(date)) return false
+        val parts = date.split("-")
+        val y = parts[0].toIntOrNull() ?: return false
+        val m = parts[1].toIntOrNull() ?: return false
+        val d = parts[2].toIntOrNull() ?: return false
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            isLenient = false
+            clear()
+            set(y, m - 1, d)
+        }
+        return try {
+            cal.timeInMillis
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
 }

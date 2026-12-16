@@ -72,9 +72,10 @@ class AppStrings(val isBengali: Boolean) {
         val y = p[0].toIntOrNull() ?: return null
         val m = p[1].toIntOrNull() ?: return null
         val d = p[2].toIntOrNull() ?: return null
-        return java.util.Calendar.getInstance().apply {
-            set(y, m - 1, d, 0, 0, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
+        if (m !in 1..12 || d !in 1..31) return null
+        return java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(y, m - 1, d)
         }
     }
 
@@ -85,7 +86,7 @@ class AppStrings(val isBengali: Boolean) {
 
     fun fixedExpenseName(key: FixedExpenseKey): String = when (key) {
         FixedExpenseKey.RENT -> if (isBengali) "বাড়ি ভাড়া" else "House rent"
-        FixedExpenseKey.WIFE -> if (isBengali) "স্ত্রী (মাসিক খরচ)" else "Wife (monthly expenses)"
+        FixedExpenseKey.WIFE -> if (isBengali) "পরিবারের সদস্যদের খরচ" else "Family members expenses"
         FixedExpenseKey.ELECTRICITY -> if (isBengali) "বিদ্যুৎ বিল" else "Electricity bill"
         FixedExpenseKey.GAS -> if (isBengali) "গ্যাস বিল" else "Gas bill"
         FixedExpenseKey.INTERNET -> if (isBengali) "ইন্টারনেট বিল" else "Internet bill"
@@ -473,6 +474,10 @@ class AppStrings(val isBengali: Boolean) {
     // Simplified Monthly Salary & Direct Report labels
     fun daysCountLabel(days: Int): String {
         val d = if (isBengali) FinanceCalculator.toBanglaDigits(days.toString()) else days.toString()
+        return if (isBengali) "$d দিন" else "$d days"
+    }
+    fun daysCountText(days: Double): String {
+        val d = FinanceCalculator.formatNumber(days, isBengali, 1)
         return if (isBengali) "$d দিন" else "$d days"
     }
     val monthlySalary get() = if (isBengali) "মাসিক বেতন" else "Monthly salary"

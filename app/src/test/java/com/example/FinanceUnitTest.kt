@@ -383,5 +383,91 @@ class FinanceUnitTest {
         assertEquals(1, miscOnly.size)
         assertEquals(150.0, miscOnly[0].filteredExpenseTotal, 0.01)
     }
-}
 
+    @Test
+    fun `family members expense label is translated in english and bengali`() {
+        val enStrings = com.example.ui.strings.AppStrings(isBengali = false)
+        val bnStrings = com.example.ui.strings.AppStrings(isBengali = true)
+        assertEquals(
+            "Family members expenses",
+            enStrings.fixedExpenseName(com.example.domain.model.FixedExpenseKey.WIFE)
+        )
+        assertEquals(
+            "পরিবারের সদস্যদের খরচ",
+            bnStrings.fixedExpenseName(com.example.domain.model.FixedExpenseKey.WIFE)
+        )
+    }
+
+    @Test
+    fun `daysBetweenIsoDates stays exact across DST transitions`() {
+        val prevTz = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+            // 2026-03-08 is US spring-forward (23-hour day); 2026-11-01 is fall-back (25-hour day)
+            assertEquals(2, FinanceCalculator.daysBetweenIsoDates("2026-03-07", "2026-03-09"))
+            assertEquals(2, FinanceCalculator.daysBetweenIsoDates("2026-10-31", "2026-11-02"))
+        } finally {
+            java.util.TimeZone.setDefault(prevTz)
+        }
+    }
+
+    @Test
+    fun `computeDayOtFromOutTime wraps past midnight for evening and night shifts`() {
+        val eveningShift = UserConfigEntity(dutyStartTime = "14:00", dutyEndTime = "22:00")
+        assertEquals(3.5, FinanceCalculator.computeDayOtFromOutTime("01:30", eveningShift) ?: 0.0, 0.001)
+
+        val nightShift = UserConfigEntity(dutyStartTime = "22:00", dutyEndTime = "06:00")
+        assertEquals(2.0, FinanceCalculator.computeDayOtFromOutTime("08:00", nightShift) ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun `backup manager rejects impossible calendar dates and months`() {
+        val badMonth = """
+            {
+              "s": {"basic": 10000},
+              "months": [{"id": "2026-13", "fixed": {}}]
+            }
+        """.trimIndent()
+        assertTrue(BackupManager.parseAndValidateBackup(badMonth).isFailure)
+
+        val badOtDate = """
+            {
+              "s": {"basic": 10000},
+              "ot": [{"date": "2026-02-30", "hrs": 2}]
+            }
+        """.trimIndent()
+        assertTrue(BackupManager.parseAndValidateBackup(badOtDate).isFailure)
+
+        val badDutyTime = """
+            {
+              "s": {"basic": 10000},
+              "dutyStart": "25:99"
+            }
+        """.trimIndent()
+        assertTrue(BackupManager.parseAndValidateBackup(badDutyTime).isFailure)
+    }
+
+    @Test
+    fun `ot report filters handle reversed from and to dates`() {
+        val config = UserConfigEntity(basicSalary = 12000.0, otRate = 100.0)
+        val ot = listOf(
+            OtEntryEntity(id = 1, date = "2026-04-05", dayOtHours = 2.0),
+            OtEntryEntity(id = 2, date = "2026-04-12", dayOtHours = 3.0),
+            OtEntryEntity(id = 3, date = "2026-04-20", dayOtHours = 4.0)
+        )
+        val state = FinanceCalculator.computeDashboard(
+            config = config,
+            monthsWithMisc = emptyList(),
+            otEntries = ot,
+            loansWithPayments = emptyList(),
+            todayDate = "2026-04-25"
+        )
+        val filtered = com.example.domain.ReportFilters.filterOtEntries(
+            entries = state.otEntries,
+            fromDate = "2026-04-15",
+            toDate = "2026-04-01"
+        )
+        assertEquals(2, filtered.size)
+        assertEquals(listOf("2026-04-12", "2026-04-05"), filtered.map { it.entry.date })
+    }
+}

@@ -21,6 +21,7 @@ import com.example.domain.model.FixedExpenseKey
 import com.example.domain.model.MainTab
 import com.example.domain.model.ReportSection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -80,6 +81,8 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
 
     private val _updateStatus = MutableStateFlow<UpdateCheckStatus>(UpdateCheckStatus.Idle)
     val updateStatus: StateFlow<UpdateCheckStatus> = _updateStatus.asStateFlow()
+
+    private var updateCheckJob: Job? = null
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -169,18 +172,18 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         attendanceBonus: Double,
         tiffinBonus: Double,
         absentDays: Double,
-        receivedOverride: Double?,
-        openingBalanceOverride: Double?
+        receivedOverride: Double? = null,
+        openingBalanceOverride: Double? = null
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.updateMonth(monthId) { latest ->
                 latest.copy(
-                    manualOtHours = manualOtHours,
-                    attendanceBonus = attendanceBonus,
-                    tiffinBonus = tiffinBonus,
-                    absentDays = absentDays,
-                    receivedOverride = receivedOverride,
-                    openingBalanceOverride = openingBalanceOverride
+                    manualOtHours = safeNonNeg(manualOtHours),
+                    attendanceBonus = safeNonNeg(attendanceBonus),
+                    tiffinBonus = safeNonNeg(tiffinBonus),
+                    absentDays = safeNonNeg(absentDays),
+                    receivedOverride = receivedOverride ?: latest.receivedOverride,
+                    openingBalanceOverride = openingBalanceOverride ?: latest.openingBalanceOverride
                 )
             }
         }
@@ -200,14 +203,14 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
         viewModelScope.launch(Dispatchers.IO) {
             repository.updateMonth(monthId) { latest ->
                 latest.copy(
-                    rentExpense = rent,
-                    wifeExpense = wife,
-                    electricityExpense = electricity,
-                    gasExpense = gas,
-                    internetExpense = internet,
-                    foodExpense = food,
-                    medicalExpense = medical,
-                    shoppingExpense = shopping
+                    rentExpense = safeNonNeg(rent),
+                    wifeExpense = safeNonNeg(wife),
+                    electricityExpense = safeNonNeg(electricity),
+                    gasExpense = safeNonNeg(gas),
+                    internetExpense = safeNonNeg(internet),
+                    foodExpense = safeNonNeg(food),
+                    medicalExpense = safeNonNeg(medical),
+                    shoppingExpense = safeNonNeg(shopping)
                 )
             }
         }
@@ -233,17 +236,18 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
     }
 
     fun updateFixedExpense(monthId: String, key: FixedExpenseKey, value: Double) {
+        val clean = safeNonNeg(value)
         viewModelScope.launch(Dispatchers.IO) {
             repository.updateMonth(monthId) { latest ->
                 when (key) {
-                    FixedExpenseKey.RENT -> latest.copy(rentExpense = value)
-                    FixedExpenseKey.WIFE -> latest.copy(wifeExpense = value)
-                    FixedExpenseKey.ELECTRICITY -> latest.copy(electricityExpense = value)
-                    FixedExpenseKey.GAS -> latest.copy(gasExpense = value)
-                    FixedExpenseKey.INTERNET -> latest.copy(internetExpense = value)
-                    FixedExpenseKey.FOOD -> latest.copy(foodExpense = value)
-                    FixedExpenseKey.MEDICAL -> latest.copy(medicalExpense = value)
-                    FixedExpenseKey.SHOPPING -> latest.copy(shoppingExpense = value)
+                    FixedExpenseKey.RENT -> latest.copy(rentExpense = clean)
+                    FixedExpenseKey.WIFE -> latest.copy(wifeExpense = clean)
+                    FixedExpenseKey.ELECTRICITY -> latest.copy(electricityExpense = clean)
+                    FixedExpenseKey.GAS -> latest.copy(gasExpense = clean)
+                    FixedExpenseKey.INTERNET -> latest.copy(internetExpense = clean)
+                    FixedExpenseKey.FOOD -> latest.copy(foodExpense = clean)
+                    FixedExpenseKey.MEDICAL -> latest.copy(medicalExpense = clean)
+                    FixedExpenseKey.SHOPPING -> latest.copy(shoppingExpense = clean)
                 }
             }
         }
@@ -340,7 +344,8 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
                             loans = payload.loans
                         )
                     }
-                    _selectedMonthId.value = payload.months.last().month.monthId
+                    _selectedMonthId.value = payload.months.maxByOrNull { it.month.monthId }?.month?.monthId
+                        ?: FinanceCalculator.currentMonthId()
                     _activeTab.value = MainTab.OVERVIEW
                     _events.emit(UiEvent.ShowMessage(successMessage))
                 },
@@ -372,7 +377,8 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
 
     fun checkForUpdates(repoInput: String, silent: Boolean = false) {
         if (silent && repoInput.isBlank()) return
-        viewModelScope.launch {
+        updateCheckJob?.cancel()
+        updateCheckJob = viewModelScope.launch {
             if (!silent) {
                 _updateStatus.value = UpdateCheckStatus.Checking
             }
@@ -386,6 +392,9 @@ class FinanceViewModel(private val repository: FinanceRepository) : ViewModel() 
             }
         }
     }
+
+    private fun safeNonNeg(value: Double): Double =
+        if (value.isFinite() && value >= 0.0) value else 0.0
 
     class Factory(private val repository: FinanceRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
