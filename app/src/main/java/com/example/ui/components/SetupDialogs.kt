@@ -25,11 +25,9 @@ import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.UserConfigEntity
 import com.example.domain.FinanceCalculator
@@ -107,38 +104,6 @@ fun SalarySetupDialog(
                     value = draft.foodAllowance,
                     onValueChange = { draft = draft.copy(foodAllowance = it) }
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(strings.salaryIsPaid, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                Text(strings.salaryLagDesc, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    FilterChip(
-                        selected = draft.salaryLagMonths == 1,
-                        onClick = { draft = draft.copy(salaryLagMonths = 1) },
-                        label = { Text(strings.nextMonth) }
-                    )
-                    FilterChip(
-                        selected = draft.salaryLagMonths == 0,
-                        onClick = { draft = draft.copy(salaryLagMonths = 0) },
-                        label = { Text(strings.sameMonth) }
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(strings.carryOverLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(strings.carryOverDesc, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Switch(
-                        checked = draft.carryOverCash,
-                        onCheckedChange = { draft = draft.copy(carryOverCash = it) }
-                    )
-                }
             }
         },
         confirmButton = {
@@ -306,22 +271,11 @@ fun LoanSetupDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(strings.countLoansLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(strings.countLoansDesc, style = MaterialTheme.typography.bodySmall, color = ext.mutedText)
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Switch(
-                        checked = draft.countLoansInBalance,
-                        onCheckedChange = { draft = draft.copy(countLoansInBalance = it) }
-                    )
-                }
+                Text(
+                    text = strings.loansSeparateNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ext.mutedText
+                )
                 OutlinedButton(
                     onClick = onOpenLoansPage,
                     shape = RoundedCornerShape(14.dp),

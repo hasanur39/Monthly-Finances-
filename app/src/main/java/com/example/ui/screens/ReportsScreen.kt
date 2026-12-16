@@ -79,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.entity.LoanEntity
 import com.example.data.local.entity.MiscExpenseEntity
 import com.example.data.local.entity.OtEntryEntity
@@ -98,6 +99,7 @@ import com.example.domain.model.OtComputed
 import com.example.domain.model.ReportSection
 import com.example.ui.components.AdaptiveTwoColumn
 import com.example.ui.components.AppFooter
+import com.example.ui.components.AutoFitAmountText
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.DailyOtHoursChart
@@ -745,28 +747,28 @@ private fun LazyListScope.monthsReportItems(
     }
 
     item(key = "rep_months_hero", contentType = "hero") {
-        val tracked = filteredMonths.filter { it.tracked }
-        val totalSaved = tracked.sumOf { it.netSurplus }
-        val totalIncome = filteredMonths.sumOf { it.income }
-        val totalExp = tracked.sumOf { it.totalExpenses }
-        val totalOt = filteredMonths.sumOf { it.otPay + it.tiffinTotal + it.nightTotal }
+        val totalSalary = filteredMonths.sumOf { it.earnedThisMonth }
+        val totalGross = filteredMonths.sumOf { it.grossSalary }
+        val totalExp = filteredMonths.sumOf { it.totalExpenses }
+        val totalOtAndBonus = filteredMonths.sumOf { it.otPay + it.tiffinTotal + it.nightTotal + it.record.attendanceBonus }
+        val totalLeft = totalSalary - totalExp
         EspressoHeroCard(
-            kicker = "${strings.reportMonthsTab} · ${strings.showingCount(filteredMonths.size, state.months.size)}",
-            amountText = FinanceCalculator.formatTaka(totalSaved, isBn),
-            isNegative = totalSaved < 0,
-            pillText = strings.monthsTrackedPill(tracked.size, filteredMonths.size)
+            kicker = "${strings.salaryReportTitle} · ${strings.showingCount(filteredMonths.size, state.months.size)}",
+            amountText = FinanceCalculator.formatTaka(totalSalary, isBn),
+            isNegative = totalSalary < 0,
+            pillText = "${strings.remainingBalance}: ${FinanceCalculator.formatTaka(totalLeft, isBn)}"
         ) {
-            HeroChip(strings.income, FinanceCalculator.formatTaka(totalIncome, isBn))
+            HeroChip(strings.grossAndAllowances, FinanceCalculator.formatTaka(totalGross, isBn))
+            HeroChip(strings.otAndBonus, FinanceCalculator.formatTaka(totalOtAndBonus, isBn))
             HeroChip(strings.expenses, FinanceCalculator.formatTaka(totalExp, isBn))
-            HeroChip(strings.otTotal, FinanceCalculator.formatTaka(totalOt, isBn))
         }
     }
 
     item(key = "rep_months_comparison", contentType = "income_vs_expense") {
-        val totalIncome = filteredMonths.sumOf { it.income }
+        val totalSalary = filteredMonths.sumOf { it.earnedThisMonth }
         val totalExp = filteredMonths.sumOf { it.totalExpenses }
         IncomeVsExpenseComparisonCard(
-            income = totalIncome,
+            income = totalSalary,
             expenses = totalExp,
             strings = strings,
             isBn = isBn
@@ -785,7 +787,7 @@ private fun LazyListScope.monthsReportItems(
 
     item(key = "rep_months_charts", contentType = "charts") {
         val chartLabels = filteredMonths.map { strings.shortMonthLabel(it.record.monthId) }
-        val chartIncomes = filteredMonths.map { it.income }
+        val chartIncomes = filteredMonths.map { it.earnedThisMonth }
         val chartExpenses = filteredMonths.map { it.totalExpenses }
         val donutSlices = filteredDonutBreakdown.map { cb ->
             val title = if (cb.isMisc) strings.miscellaneous else strings.fixedExpenseName(cb.key!!)
@@ -796,7 +798,7 @@ private fun LazyListScope.monthsReportItems(
         AdaptiveTwoColumn(
             first = {
                 WarmCard {
-                    CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.incomeVsExpenses)
+                    CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.salaryVsExpenses)
                     IncomeExpenseBarChart(
                         labels = chartLabels,
                         incomes = chartIncomes,
@@ -805,7 +807,7 @@ private fun LazyListScope.monthsReportItems(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ReportLegendDot(color = BurgundyDeep, label = strings.income)
+                        ReportLegendDot(color = BurgundyDeep, label = strings.monthlySalary)
                         ReportLegendDot(color = RoseTerracotta, label = strings.expenses)
                     }
                 }
@@ -901,17 +903,12 @@ private fun LazyListScope.monthsReportItems(
                             icon = if (delta <= 0) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
                             iconTint = if (delta <= 0) ext.positive else ext.negative,
                             text = if (isBn) {
-                                if (delta <= 0) "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr কমেছে।" else "সর্বশেষ হিসাবকৃত মাসে খরচ আগের চেয়ে $absStr বেড়েছে।"
+                                if (delta <= 0) "সর্বশেষ মাসে খরচ আগের চেয়ে $absStr কমেছে।" else "সর্বশেষ মাসে খরচ আগের চেয়ে $absStr বেড়েছে।"
                             } else {
-                                if (delta <= 0) "Latest tracked month spending dropped $absStr vs prior month." else "Latest tracked month spending rose $absStr vs prior month."
+                                if (delta <= 0) "Latest month spending dropped $absStr vs prior month." else "Latest month spending rose $absStr vs prior month."
                             }
                         )
                     }
-                    ReportInsightBanner(
-                        icon = Icons.Rounded.Info,
-                        iconTint = ext.mutedText,
-                        text = strings.noExpensesNote
-                    )
                 }
             }
         }
@@ -927,12 +924,12 @@ private fun MonthlySummaryTableCard(
     onDeleteMonthClick: (String) -> Unit
 ) {
     val ext = LocalFinanceColors.current
-    var expandedMonthId by remember { mutableStateOf<String?>(null) }
+    var expandedMonthId by remember { mutableStateOf(months.firstOrNull()?.record?.monthId) }
 
     WarmCard(animateSize = true) {
         CardSectionHeader(
             icon = Icons.Rounded.TableChart,
-            title = strings.monthlyTable,
+            title = strings.salaryReportTitle,
             trailing = {
                 val cnt = if (isBn) FinanceCalculator.toBanglaDigits(months.size.toString()) else months.size.toString()
                 ReportSmallTag(cnt)
@@ -958,7 +955,7 @@ private fun MonthlySummaryTableCard(
                 modifier = Modifier.weight(0.28f)
             )
             Text(
-                text = "${strings.income} / ${strings.expenses}",
+                text = "${strings.reportMonthsTab} / ${strings.expenses}",
                 style = MaterialTheme.typography.labelSmall,
                 color = ext.mutedText,
                 fontWeight = FontWeight.SemiBold,
@@ -968,14 +965,14 @@ private fun MonthlySummaryTableCard(
                 modifier = Modifier.weight(0.32f)
             )
             Text(
-                text = "${strings.net} / ${strings.inHand}",
+                text = strings.remainingShort,
                 style = MaterialTheme.typography.labelSmall,
                 color = ext.mutedText,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.26f)
+                modifier = Modifier.weight(0.24f)
             )
             Text(
                 text = strings.colAction,
@@ -983,24 +980,25 @@ private fun MonthlySummaryTableCard(
                 color = ext.mutedText,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(68.dp)
+                modifier = Modifier.width(64.dp)
             )
         }
         HorizontalDivider(color = ext.border)
         months.forEach { m ->
-            val isExpanded = expandedMonthId == m.record.monthId
+            val rec = m.record
+            val isExpanded = expandedMonthId == rec.monthId
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        expandedMonthId = if (isExpanded) null else m.record.monthId
+                        expandedMonthId = if (isExpanded) null else rec.monthId
                     }
-                    .padding(vertical = 5.dp),
+                    .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(0.28f)) {
                     Text(
-                        text = strings.monthLabel(m.record.monthId),
+                        text = strings.monthLabel(rec.monthId),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -1018,51 +1016,47 @@ private fun MonthlySummaryTableCard(
                     modifier = Modifier.weight(0.32f),
                     horizontalAlignment = Alignment.End
                 ) {
-                    Text(
-                        text = "↑ ${FinanceCalculator.formatTaka(m.income, isBn)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ext.positive,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (m.tracked) "↓ ${FinanceCalculator.formatTaka(m.totalExpenses, isBn)}" else "↓ —",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = if (m.tracked) ext.negative else ext.mutedText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(0.26f),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    Text(
-                        text = if (m.tracked) FinanceCalculator.formatTaka(m.netSurplus, isBn) else "—",
+                    AutoFitAmountText(
+                        text = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (!m.tracked) ext.mutedText else if (m.netSurplus >= 0) ext.positive else ext.negative,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = ext.positive,
+                        minFontSize = 9.sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        text = if (m.tracked) FinanceCalculator.formatTaka(m.closingBalance, isBn) else "—",
+                    AutoFitAmountText(
+                        text = if (m.totalExpenses > 0.0) "− ${FinanceCalculator.formatTaka(m.totalExpenses, isBn)}" else "− ৳০".takeIf { isBn } ?: "− ৳0",
                         style = MaterialTheme.typography.labelSmall,
-                        color = ext.mutedText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Medium,
+                        color = if (m.totalExpenses > 0.0) ext.negative else ext.mutedText,
+                        minFontSize = 9.sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Box(
+                    modifier = Modifier.weight(0.24f),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    AutoFitAmountText(
+                        text = FinanceCalculator.formatTaka(m.netSurplus, isBn),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (m.netSurplus >= 0) ext.positive else ext.negative,
+                        minFontSize = 9.sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 Row(
-                    modifier = Modifier.width(68.dp),
+                    modifier = Modifier.width(64.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
-                        onClick = { onOpenMonth(m.record.monthId) },
-                        modifier = Modifier.size(34.dp)
+                        onClick = { onOpenMonth(rec.monthId) },
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             Icons.Rounded.Edit,
@@ -1072,8 +1066,8 @@ private fun MonthlySummaryTableCard(
                         )
                     }
                     IconButton(
-                        onClick = { onDeleteMonthClick(m.record.monthId) },
-                        modifier = Modifier.size(34.dp)
+                        onClick = { onDeleteMonthClick(rec.monthId) },
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             Icons.Rounded.Delete,
@@ -1085,39 +1079,46 @@ private fun MonthlySummaryTableCard(
                 }
             }
             AnimatedVisibility(visible = isExpanded) {
-                val detailShape = RoundedCornerShape(12.dp)
-                Row(
+                val detailShape = RoundedCornerShape(14.dp)
+                val billsSum = m.tiffinTotal + m.nightTotal
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 8.dp)
                         .clip(detailShape)
                         .background(softInnerGlassBrush(ext.isDark))
                         .border(0.8.dp, softGlassRimBrush(ext.isDark), detailShape)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        val topLabel = if (m.topCategoryAmount > 0.0) {
-                            val cat = if (m.topCategoryIsMisc) strings.miscellaneous else strings.fixedExpenseName(m.topCategoryKey!!)
-                            " · ${strings.topSpendCategory}: $cat (${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)})"
-                        } else ""
-                        Text(
-                            text = "${strings.earnedLabel}: ${FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)}$topLabel",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                    SalaryReportBreakdownRow(strings.grossAndAllowances, FinanceCalculator.formatTaka(m.grossSalary, isBn), MaterialTheme.colorScheme.onSurface)
+                    SalaryReportBreakdownRow("${strings.overtime} (${strings.hoursUnit(m.otHours)})", "+ ${FinanceCalculator.formatTaka(m.otPay, isBn)}", ext.positive)
+                    SalaryReportBreakdownRow(strings.tiffinAndNight, "+ ${FinanceCalculator.formatTaka(billsSum, isBn)}", ext.positive)
+                    SalaryReportBreakdownRow(strings.attendanceBonus, "+ ${FinanceCalculator.formatTaka(rec.attendanceBonus, isBn)}", ext.positive)
+                    if (m.absenceDeduction > 0.0 || rec.absentDays > 0.0) {
+                        SalaryReportBreakdownRow(
+                            "${strings.absentDeduction} (${strings.daysCountLabel(rec.absentDays.toInt())})",
+                            "− ${FinanceCalculator.formatTaka(m.absenceDeduction, isBn)}",
+                            ext.negative
                         )
-                        if (m.record.note.isNotBlank()) {
-                            Text(
-                                text = m.record.note,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ext.mutedText
-                            )
-                        }
                     }
+                    HorizontalDivider(color = ext.border.copy(alpha = 0.65f))
+                    SalaryReportBreakdownRow(strings.totalMonthlySalary, FinanceCalculator.formatTaka(m.earnedThisMonth, isBn), MaterialTheme.colorScheme.primary, bold = true)
+                    SalaryReportBreakdownRow(strings.expenses, "− ${FinanceCalculator.formatTaka(m.totalExpenses, isBn)}", ext.negative)
+                    SalaryReportBreakdownRow(strings.remainingBalance, FinanceCalculator.formatTaka(m.netSurplus, isBn), if (m.netSurplus >= 0) ext.positive else ext.negative, bold = true)
+                    if (rec.note.isNotBlank()) {
+                        Text(
+                            text = rec.note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.mutedText,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
                     OutlinedButton(
-                        onClick = { onOpenMonth(m.record.monthId) },
-                        shape = RoundedCornerShape(999.dp)
+                        onClick = { onOpenMonth(rec.monthId) },
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.align(Alignment.End)
                     ) {
                         Text("${strings.edit} ›")
                     }
@@ -1125,6 +1126,38 @@ private fun MonthlySummaryTableCard(
             }
             HorizontalDivider(color = ext.border.copy(alpha = 0.55f))
         }
+    }
+}
+
+@Composable
+private fun SalaryReportBreakdownRow(
+    label: String,
+    amount: String,
+    amountColor: Color,
+    bold: Boolean = false
+) {
+    val ext = LocalFinanceColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
+            color = if (bold) MaterialTheme.colorScheme.onSurface else ext.mutedText,
+            modifier = Modifier.weight(1f)
+        )
+        AutoFitAmountText(
+            text = amount,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
+            color = amountColor,
+            minFontSize = 10.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(min = 72.dp, max = 140.dp)
+        )
     }
 }
 
@@ -1341,13 +1374,12 @@ private fun LazyListScope.otReportItems(
             fromDate.isNotEmpty() || toDate.isNotEmpty() -> "${fromDate.ifEmpty { "…" }} → ${toDate.ifEmpty { "…" }}"
             else -> strings.allTime
         }
-        val countStr = if (isBn) FinanceCalculator.toBanglaDigits(filteredOt.size.toString()) else filteredOt.size.toString()
         val absStr = if (isBn) FinanceCalculator.toBanglaDigits(absCount.toString()) else absCount.toString()
         EspressoHeroCard(
             kicker = "${strings.otAccount} · $rangeStr",
             amountText = FinanceCalculator.formatTaka(filtTotal, isBn),
             isNegative = false,
-            pillText = "$countStr · ${strings.hoursUnit(filtHours)}" + if (absCount > 0) " · 🚫 $absStr" else ""
+            pillText = "${strings.daysCountLabel(filteredOt.size)} · ${strings.hoursUnit(filtHours)}" + if (absCount > 0) " · 🚫 $absStr" else ""
         ) {
             HeroChip(strings.otPay, FinanceCalculator.formatTaka(filtPay, isBn))
             HeroChip(strings.tiffinBill, FinanceCalculator.formatTaka(filtTif, isBn))
@@ -1379,7 +1411,17 @@ private fun LazyListScope.otReportItems(
                     ReportTableCell(strings.monthLabel(mId), weight = 1.25f, alignStart = true, bold = true)
                     ReportTableCell(daysStr, weight = 0.65f)
                     ReportTableCell(strings.hoursUnit(sumH), weight = 0.75f)
-                    ReportTableCell(FinanceCalculator.formatTaka(sumAmt, isBn), weight = 1f, bold = true)
+                    AutoFitAmountText(
+                        text = FinanceCalculator.formatTaka(sumAmt, isBn),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        minFontSize = 9.sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 4.dp)
+                    )
                 }
                 HorizontalDivider(color = ext.border.copy(alpha = 0.5f))
             }
@@ -1596,13 +1638,13 @@ private fun MonthOtTableCard(
                             }
                         }
 
-                        Text(
+                        AutoFitAmountText(
                             text = FinanceCalculator.formatTaka(item.totalAmount, isBn),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
+                            minFontSize = 9.sp,
                             textAlign = TextAlign.End,
-                            maxLines = 1,
                             modifier = Modifier.weight(0.22f)
                         )
 
@@ -1785,11 +1827,11 @@ private fun LazyListScope.loansReportItems(
                 }
                 HorizontalDivider(color = ext.border)
                 state.loanMonthlyCash.forEach { mc ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(strings.monthLabel(mc.monthId), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.3f))
-                        Text(FinanceCalculator.formatTaka(mc.cashIn, isBn), style = MaterialTheme.typography.bodySmall, color = ext.positive, modifier = Modifier.weight(1f))
-                        Text(FinanceCalculator.formatTaka(mc.cashOut, isBn), style = MaterialTheme.typography.bodySmall, color = ext.negative, modifier = Modifier.weight(1f))
-                        Text(FinanceCalculator.formatTaka(mc.net, isBn), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        AutoFitAmountText(FinanceCalculator.formatTaka(mc.cashIn, isBn), style = MaterialTheme.typography.bodySmall, color = ext.positive, minFontSize = 9.sp, modifier = Modifier.weight(1f))
+                        AutoFitAmountText(FinanceCalculator.formatTaka(mc.cashOut, isBn), style = MaterialTheme.typography.bodySmall, color = ext.negative, minFontSize = 9.sp, modifier = Modifier.weight(1f))
+                        AutoFitAmountText(FinanceCalculator.formatTaka(mc.net, isBn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, minFontSize = 9.sp, modifier = Modifier.weight(1f))
                     }
                     HorizontalDivider(color = ext.border.copy(alpha = 0.5f))
                 }
@@ -1830,7 +1872,7 @@ private fun LazyListScope.loansReportItems(
                             "আপনার দেনা = যেসব ঋণ নিয়েছেন তার মোট বাকি।",
                             "আপনি পাবেন = যেসব ঋণ দিয়েছেন তার মোট বাকি।",
                             "নিট = আপনি পাবেন − আপনার দেনা।",
-                            "ঋণের টাকা যে মাসে লেনদেন হয়েছে সে মাসের হিসাবে যোগ বা বাদ হয়।"
+                            strings.loansSeparateNote
                         )
                     } else {
                         listOf(
@@ -1838,7 +1880,7 @@ private fun LazyListScope.loansReportItems(
                             "You owe = total remaining of the loans you took.",
                             "You will get = total remaining of the loans you gave.",
                             "Net = You will get − You owe.",
-                            "Loan cash is added to or deducted from the month it happened in."
+                            strings.loansSeparateNote
                         )
                     }
                     bullets.forEach { b ->
@@ -1974,25 +2016,26 @@ private fun MonthLoansTableCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Text(
+                        AutoFitAmountText(
                             text = "${FinanceCalculator.formatTaka(item.paidAmount, isBn)} / ${FinanceCalculator.formatTaka(loan.amount, isBn)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = ext.mutedText,
+                            minFontSize = 8.sp,
                             textAlign = TextAlign.End,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(0.32f)
                         )
                         Column(
                             modifier = Modifier.weight(0.32f),
                             horizontalAlignment = Alignment.End
                         ) {
-                            Text(
+                            AutoFitAmountText(
                                 text = if (item.isSettled) "✓ ${strings.settled}" else FinanceCalculator.formatTaka(item.remainingAmount, isBn),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 color = remColor,
-                                maxLines = 1
+                                minFontSize = 9.sp,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
                             )
                             item.daysUntilDue?.let { dDays ->
                                 if (!item.isSettled && dDays <= 7) {

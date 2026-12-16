@@ -22,9 +22,9 @@ data class UserConfigEntity(
     @ColumnInfo(name = "default_night_bill") val defaultNightBill: Double = 0.0,
     @ColumnInfo(name = "duty_start_time") val dutyStartTime: String = "",
     @ColumnInfo(name = "duty_end_time") val dutyEndTime: String = "",
-    @ColumnInfo(name = "salary_lag_months") val salaryLagMonths: Int = 1,
-    @ColumnInfo(name = "count_loans_in_balance") val countLoansInBalance: Boolean = true,
-    @ColumnInfo(name = "carry_over_cash") val carryOverCash: Boolean = true,
+    @ColumnInfo(name = "salary_lag_months") val salaryLagMonths: Int = 0,
+    @ColumnInfo(name = "count_loans_in_balance") val countLoansInBalance: Boolean = false,
+    @ColumnInfo(name = "carry_over_cash") val carryOverCash: Boolean = false,
     @ColumnInfo(name = "language_code") val languageCode: String = "en",
     @ColumnInfo(name = "onboarding_completed") val onboardingCompleted: Boolean = false
 )

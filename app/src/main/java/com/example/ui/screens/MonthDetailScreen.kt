@@ -83,6 +83,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.entity.MiscExpenseEntity
 import com.example.data.local.entity.MonthRecordEntity
 import com.example.data.local.entity.UserConfigEntity
@@ -92,6 +93,7 @@ import com.example.domain.model.FixedExpenseKey
 import com.example.domain.model.MonthComputed
 import com.example.ui.components.AdaptiveTwoColumn
 import com.example.ui.components.AppFooter
+import com.example.ui.components.AutoFitAmountText
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.ConfirmActionDialog
 import com.example.ui.components.EspressoHeroCard
@@ -108,7 +110,6 @@ import com.example.ui.components.softInnerGlassBrush
 import com.example.ui.components.softRoundedShadow
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.LocalFinanceColors
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -120,6 +121,7 @@ fun MonthDetailScreen(
     onAddNextMonth: () -> Unit,
     onDeleteMonth: (String) -> Unit,
     onOpenOtTab: () -> Unit,
+    onOpenSalarySetup: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onOpenExpensesReport: () -> Unit,
     onSaveEarnings: (String, Double, Double, Double, Double, Double?, Double?) -> Unit,
@@ -187,27 +189,19 @@ fun MonthDetailScreen(
             }
 
             item(key = "month_hero", contentType = "hero") {
-                val pillText = when {
-                    m.tracked && m.netSurplus >= 0 -> strings.healthySurplus
-                    m.tracked -> strings.deficit
-                    m.totalExpenses > 0 && !m.hasPreviousMonth && !m.receivedOverride -> strings.addLastMonthPay
-                    else -> strings.noExpensesYet
-                }
+                val otAndBonus = m.otPay + m.tiffinTotal + m.nightTotal + rec.attendanceBonus
                 EspressoHeroCard(
-                    kicker = "${strings.monthLabel(rec.monthId)} · ${strings.monthlySurplus}",
-                    amountText = FinanceCalculator.formatTaka(m.netSurplus, isBn),
-                    isNegative = m.netSurplus < 0,
-                    pillText = pillText,
+                    kicker = "${strings.monthLabel(rec.monthId)} · ${strings.monthlySalary}",
+                    amountText = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn),
+                    isNegative = m.earnedThisMonth < 0,
+                    pillText = "${strings.remainingBalance}: ${FinanceCalculator.formatTaka(m.netSurplus, isBn)}",
                     trailingContent = {
                         SavingsRingGauge(ratio = m.savingsRatio, isBengali = isBn)
                     }
                 ) {
-                    HeroChip(strings.income, FinanceCalculator.formatTaka(m.income, isBn))
+                    HeroChip(strings.grossAndAllowances, FinanceCalculator.formatTaka(m.grossSalary, isBn))
+                    HeroChip(strings.otAndBonus, FinanceCalculator.formatTaka(otAndBonus, isBn))
                     HeroChip(strings.expenses, FinanceCalculator.formatTaka(m.totalExpenses, isBn))
-                    HeroChip(
-                        strings.otTotal,
-                        FinanceCalculator.formatTaka(m.otPay + m.tiffinTotal + m.nightTotal, isBn)
-                    )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -250,22 +244,22 @@ fun MonthDetailScreen(
                 }
             }
 
+            item(key = "month_salary_sheet", contentType = "salary_sheet") {
+                MonthlySalarySheetCard(
+                    m = m,
+                    strings = strings,
+                    isBn = isBn,
+                    onOpenSalarySetup = onOpenSalarySetup
+                )
+            }
+
             item(key = "month_income_vs_expense", contentType = "comparison") {
                 MonthIncomeExpenseSideBySideCard(
-                    income = m.income,
+                    income = m.earnedThisMonth,
                     expenses = m.totalExpenses,
                     strings = strings,
                     isBn = isBn,
                     onOpenExpensesReport = onOpenExpensesReport
-                )
-            }
-
-            item(key = "month_explanation", contentType = "explanation") {
-                MonthExplanationCard(
-                    m = m,
-                    cfgLag = cfg.salaryLagMonths,
-                    cfgCarry = cfg.carryOverCash,
-                    strings = strings
                 )
             }
 
@@ -465,7 +459,7 @@ private fun MonthIncomeExpenseSideBySideCard(
         if (isExtraNarrow) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ComparisonPanelBox(
-                    label = strings.income,
+                    label = strings.monthlySalary,
                     amount = FinanceCalculator.formatTaka(income, isBn),
                     accentColor = ext.positive,
                     containerColor = ext.positiveContainer,
@@ -485,7 +479,7 @@ private fun MonthIncomeExpenseSideBySideCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ComparisonPanelBox(
-                    label = strings.income,
+                    label = strings.monthlySalary,
                     amount = FinanceCalculator.formatTaka(income, isBn),
                     accentColor = ext.positive,
                     containerColor = ext.positiveContainer,
@@ -545,13 +539,13 @@ private fun ComparisonPanelBox(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
+        AutoFitAmountText(
             text = amount,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = accentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            minFontSize = 11.sp,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -567,13 +561,10 @@ private fun MonthEarningsCard(
     onSave: (Double, Double, Double, Double, Double?, Double?) -> Unit
 ) {
     val ext = LocalFinanceColors.current
-    val focusManager = LocalFocusManager.current
     var manualOt by remember(rec.monthId, rec.manualOtHours) { mutableDoubleStateOf(rec.manualOtHours) }
     var attBonus by remember(rec.monthId, rec.attendanceBonus) { mutableDoubleStateOf(rec.attendanceBonus) }
     var tiffinBonus by remember(rec.monthId, rec.tiffinBonus) { mutableDoubleStateOf(rec.tiffinBonus) }
     var absentDays by remember(rec.monthId, rec.absentDays) { mutableDoubleStateOf(rec.absentDays) }
-    var receivedOv by remember(rec.monthId, rec.receivedOverride) { mutableStateOf(rec.receivedOverride) }
-    var openingOv by remember(rec.monthId, rec.openingBalanceOverride) { mutableStateOf(rec.openingBalanceOverride) }
 
     WarmCard {
         CardSectionHeader(icon = Icons.Rounded.Schedule, title = strings.earningsAndOt)
@@ -618,7 +609,7 @@ private fun MonthEarningsCard(
         )
         NumericInputRow(
             icon = Icons.Rounded.Restaurant,
-            label = strings.tiffinAllowance,
+            label = strings.extraTiffinBonus,
             value = tiffinBonus,
             onValueChange = { tiffinBonus = it },
             testTag = "month_tiffin_input"
@@ -629,54 +620,12 @@ private fun MonthEarningsCard(
             value = absentDays,
             onValueChange = { absentDays = it }
         )
-        if (cfg.salaryLagMonths == 1) {
-            NumericInputRow(
-                icon = Icons.Rounded.Payments,
-                label = strings.payReceivedMonth,
-                subtitle = strings.autoFromLastMonthHint,
-                value = receivedOv ?: 0.0,
-                isNullableValue = receivedOv == null,
-                allowEmptyNull = true,
-                placeholder = FinanceCalculator.formatNumber(m.recvAuto, isBn, 0),
-                onValueChange = {},
-                onNullableChange = { receivedOv = it },
-                trailingAction = {
-                    IconButton(onClick = {
-                        focusManager.clearFocus()
-                        receivedOv = null
-                    }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
-                    }
-                }
-            )
-        }
-        if (cfg.carryOverCash) {
-            NumericInputRow(
-                icon = Icons.Rounded.AccountBalanceWallet,
-                label = strings.cashInHandLastMonth,
-                subtitle = strings.autoFromLastMonthHint,
-                value = openingOv ?: 0.0,
-                isNullableValue = openingOv == null,
-                allowEmptyNull = true,
-                placeholder = FinanceCalculator.formatNumber(m.carryAuto, isBn, 0),
-                onValueChange = {},
-                onNullableChange = { openingOv = it },
-                trailingAction = {
-                    IconButton(onClick = {
-                        focusManager.clearFocus()
-                        openingOv = null
-                    }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Auto")
-                    }
-                }
-            )
-        }
         Spacer(modifier = Modifier.height(8.dp))
         SilkGradientButton(
             text = strings.saveEarnings,
             icon = Icons.Rounded.Save,
             onClick = {
-                onSave(manualOt, attBonus, tiffinBonus, absentDays, receivedOv, openingOv)
+                onSave(manualOt, attBonus, tiffinBonus, absentDays, null, null)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -1051,194 +1000,119 @@ private fun MonthNoteCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MonthExplanationCard(
+private fun MonthlySalarySheetCard(
     m: MonthComputed,
-    cfgLag: Int,
-    cfgCarry: Boolean,
-    strings: AppStrings
+    strings: AppStrings,
+    isBn: Boolean,
+    onOpenSalarySetup: () -> Unit
 ) {
     val ext = LocalFinanceColors.current
-    val isBn = strings.isBengali
-    val mId = m.record.monthId
-    val prevId = FinanceCalculator.prevMonthId(mId)
-    val nextId = FinanceCalculator.nextMonthId(mId)
-    var expanded by remember(mId) { mutableStateOf(false) }
+    val rec = m.record
+    val billsTotal = m.tiffinTotal + m.nightTotal
 
-    WarmCard(animateSize = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (expanded) {
-                        strings.howCalculatedToggle
-                    } else {
-                        "${strings.earnedLabel}: ${FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)} · ${strings.howCalculatedToggle}"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = null,
-                    tint = ext.mutedText
-                )
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier.padding(top = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+    WarmCard(modifier = Modifier.testTag("monthly_salary_sheet_card")) {
+        CardSectionHeader(
+            icon = Icons.Rounded.Payments,
+            title = strings.salaryPayslipTitle,
+            trailing = {
+                OutlinedButton(
+                    onClick = onOpenSalarySetup,
+                    shape = RoundedCornerShape(999.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    val earnedStr = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)
-                    val grossStr = FinanceCalculator.formatTaka(m.grossSalary, isBn)
-                    val otStr = FinanceCalculator.formatTaka(m.otPay, isBn)
-                    val billsSum = m.tiffinTotal + m.nightTotal
-                    val attPart = if (m.record.attendanceBonus > 0) " + ${strings.attendanceBonus} ${FinanceCalculator.formatTaka(m.record.attendanceBonus, isBn)}" else ""
-                    val billsPart = if (billsSum > 0) " + ${strings.otAccount} ${FinanceCalculator.formatTaka(billsSum, isBn)}" else ""
-                    val dedPart = if (m.absenceDeduction > 0) " − ${FinanceCalculator.formatTaka(m.absenceDeduction, isBn)}" else ""
-                    val lagPart = if (cfgLag == 1) {
-                        if (isBn) " (${strings.monthLabel(nextId)} এ পাবেন)" else " (paid in ${strings.monthLabel(nextId)})"
-                    } else ""
-
                     Text(
-                        text = if (isBn) {
-                            "এই মাসের কাজে আয় হয়েছে $earnedStr (বেতন $grossStr + ওটি $otStr$attPart$billsPart$dedPart)$lagPart"
-                        } else {
-                            "This month's work earns $earnedStr (Gross $grossStr + OT $otStr$attPart$billsPart$dedPart)$lagPart."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ext.mutedText
+                        text = strings.editBasicSalaryLink,
+                        style = MaterialTheme.typography.labelMedium
                     )
-
-                    if (cfgLag == 1) {
-                        val srcDesc = when {
-                            m.receivedOverride -> if (isBn) "(আপনার দেওয়া)" else "(entered by you)"
-                            m.hasPreviousMonth -> if (isBn) "${strings.monthLabel(prevId)} এর কাজ থেকে" else "from ${strings.monthLabel(prevId)} work"
-                            else -> if (isBn) "(আগের মাসের তথ্য নেই)" else "(no last-month data)"
-                        }
-                        Text(
-                            text = if (isBn) {
-                                "এই মাসে পেয়েছেন: ${FinanceCalculator.formatTaka(m.income, true)} $srcDesc"
-                            } else {
-                                "Received this month: ${FinanceCalculator.formatTaka(m.income, false)} $srcDesc"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ext.mutedText
-                        )
-                    }
-
-                    if (m.loanCashIn > 0 || m.loanCashOut > 0) {
-                        val netDiff = m.loanCashIn - m.loanCashOut
-                        Text(
-                            text = "${strings.loans}: +${FinanceCalculator.formatTaka(m.loanCashIn, isBn)} / −${FinanceCalculator.formatTaka(m.loanCashOut, isBn)} = ${FinanceCalculator.formatTaka(netDiff, isBn)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ext.mutedText
-                        )
-                    }
-
-                    if (cfgCarry || m.openingBalance > 0) {
-                        Text(
-                            text = "${strings.cashInHandLastMonth}: ${FinanceCalculator.formatTaka(m.openingBalance, isBn)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ext.mutedText
-                        )
-                    }
-
-                    if (m.tracked) {
-                        Text(
-                            text = if (isBn) {
-                                "মাস শেষে অবশিষ্ট: ${FinanceCalculator.formatTaka(m.closingBalance, true)}"
-                            } else {
-                                "Left at month end: ${FinanceCalculator.formatTaka(m.closingBalance, false)}"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ext.positive
-                        )
-                    }
-
-                    if (m.topCategoryAmount > 0.0 || m.expenseDeltaVsPrevPct != null) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (m.topCategoryAmount > 0.0) {
-                                val topName = when {
-                                    m.topCategoryIsMisc -> strings.miscellaneous
-                                    m.topCategoryKey != null -> strings.fixedExpenseName(m.topCategoryKey)
-                                    else -> ""
-                                }
-                                if (topName.isNotEmpty()) {
-                                    val pillShape = RoundedCornerShape(999.dp)
-                                    Row(
-                                        modifier = Modifier
-                                            .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
-                                            .clip(pillShape)
-                                            .background(ext.glassInputBg)
-                                            .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.PieChart,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(5.dp))
-                                        Text(
-                                            text = "${strings.topSpendCategory}: $topName · ${FinanceCalculator.formatTaka(m.topCategoryAmount, isBn)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            }
-
-                            m.expenseDeltaVsPrevPct?.let { delta ->
-                                val absPct = FinanceCalculator.formatNumber(abs(delta), isBn, 0) + "%"
-                                val isLower = delta <= 0.0
-                                val sign = if (isLower) "▼" else "▲"
-                                val pillShape = RoundedCornerShape(999.dp)
-                                Row(
-                                    modifier = Modifier
-                                        .softRoundedShadow(999.dp, ext.glassShadowSpot, 3.dp, if (ext.isDark) 0.18f else 0.055f, 1.5.dp)
-                                        .clip(pillShape)
-                                        .background(if (isLower) ext.positiveContainer else ext.negativeContainer)
-                                        .border(0.8.dp, softGlassRimBrush(ext.isDark), pillShape)
-                                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = if (isLower) Icons.AutoMirrored.Rounded.TrendingDown else Icons.AutoMirrored.Rounded.TrendingUp,
-                                        contentDescription = null,
-                                        tint = if (isLower) ext.positive else ext.negative,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = "$sign $absPct ${strings.vsLastMonth}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isLower) ext.positive else ext.negative
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
+        )
+        PayslipLineRow(
+            label = strings.grossAndAllowances,
+            amountText = FinanceCalculator.formatTaka(m.grossSalary, isBn),
+            amountColor = MaterialTheme.colorScheme.onSurface
+        )
+        PayslipLineRow(
+            label = "${strings.overtime} (${strings.hoursUnit(m.otHours)})",
+            amountText = "+ ${FinanceCalculator.formatTaka(m.otPay, isBn)}",
+            amountColor = ext.positive
+        )
+        PayslipLineRow(
+            label = strings.tiffinAndNight,
+            amountText = "+ ${FinanceCalculator.formatTaka(billsTotal, isBn)}",
+            amountColor = ext.positive
+        )
+        PayslipLineRow(
+            label = strings.attendanceBonus,
+            amountText = "+ ${FinanceCalculator.formatTaka(rec.attendanceBonus, isBn)}",
+            amountColor = ext.positive
+        )
+        if (m.absenceDeduction > 0.0 || rec.absentDays > 0.0) {
+            PayslipLineRow(
+                label = "${strings.absentDeduction} (${strings.daysCountLabel(rec.absentDays.toInt())})",
+                amountText = "− ${FinanceCalculator.formatTaka(m.absenceDeduction, isBn)}",
+                amountColor = ext.negative
+            )
         }
+        HorizontalDivider(
+            color = ext.border,
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+        PayslipLineRow(
+            label = strings.totalMonthlySalary,
+            amountText = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn),
+            amountColor = MaterialTheme.colorScheme.primary,
+            emphasized = true
+        )
+        PayslipLineRow(
+            label = strings.expenses,
+            amountText = "− ${FinanceCalculator.formatTaka(m.totalExpenses, isBn)}",
+            amountColor = ext.negative
+        )
+        HorizontalDivider(
+            color = ext.border,
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+        PayslipLineRow(
+            label = strings.remainingBalance,
+            amountText = FinanceCalculator.formatTaka(m.netSurplus, isBn),
+            amountColor = if (m.netSurplus >= 0.0) ext.positive else ext.negative,
+            emphasized = true
+        )
+    }
+}
+
+@Composable
+private fun PayslipLineRow(
+    label: String,
+    amountText: String,
+    amountColor: androidx.compose.ui.graphics.Color,
+    emphasized: Boolean = false
+) {
+    val ext = LocalFinanceColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = if (emphasized) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
+            color = if (emphasized) MaterialTheme.colorScheme.onSurface else ext.mutedText,
+            modifier = Modifier.weight(1f)
+        )
+        AutoFitAmountText(
+            text = amountText,
+            style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = amountColor,
+            minFontSize = 11.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(min = 84.dp, max = 160.dp)
+        )
     }
 }

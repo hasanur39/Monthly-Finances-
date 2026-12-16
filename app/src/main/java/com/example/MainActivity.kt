@@ -42,10 +42,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Business
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Home
@@ -450,9 +450,15 @@ class MainActivity : ComponentActivity() {
                                                     state = state,
                                                     strings = strings,
                                                     updateStatus = updateStatus,
+                                                    onOpenSalaryTab = {
+                                                        val targetId = selectedMonthId.ifEmpty {
+                                                            state.months.lastOrNull()?.record?.monthId ?: ""
+                                                        }
+                                                        if (targetId.isNotEmpty()) viewModel.openMonth(targetId)
+                                                    },
                                                     onOpenOt = { viewModel.selectTab(MainTab.OT) },
                                                     onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
-                                                    onOpenReports = { viewModel.openReports(ReportSection.MONTHS) },
+                                                    onOpenReports = { section -> viewModel.openReports(section) },
                                                     onAddMonth = { mId -> viewModel.addOrOpenMonth(mId) },
                                                     onBackupClick = { backupJsonLauncher.launch("my-finances-backup.json") },
                                                     onRestoreFileClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
@@ -496,6 +502,7 @@ class MainActivity : ComponentActivity() {
                                                     onAddNextMonth = { viewModel.addNextMonth() },
                                                     onDeleteMonth = { mId -> viewModel.deleteMonth(mId) },
                                                     onOpenOtTab = { viewModel.selectTab(MainTab.OT) },
+                                                    onOpenSalarySetup = { showSalarySetupDialog = true },
                                                     onOpenMonthlyReport = { viewModel.openReports(ReportSection.MONTHS) },
                                                     onOpenExpensesReport = { viewModel.openReports(ReportSection.EXPENSES) },
                                                     onSaveEarnings = { mId, ot, att, tif, absDays, recv, openBal ->
@@ -985,7 +992,7 @@ private fun BottomNavBar(
             NavigationBarItem(
                 selected = activeTab == MainTab.MONTH,
                 onClick = { onSelectTab(MainTab.MONTH) },
-                icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = strings.navMonths) },
+                icon = { Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = strings.navMonths) },
                 label = { Text(strings.navMonths, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
                 colors = itemColors
             )
@@ -1055,7 +1062,7 @@ private fun SideNavRail(
         NavigationRailItem(
             selected = activeTab == MainTab.MONTH,
             onClick = { onSelectTab(MainTab.MONTH) },
-            icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = strings.navMonths) },
+            icon = { Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = strings.navMonths) },
             label = { Text(strings.navMonths) },
             colors = railColors
         )

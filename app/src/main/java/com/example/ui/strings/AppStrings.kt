@@ -84,13 +84,13 @@ class AppStrings(val isBengali: Boolean) {
     }
 
     fun fixedExpenseName(key: FixedExpenseKey): String = when (key) {
-        FixedExpenseKey.RENT -> if (isBengali) "বাড়ি ভাড়া" else "House Rent"
+        FixedExpenseKey.RENT -> if (isBengali) "বাড়ি ভাড়া" else "House rent"
         FixedExpenseKey.WIFE -> if (isBengali) "স্ত্রী (মাসিক খরচ)" else "Wife (monthly expenses)"
-        FixedExpenseKey.ELECTRICITY -> if (isBengali) "বিদ্যুৎ বিল" else "Electricity Bill"
-        FixedExpenseKey.GAS -> if (isBengali) "গ্যাস বিল" else "Gas Bill"
-        FixedExpenseKey.INTERNET -> if (isBengali) "ইন্টারনেট বিল" else "Internet Bill"
-        FixedExpenseKey.FOOD -> if (isBengali) "খাবার ও বাজার" else "Foods & Grocery"
-        FixedExpenseKey.MEDICAL -> if (isBengali) "চিকিৎসা খরচ" else "Medical Bills"
+        FixedExpenseKey.ELECTRICITY -> if (isBengali) "বিদ্যুৎ বিল" else "Electricity bill"
+        FixedExpenseKey.GAS -> if (isBengali) "গ্যাস বিল" else "Gas bill"
+        FixedExpenseKey.INTERNET -> if (isBengali) "ইন্টারনেট বিল" else "Internet bill"
+        FixedExpenseKey.FOOD -> if (isBengali) "খাবার ও বাজার" else "Foods & grocery"
+        FixedExpenseKey.MEDICAL -> if (isBengali) "চিকিৎসা খরচ" else "Medical bills"
         FixedExpenseKey.SHOPPING -> if (isBengali) "কেনাকাটা" else "Shopping"
     }
 
@@ -102,7 +102,7 @@ class AppStrings(val isBengali: Boolean) {
     val navOverview get() = if (isBengali) "হোম" else "Home"
     val navOt get() = if (isBengali) "ওটি" else "OT"
     val navLoans get() = if (isBengali) "ঋণ" else "Loans"
-    val navMonths get() = if (isBengali) "মাস" else "Months"
+    val navMonths get() = if (isBengali) "বেতন" else "Salary"
     val navReports get() = if (isBengali) "রিপোর্ট" else "Reports"
 
     // Onboarding
@@ -123,9 +123,9 @@ class AppStrings(val isBengali: Boolean) {
     val profileSetup get() = if (isBengali) "প্রোফাইল সেটআপ" else "Profile setup"
     val otSetup get() = if (isBengali) "ওটি সেটআপ" else "OT setup"
     val loanSetup get() = if (isBengali) "ঋণ সেটআপ" else "Loan setup"
-    val expensesSetup get() = if (isBengali) "খরচসমূহ" else "Expenses"
+    val expensesSetup get() = if (isBengali) "বেতন ও খরচ" else "Salary & expenses"
     val openOtPage get() = if (isBengali) "ওটি পেজ খুলুন" else "Open OT page"
-    val openLoansPage get() = if (isBengali) "ঋণ পেজ খুলুন" else "Open Loans page"
+    val openLoansPage get() = if (isBengali) "ঋণ পেজ খুলুন" else "Open loans page"
     val save get() = if (isBengali) "সেভ করুন" else "Save"
     val done get() = if (isBengali) "সম্পন্ন" else "Done"
 
@@ -212,10 +212,10 @@ class AppStrings(val isBengali: Boolean) {
 
     // Month Screen
     val monthlySurplus get() = if (isBengali) "মাসিক উদ্বৃত্ত" else "Monthly surplus"
-    val healthySurplus get() = if (isBengali) "ভালো উদ্বৃত্ত" else "HEALTHY SURPLUS"
-    val deficit get() = if (isBengali) "ঘাটতি" else "DEFICIT"
-    val addLastMonthPay get() = if (isBengali) "আগের মাসের বেতন যোগ করুন" else "ADD LAST MONTH PAY"
-    val noExpensesYet get() = if (isBengali) "এখনো খরচ নেই" else "NO EXPENSES YET"
+    val healthySurplus get() = if (isBengali) "ভালো উদ্বৃত্ত" else "Healthy surplus"
+    val deficit get() = if (isBengali) "ঘাটতি" else "Deficit"
+    val addLastMonthPay get() = if (isBengali) "আগের মাসের বেতন যোগ করুন" else "Add last month pay"
+    val noExpensesYet get() = if (isBengali) "এখনো খরচ নেই" else "No expenses yet"
     val earningsAndOt get() = if (isBengali) "আয় ও ওভারটাইম" else "Earnings & overtime"
     val overtime get() = if (isBengali) "ওভারটাইম" else "Overtime"
     val overtimeHours get() = if (isBengali) "ওভারটাইম ঘণ্টা" else "Overtime hours"
@@ -287,7 +287,7 @@ class AppStrings(val isBengali: Boolean) {
         else "⚠️ $dateLabel already has $summary. Saving will replace it."
 
     // Loans Screen
-    val loanAccount get() = if (isBengali) "ঋণের হিসাব · নিট অবস্থা" else "Loan account · Net position"
+    val loanAccount get() = if (isBengali) "ঋণের হিসাব · নিট অবস্থা" else "Loan account · net position"
     val openLoans get() = if (isBengali) "চলমান ঋণ" else "Open loans"
     val youWillGetMore get() = if (isBengali) "আপনি বেশি পাবেন" else "You will get more"
     val youOweMore get() = if (isBengali) "আপনার দেনা বেশি" else "You owe more"
@@ -407,46 +407,46 @@ class AppStrings(val isBengali: Boolean) {
     val reportsChartsTitle get() = if (isBengali) "রিপোর্ট ও বিশ্লেষণ" else "Reports & analytics"
     val reportsChartsDesc get() = if (isBengali) "মাসিক হিসাব, দৈনিক ওটি লগ ও ঋণের ফিল্টার করা তালিকা এক জায়গায় দেখুন" else "Filtered monthly reports, daily OT logs & loan records in one clean place"
     val openReports get() = if (isBengali) "রিপোর্ট দেখুন" else "Open reports"
-    val reportMonthsTab get() = if (isBengali) "মাসিক" else "Months"
-    val reportOtTab get() = if (isBengali) "ওটি লগ" else "OT Log"
+    val reportMonthsTab get() = if (isBengali) "বেতন" else "Salary"
+    val reportOtTab get() = if (isBengali) "ওটি লগ" else "OT log"
     val reportLoansTab get() = if (isBengali) "ঋণ" else "Loans"
     val viewOtReport get() = if (isBengali) "সব ওটি এন্ট্রি ও ফিল্টার দেখুন" else "View OT entries & filters"
     val viewLoansReport get() = if (isBengali) "সব ঋণের তালিকা ও ফিল্টার দেখুন" else "View loan list & filters"
-    val viewMonthlyReport get() = if (isBengali) "মাসিক রিপোর্ট ও তুলনা দেখুন" else "View monthly reports & charts"
+    val viewMonthlyReport get() = if (isBengali) "সব বেতন রিপোর্ট দেখুন" else "View salary reports"
     val otEntryGuide get() = if (isBengali) "তারিখ ও ঘণ্টা লিখে সেভ করুন—সব তালিকা ও চার্ট রিপোর্ট পেজে পাবেন।" else "Log today's hours here. View, filter & edit past entries in Reports."
     val loanEntryGuide get() = if (isBengali) "নতুন ঋণ এখানে যোগ করুন—সব তালিকা, পেমেন্ট ও ফিল্টার রিপোর্ট পেজে পাবেন।" else "Add a loan here. Track repayments & filter records in Reports."
     val howCalculatedToggle get() = if (isBengali) "কীভাবে হিসাব হয়েছে দেখুন" else "How this is calculated"
     val otSavedMsg get() = if (isBengali) "ওটি এন্ট্রি সেভ হয়েছে।" else "OT entry saved."
     val loanSavedMsg get() = if (isBengali) "ঋণ সেভ হয়েছে।" else "Loan saved."
     val allMonths get() = if (isBengali) "সব মাস" else "All months"
-    val last3Months get() = if (isBengali) "শেষ ৩ মাস" else "Last 3M"
-    val last6Months get() = if (isBengali) "শেষ ৬ মাস" else "Last 6M"
+    val last3Months get() = if (isBengali) "শেষ ৩ মাস" else "Last 3 mo"
+    val last6Months get() = if (isBengali) "শেষ ৬ মাস" else "Last 6 mo"
     val trackedOnly get() = if (isBengali) "হিসাবকৃত" else "Tracked"
-    val surplusOnly get() = if (isBengali) "উদ্বৃত্ত" else "Surplus"
+    val surplusOnly get() = if (isBengali) "বাকি আছে" else "Surplus"
     val deficitOnly get() = if (isBengali) "ঘাটতি" else "Deficit"
     val searchMonthHint get() = if (isBengali) "মাস বা নোট খুঁজুন" else "Search month or note"
     val clearFilters get() = if (isBengali) "ফিল্টার মুছুন" else "Clear filters"
     val showAll get() = if (isBengali) "সব দেখান" else "Show all"
     val noMonthsMatch get() = if (isBengali) "এই ফিল্টারে কোনো মাস মেলেনি।" else "No months match this filter."
-    val earnedLabel get() = if (isBengali) "মোট আয়" else "Earned"
+    val earnedLabel get() = if (isBengali) "মোট বেতন" else "Total salary"
     val receivedLabel get() = if (isBengali) "হাতে পাওয়া" else "Received"
     val filtersLabel get() = if (isBengali) "ফিল্টার" else "Filters"
-    val reportMonthlyCards get() = if (isBengali) "মাসভিত্তিক রিপোর্ট" else "Monthly breakdown"
+    val reportMonthlyCards get() = if (isBengali) "মাসিক বেতন রিপোর্ট" else "Monthly salary report"
     val colDays get() = if (isBengali) "দিন" else "Days"
     val colTotal get() = if (isBengali) "মোট" else "Total"
     val colAction get() = if (isBengali) "কাজ" else "Action"
     val colAbsentShort get() = if (isBengali) "অনুপস্থিত" else "Absent"
-    val tapRowToEditHint get() = if (isBengali) "বিস্তারিত বা এডিট করতে সারিতে ট্যাপ করুন" else "Tap a row to view details or edit"
+    val tapRowToEditHint get() = if (isBengali) "বিস্তারিত বেতন শীট বা এডিট করতে সারিতে ট্যাপ করুন" else "Tap a row to view full salary sheet or edit"
     val reportExpensesTab get() = if (isBengali) "খরচ" else "Expenses"
-    val incomeAndExpenses get() = if (isBengali) "আয় ও খরচ" else "Income & Expenses"
+    val incomeAndExpenses get() = if (isBengali) "বেতন ও খরচ" else "Salary & expenses"
     val monthlyExpensesTable get() = if (isBengali) "মাসিক খরচের তালিকা" else "Monthly expenses"
-    val colCategory get() = if (isBengali) "খাত / আইটেম" else "Category / Item"
+    val colCategory get() = if (isBengali) "খাত / আইটেম" else "Category / item"
     val colAmount get() = if (isBengali) "পরিমাণ" else "Amount"
     val searchExpenseHint get() = if (isBengali) "খরচ, খাত, মাস বা নোট খুঁজুন" else "Search expense, category or note"
     val noExpensesMatch get() = if (isBengali) "এই ফিল্টারে কোনো খরচ মেলেনি।" else "No expenses match this filter."
     val fixedTag get() = if (isBengali) "নির্ধারিত" else "Fixed"
     val miscTag get() = if (isBengali) "বিবিধ" else "Misc"
-    val saveEarnings get() = if (isBengali) "আয় ও ওটি সেভ করুন" else "Save income & OT"
+    val saveEarnings get() = if (isBengali) "বেতন ও ওটি সেভ করুন" else "Save salary & OT"
     val saveExpenses get() = if (isBengali) "খরচ সেভ করুন" else "Save expenses"
     val saveNote get() = if (isBengali) "নোট সেভ করুন" else "Save note"
     val saveItem get() = if (isBengali) "আইটেম সেভ করুন" else "Save item"
@@ -462,13 +462,35 @@ class AppStrings(val isBengali: Boolean) {
     val deletedMsg get() = if (isBengali) "মুছে ফেলা হয়েছে।" else "Deleted."
     fun spentOfIncomePct(pct: Int): String {
         val p = if (isBengali) FinanceCalculator.toBanglaDigits(pct.toString()) else pct.toString()
-        return if (isBengali) "আয়ের $p% খরচ হয়েছে" else "$p% of income spent"
+        return if (isBengali) "বেতনের $p% খরচ হয়েছে" else "$p% of salary spent"
     }
     fun showingCount(shown: Int, total: Int): String {
         val s = if (isBengali) FinanceCalculator.toBanglaDigits(shown.toString()) else shown.toString()
         val t = if (isBengali) FinanceCalculator.toBanglaDigits(total.toString()) else total.toString()
         return if (isBengali) "$t টির মধ্যে $s টি দেখাচ্ছে" else "Showing $s of $t"
     }
+
+    // Simplified Monthly Salary & Direct Report labels
+    fun daysCountLabel(days: Int): String {
+        val d = if (isBengali) FinanceCalculator.toBanglaDigits(days.toString()) else days.toString()
+        return if (isBengali) "$d দিন" else "$d days"
+    }
+    val monthlySalary get() = if (isBengali) "মাসিক বেতন" else "Monthly salary"
+    val totalMonthlySalary get() = if (isBengali) "মোট মাসিক বেতন" else "Total monthly salary"
+    val grossAndAllowances get() = if (isBengali) "মূল বেতন ও ভাতা" else "Basic + allowances"
+    val otAndBonus get() = if (isBengali) "ওটি ও বোনাস" else "OT & bonus"
+    val tiffinAndNight get() = if (isBengali) "টিফিন ও নাইট বিল" else "Tiffin & night bill"
+    val absentDeduction get() = if (isBengali) "অনুপস্থিতি কর্তন" else "Absent deduction"
+    val remainingBalance get() = if (isBengali) "হাতে বাকি" else "Remaining balance"
+    val remainingShort get() = if (isBengali) "বাকি" else "Left"
+    val salaryPayslipTitle get() = if (isBengali) "মাসিক বেতন বিবরণী" else "Monthly salary sheet"
+    val salaryReportTitle get() = if (isBengali) "মাসিক বেতন রিপোর্ট" else "Monthly salary report"
+    val salaryVsExpenses get() = if (isBengali) "বেতন বনাম খরচ" else "Salary vs expenses"
+    val extraTiffinBonus get() = if (isBengali) "অতিরিক্ত টিফিন / বোনাস" else "Extra tiffin / bonus"
+    val loansSeparateNote get() = if (isBengali) "ঋণের হিসাব আলাদা থাকে—মাসিক বেতন বা খরচের সাথে মেশে না।" else "Loans are tracked separately from your monthly salary and expenses."
+    val reportsHubDesc get() = if (isBengali) "বেতন, খরচ, ওটি ও ঋণের সব রিপোর্ট এক ট্যাপে খুলুন" else "Open any report, filter or chart in one tap"
+    val summaryHighlights get() = if (isBengali) "মাসিক সারসংক্ষেপ" else "Summary highlights"
+    val editBasicSalaryLink get() = if (isBengali) "মূল বেতন সেটআপ" else "Salary setup"
 
     val copyrightNotice get() = "All Rights Reserved by Hasanur Rahman"
 }

@@ -278,9 +278,9 @@ object FinanceCalculator {
             config.travelAllowance +
             config.foodAllowance
 
-        // Precompute earned amount per month in O(M)
-        val earnedByMonth = HashMap<String, Double>(sortedMonths.size)
-        val otDetailsByMonth = HashMap<String, Triple<Double, Double, Pair<Double, Boolean>>>(sortedMonths.size)
+        // Single clean pass per month: Direct Monthly Salary − Expenses = Remaining
+        val computedMonths = ArrayList<MonthComputed>(sortedMonths.size)
+        var lastTrackedExpenses: Double? = null
 
         sortedMonths.forEach { mwm ->
             val m = mwm.month
@@ -300,32 +300,7 @@ object FinanceCalculator {
             val otPay = otHours * config.otRate
             val ded = m.absentDays * config.basicSalary / 30.0
             val earned = gross + otPay + tifTotal + ngtTotal + m.attendanceBonus - ded
-            earnedByMonth[m.monthId] = earned
-            otDetailsByMonth[m.monthId] = Triple(otHours, otPay, (tifTotal + ngtTotal) to usesDaily)
-        }
-
-        // Single chronological pass for carry-over cash in hand & month-over-month deltas O(M)
-        val closingByMonth = HashMap<String, Double>(sortedMonths.size)
-        val computedMonths = ArrayList<MonthComputed>(sortedMonths.size)
-        var lastTrackedExpenses: Double? = null
-
-        sortedMonths.forEach { mwm ->
-            val m = mwm.month
-            val prevId = prevMonthId(m.monthId)
-            val earned = earnedByMonth[m.monthId] ?: 0.0
-            val details = otDetailsByMonth[m.monthId]!!
-            val otHours = details.first
-            val otPay = details.second
-            val usesDaily = details.third.second
-            val dailyList = otByMonth[m.monthId].orEmpty()
-            val tifTotal = (if (usesDaily) dailyList.sumOf { it.tiffinAmount } else 0.0) + m.tiffinBonus
-            val ngtTotal = if (usesDaily) dailyList.sumOf { it.nightAmount } else 0.0
-            val ded = m.absentDays * config.basicSalary / 30.0
-
-            val prevEarned = earnedByMonth[prevId]
-            val hasPrev = config.salaryLagMonths != 1 || prevEarned != null
-            val recvAuto = if (config.salaryLagMonths == 1) (prevEarned ?: 0.0) else earned
-            val income = m.receivedOverride ?: recvAuto
+            val income = m.receivedOverride ?: earned
 
             val fixedPairs = listOf(
                 FixedExpenseKey.RENT to m.rentExpense,
@@ -350,21 +325,14 @@ object FinanceCalculator {
 
             val lcIn = loanCashInByMonth[m.monthId] ?: 0.0
             val lcOut = loanCashOutByMonth[m.monthId] ?: 0.0
-            val loanNet = if (config.countLoansInBalance) lcIn - lcOut else 0.0
-            val net = income - totalExp + loanNet
-            val tracked = totalExp > 0.0 && (m.receivedOverride != null || hasPrev)
+            val net = income - totalExp
+            val tracked = totalExp > 0.0 || m.receivedOverride != null || otHours > 0.0 || m.attendanceBonus > 0.0 || tifTotal > 0.0 || ngtTotal > 0.0
 
-            val prevClosing = closingByMonth[prevId]
-            val carryAuto = if (config.carryOverCash && prevClosing != null) max(0.0, prevClosing) else 0.0
-            val opening = m.openingBalanceOverride ?: carryAuto
-            val closing = if (tracked) opening + net else opening
-            closingByMonth[m.monthId] = closing
-
-            val ratio = if (totalExp > 0.0 && income > 0.0) net / income else null
-            val deltaPct = if (tracked && lastTrackedExpenses != null && lastTrackedExpenses!! > 0.0) {
+            val ratio = if (income > 0.0) net / income else null
+            val deltaPct = if (totalExp > 0.0 && lastTrackedExpenses != null && lastTrackedExpenses!! > 0.0) {
                 ((totalExp - lastTrackedExpenses!!) / lastTrackedExpenses!!) * 100.0
             } else null
-            if (tracked) {
+            if (totalExp > 0.0) {
                 lastTrackedExpenses = totalExp
             }
 
@@ -380,8 +348,8 @@ object FinanceCalculator {
                     usesDailyOt = usesDaily,
                     absenceDeduction = ded,
                     earnedThisMonth = earned,
-                    recvAuto = recvAuto,
-                    hasPreviousMonth = hasPrev,
+                    recvAuto = earned,
+                    hasPreviousMonth = true,
                     receivedOverride = m.receivedOverride != null,
                     income = income,
                     fixedTotal = fixedTotal,
@@ -389,13 +357,13 @@ object FinanceCalculator {
                     totalExpenses = totalExp,
                     loanCashIn = lcIn,
                     loanCashOut = lcOut,
-                    loanNet = loanNet,
+                    loanNet = 0.0,
                     netSurplus = net,
                     tracked = tracked,
-                    carryAuto = carryAuto,
-                    openingOverride = m.openingBalanceOverride != null,
-                    openingBalance = opening,
-                    closingBalance = closing,
+                    carryAuto = 0.0,
+                    openingOverride = false,
+                    openingBalance = 0.0,
+                    closingBalance = net,
                     savingsRatio = ratio,
                     expenseDeltaVsPrevPct = deltaPct,
                     topCategoryKey = topCatKey,
@@ -408,13 +376,12 @@ object FinanceCalculator {
         val trackedMonths = computedMonths.filter { it.tracked }
         val totalIncome = computedMonths.sumOf { it.income }
         val trackedIncome = trackedMonths.sumOf { it.income }
-        val trackedExpenses = trackedMonths.sumOf { it.totalExpenses }
+        val trackedExpenses = computedMonths.sumOf { it.totalExpenses }
         val totalSaved = trackedMonths.sumOf { it.netSurplus }
         val totalOtHours = computedMonths.sumOf { it.otHours }
         val totalOtPayAll = computedMonths.sumOf { it.otPay + it.tiffinTotal + it.nightTotal }
 
         val lastMonth = computedMonths.lastOrNull()
-        val pendingAmount = if (config.salaryLagMonths == 1 && lastMonth != null) lastMonth.earnedThisMonth else 0.0
         val lastTracked = trackedMonths.lastOrNull()
 
         val catAmounts = listOf(
@@ -447,8 +414,8 @@ object FinanceCalculator {
         val currentMonthId = todayDate.take(7)
         val currentMonthComputed = computedMonths.find { it.record.monthId == currentMonthId } ?: lastMonth
         val availableCashForDaily = when {
-            currentMonthComputed != null && currentMonthComputed.closingBalance > 0.0 -> currentMonthComputed.closingBalance
-            lastTracked != null && lastTracked.closingBalance > 0.0 -> lastTracked.closingBalance
+            currentMonthComputed != null && currentMonthComputed.netSurplus > 0.0 -> currentMonthComputed.netSurplus
+            lastTracked != null && lastTracked.netSurplus > 0.0 -> lastTracked.netSurplus
             else -> 0.0
         }
         val overallSavingsRate = if (trackedIncome > 0.0) (totalSaved / trackedIncome) * 100.0 else null
@@ -469,10 +436,10 @@ object FinanceCalculator {
                 totalExpensesTracked = trackedExpenses,
                 totalOtHours = totalOtHours,
                 totalOtPayAll = totalOtPayAll,
-                pendingPayAmount = pendingAmount,
-                pendingSourceMonthId = lastMonth?.record?.monthId,
-                pendingPayMonthId = lastMonth?.record?.monthId?.let { nextMonthId(it) },
-                cashInHand = lastTracked?.closingBalance,
+                pendingPayAmount = 0.0,
+                pendingSourceMonthId = null,
+                pendingPayMonthId = null,
+                cashInHand = lastTracked?.netSurplus,
                 cashInHandMonthId = lastTracked?.record?.monthId,
                 bestMonth = best,
                 worstMonth = worst,

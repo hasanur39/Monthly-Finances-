@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.entity.MiscExpenseEntity
 import com.example.domain.ExpenseCategoryFilter
 import com.example.domain.ExpenseReportRow
@@ -68,6 +69,7 @@ import com.example.domain.MonthPeriodFilter
 import com.example.domain.model.CategoryBreakdown
 import com.example.domain.model.FinanceDashboardState
 import com.example.domain.model.FixedExpenseKey
+import com.example.ui.components.AutoFitAmountText
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.EspressoHeroCard
 import com.example.ui.components.GlassTextField
@@ -266,7 +268,7 @@ internal fun LazyListScope.expensesReportItems(
         return
     }
 
-    val totalIncome = expenseGroups.sumOf { it.month.income }
+    val totalIncome = expenseGroups.sumOf { it.month.earnedThisMonth }
     val totalFilteredExpenses = expenseGroups.sumOf { it.filteredExpenseTotal }
     val totalMonthExpenses = expenseGroups.sumOf { it.month.totalExpenses }
     val shownExpTotal = if (categoryFilter == ExpenseCategoryFilter.ALL && query.isBlank()) totalMonthExpenses else totalFilteredExpenses
@@ -281,9 +283,9 @@ internal fun LazyListScope.expensesReportItems(
             isNegative = false,
             pillText = "$rCountStr ${strings.reportExpensesTab}"
         ) {
-            HeroChip(strings.income, FinanceCalculator.formatTaka(totalIncome, isBn))
+            HeroChip(strings.monthlySalary, FinanceCalculator.formatTaka(totalIncome, isBn))
             HeroChip(strings.expenses, FinanceCalculator.formatTaka(shownExpTotal, isBn))
-            HeroChip(strings.net, FinanceCalculator.formatTaka(net, isBn))
+            HeroChip(strings.remainingShort, FinanceCalculator.formatTaka(net, isBn))
         }
     }
 
@@ -347,11 +349,11 @@ internal fun IncomeVsExpenseComparisonCard(
     val pct = if (income > 0.0) ((expenses / income) * 100.0).roundToInt() else 0
 
     WarmCard {
-        CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.incomeAndExpenses)
+        CardSectionHeader(icon = Icons.Rounded.PieChart, title = strings.salaryVsExpenses)
         if (isExtraNarrow) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExpenseComparisonTile(
-                    label = strings.income,
+                    label = strings.monthlySalary,
                     value = FinanceCalculator.formatTaka(income, isBn),
                     accent = ext.positive,
                     bg = ext.positiveContainer,
@@ -371,7 +373,7 @@ internal fun IncomeVsExpenseComparisonCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ExpenseComparisonTile(
-                    label = strings.income,
+                    label = strings.monthlySalary,
                     value = FinanceCalculator.formatTaka(income, isBn),
                     accent = ext.positive,
                     bg = ext.positiveContainer,
@@ -431,13 +433,13 @@ private fun ExpenseComparisonTile(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
+        AutoFitAmountText(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            minFontSize = 11.sp,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -479,14 +481,14 @@ private fun MonthExpensesTableCard(
                     )
                     ReportSmallTag(countStr)
                 }
-                // Up-down stacked Income vs Expenses summary inside header so nothing clips
+                // Up-down stacked Salary vs Expenses summary inside header so nothing clips
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 2.dp)
                 ) {
                     Text(
-                        text = "↑ ${FinanceCalculator.formatTaka(m.income, isBn)}",
+                        text = "↑ ${FinanceCalculator.formatTaka(m.earnedThisMonth, isBn)}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = ext.positive,
@@ -526,39 +528,41 @@ private fun MonthExpensesTableCard(
                         .background(softInnerGlassBrush(ext.isDark))
                         .border(0.8.dp, softGlassRimBrush(ext.isDark), stripShape)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(strings.income, style = MaterialTheme.typography.labelSmall, color = ext.mutedText)
-                        Text(
-                            FinanceCalculator.formatTaka(m.income, isBn),
+                        Text(strings.monthlySalary, style = MaterialTheme.typography.labelSmall, color = ext.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        AutoFitAmountText(
+                            text = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = ext.positive,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            minFontSize = 9.sp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(strings.expenses, style = MaterialTheme.typography.labelSmall, color = ext.mutedText)
-                        Text(
-                            FinanceCalculator.formatTaka(m.totalExpenses, isBn),
+                        Text(strings.expenses, style = MaterialTheme.typography.labelSmall, color = ext.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        AutoFitAmountText(
+                            text = FinanceCalculator.formatTaka(m.totalExpenses, isBn),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = ext.negative,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            minFontSize = 9.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        Text(strings.net, style = MaterialTheme.typography.labelSmall, color = ext.mutedText)
-                        Text(
-                            if (m.tracked) FinanceCalculator.formatTaka(m.netSurplus, isBn) else "—",
+                        Text(strings.remainingShort, style = MaterialTheme.typography.labelSmall, color = ext.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        AutoFitAmountText(
+                            text = FinanceCalculator.formatTaka(m.netSurplus, isBn),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (!m.tracked) ext.mutedText else if (m.netSurplus >= 0) ext.positive else ext.negative,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = if (m.netSurplus >= 0) ext.positive else ext.negative,
+                            minFontSize = 9.sp,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -625,13 +629,13 @@ private fun MonthExpensesTableCard(
                                     color = ext.mutedText
                                 )
                             }
-                            Text(
+                            AutoFitAmountText(
                                 text = FinanceCalculator.formatTaka(row.amount, isBn),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                minFontSize = 9.sp,
                                 textAlign = TextAlign.End,
-                                maxLines = 1,
                                 modifier = Modifier.width(86.dp)
                             )
                             Row(

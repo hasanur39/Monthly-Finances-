@@ -20,30 +20,34 @@ val JakartaFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Bold)
 )
 
-val BengaliFontFamily = FontFamily(
-    Font(R.font.noto_sans_bengali, FontWeight.Normal),
-    Font(R.font.noto_sans_bengali, FontWeight.Medium),
-    Font(R.font.noto_sans_bengali, FontWeight.SemiBold),
-    Font(R.font.noto_sans_bengali, FontWeight.Bold)
-)
+val BengaliFontFamily = FontFamily.SansSerif
 
 fun buildAppTypography(isBengali: Boolean): Typography {
     val display = if (isBengali) BengaliFontFamily else FrauncesFontFamily
     val body = if (isBengali) BengaliFontFamily else JakartaFontFamily
+    val displayTracking = if (isBengali) 0.sp else (-0.5).sp
+    val headlineTracking = if (isBengali) 0.sp else (-0.3).sp
     return Typography(
         displayLarge = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 35.sp,
-            lineHeight = 41.sp,
-            letterSpacing = (-0.5).sp
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            letterSpacing = displayTracking
+        ),
+        headlineLarge = TextStyle(
+            fontFamily = display,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            letterSpacing = headlineTracking
         ),
         headlineMedium = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 25.sp,
-            lineHeight = 31.sp,
-            letterSpacing = (-0.3).sp
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
+            letterSpacing = headlineTracking
         ),
         titleLarge = TextStyle(
             fontFamily = display,

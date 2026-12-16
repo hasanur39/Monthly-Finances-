@@ -57,11 +57,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.entity.OtEntryEntity
 import com.example.domain.FinanceCalculator
 import com.example.domain.model.EditOtRequest
 import com.example.domain.model.FinanceDashboardState
 import com.example.ui.components.AppFooter
+import com.example.ui.components.AutoFitAmountText
 import com.example.ui.components.CardSectionHeader
 import com.example.ui.components.DatePickerFieldRow
 import com.example.ui.components.EspressoHeroCard
@@ -185,7 +187,7 @@ fun OtScreen(
                     kicker = "${strings.otAccount} · ${strings.allTime}",
                     amountText = FinanceCalculator.formatTaka(summary.grandTotal, isBn),
                     isNegative = false,
-                    pillText = "$countStr · ${strings.hoursUnit(summary.totalHours)}" + if (summary.absCount > 0) " · 🚫 $absStr" else ""
+                    pillText = "${strings.daysCountLabel(summary.count)} · ${strings.hoursUnit(summary.totalHours)}" + if (summary.absCount > 0) " · 🚫 $absStr" else ""
                 ) {
                     HeroChip(strings.otPay, FinanceCalculator.formatTaka(summary.totalOtPay, isBn))
                     HeroChip(strings.tiffinBill, FinanceCalculator.formatTaka(summary.totalTiffin, isBn))
@@ -498,10 +500,13 @@ fun OtScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = ext.mutedText
                         )
-                        Text(
+                        AutoFitAmountText(
                             text = FinanceCalculator.formatTaka(previewPay, isBn),
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            minFontSize = 14.sp,
+                            modifier = Modifier.fillMaxWidth()
                         )
                         if (duplicateEntry != null) {
                             val existingSummary = if (duplicateEntry.entry.isAbsent) {

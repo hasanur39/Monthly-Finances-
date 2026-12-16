@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,12 +75,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.FinanceCalculator
@@ -218,6 +223,71 @@ fun Modifier.softRoundedShadow(
 }
 
 @Composable
+fun AutoFitAmountText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    minFontSize: TextUnit = 10.sp,
+    textAlign: TextAlign = TextAlign.Start,
+    fontWeight: FontWeight? = style.fontWeight
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val baseStyle = style.copy(
+        color = color,
+        fontWeight = fontWeight,
+        letterSpacing = if (text.any { it in '\u0980'..'\u09FF' }) 0.sp else style.letterSpacing
+    )
+    BoxWithConstraints(
+        modifier = modifier,
+        contentAlignment = when (textAlign) {
+            TextAlign.End -> Alignment.CenterEnd
+            TextAlign.Center -> Alignment.Center
+            else -> Alignment.CenterStart
+        }
+    ) {
+        val maxPx = constraints.maxWidth
+        val fittedStyle = remember(text, baseStyle, maxPx, minFontSize) {
+            if (maxPx <= 0 || maxPx == Constraints.Infinity) {
+                baseStyle
+            } else {
+                val startSp = if (baseStyle.fontSize.isSp) baseStyle.fontSize.value else 16f
+                val minSp = minFontSize.value.coerceAtMost(startSp)
+                var currentSp = startSp
+                var chosen: TextStyle? = null
+                while (currentSp >= minSp) {
+                    val candidate = baseStyle.copy(
+                        fontSize = currentSp.sp,
+                        lineHeight = (currentSp * 1.18f).sp
+                    )
+                    val measured = textMeasurer.measure(
+                        text = AnnotatedString(text),
+                        style = candidate,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    if (measured.size.width <= maxPx) {
+                        chosen = candidate
+                        break
+                    }
+                    currentSp -= if (currentSp <= 14f) 0.5f else 1f
+                }
+                chosen ?: baseStyle.copy(fontSize = minSp.sp, lineHeight = (minSp * 1.18f).sp)
+            }
+        }
+        Text(
+            text = text,
+            style = fittedStyle,
+            color = color,
+            textAlign = textAlign,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
+    }
+}
+
+@Composable
 fun EspressoHeroCard(
     kicker: String,
     amountText: String,
@@ -230,6 +300,7 @@ fun EspressoHeroCard(
 ) {
     val ext = LocalFinanceColors.current
     val compactHero = LocalScreenLayout.current.isNarrow
+    val hasBengaliKicker = kicker.any { it in '\u0980'..'\u09FF' }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -274,67 +345,75 @@ fun EspressoHeroCard(
             .padding(16.dp)
     ) {
         CompositionLocalProvider(LocalContentColor provides ChampagneBright) {
-            Column {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = kicker.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = ChampagnePeach.copy(alpha = 0.92f),
-                letterSpacing = 1.1.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = amountText,
-                        style = when {
-                            isHeadlineText -> MaterialTheme.typography.headlineMedium
-                            compactHero -> MaterialTheme.typography.headlineLarge
-                            else -> MaterialTheme.typography.displayLarge
-                        },
-                        color = if (isNegative) NegativeChampagneTint else ChampagneBright,
-                        maxLines = if (isHeadlineText) 3 else 1,
-                        overflow = if (isHeadlineText) TextOverflow.Clip else TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    val pillBg = if (isNegative) PillNegBg else PillPosBg
-                    val pillBorder = if (isNegative) {
-                        NegativeChampagneTint.copy(alpha = 0.65f)
-                    } else {
-                        ChampagnePeach.copy(alpha = 0.45f)
+                    text = kicker,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChampagnePeach.copy(alpha = 0.92f),
+                    letterSpacing = if (hasBengaliKicker) 0.sp else 0.2.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        val amountColor = if (isNegative) NegativeChampagneTint else ChampagneBright
+                        if (isHeadlineText) {
+                            Text(
+                                text = amountText,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = amountColor,
+                                maxLines = 3,
+                                overflow = TextOverflow.Clip
+                            )
+                        } else {
+                            AutoFitAmountText(
+                                text = amountText,
+                                style = if (compactHero) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayLarge,
+                                color = amountColor,
+                                minFontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val pillBg = if (isNegative) PillNegBg else PillPosBg
+                        val pillBorder = if (isNegative) {
+                            NegativeChampagneTint.copy(alpha = 0.65f)
+                        } else {
+                            ChampagnePeach.copy(alpha = 0.45f)
+                        }
+                        Surface(
+                            color = pillBg,
+                            shape = PillShape,
+                            border = BorderStroke(1.dp, pillBorder)
+                        ) {
+                            Text(
+                                text = pillText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChampagneSoft,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
-                    Surface(
-                        color = pillBg,
-                        shape = PillShape,
-                        border = BorderStroke(1.dp, pillBorder)
-                    ) {
-                        Text(
-                            text = pillText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChampagneSoft,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                    if (trailingContent != null) {
+                        Spacer(modifier = Modifier.width(if (compactHero) 8.dp else 10.dp))
+                        trailingContent()
                     }
                 }
-                if (trailingContent != null) {
-                    Spacer(modifier = Modifier.width(if (compactHero) 8.dp else 10.dp))
-                    trailingContent()
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                content = bottomChips
-            )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    content = bottomChips
+                )
             }
         }
     }
@@ -362,13 +441,13 @@ fun RowScope.HeroChip(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
+        AutoFitAmountText(
             text = value,
             style = MaterialTheme.typography.titleSmall,
             color = ChampagneBright,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            minFontSize = 8.5.sp,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -574,7 +653,7 @@ fun MiniStatBox(
             .clip(StatBoxShape)
             .let { m -> if (containerColor == Color.Transparent) m.background(fillBrush) else m.background(containerColor) }
             .border(0.9.dp, rimBrush, StatBoxShape)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
         Text(
             text = label,
@@ -584,13 +663,13 @@ fun MiniStatBox(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
+        AutoFitAmountText(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             color = valueColor,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            minFontSize = 8.5.sp,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -805,7 +884,7 @@ fun NumericInputRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             onFocusChanged = { isFocused = it },
             modifier = Modifier
-                .width(106.dp)
+                .widthIn(min = 120.dp, max = 152.dp)
                 .let { m -> if (testTag.isNotEmpty()) m.testTag(testTag) else m }
         )
         if (trailingAction != null) {
@@ -1011,14 +1090,18 @@ fun SpendingDonutChart(
                     }
                 }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) {
+                AutoFitAmountText(
                     text = totalSpentText,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    minFontSize = 9.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Text(
                     text = spentLabel,
