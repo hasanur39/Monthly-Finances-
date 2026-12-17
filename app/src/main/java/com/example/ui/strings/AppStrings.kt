@@ -496,6 +496,20 @@ class AppStrings(val isBengali: Boolean) {
     val reportsHubDesc get() = if (isBengali) "বেতন, খরচ, ওটি ও ঋণের সব রিপোর্ট এক ট্যাপে খুলুন" else "Open any report, filter or chart in one tap"
     val summaryHighlights get() = if (isBengali) "মাসিক সারসংক্ষেপ" else "Summary highlights"
     val editBasicSalaryLink get() = if (isBengali) "মূল বেতন সেটআপ" else "Salary setup"
+    // Hi-Fi Telemetry & Chart labels
+    val cashflowTrendTitle get() = if (isBengali) "মাসিক নগদ প্রবাহ" else "Cashflow river"
+    val cashflowTapHint get() = if (isBengali) "মাস ট্যাপ করে দেখুন" else "Tap a bar to inspect"
+    val basicShort get() = if (isBengali) "মূল" else "Basic"
+    val allowanceShort get() = if (isBengali) "ভাতা" else "Allow."
+    val otShort get() = if (isBengali) "ওটি+" else "OT+"
+    val tiffinUnlocked get() = if (isBengali) "টিফিন বিল আনলক হয়েছে ✓" else "Tiffin bill unlocked ✓"
+    fun tiffinProgressLabel(remainingHrs: Double): String =
+        if (isBengali) "টিফিনের জন্য আরও ${hoursUnit(remainingHrs)}"
+        else "${hoursUnit(remainingHrs)} more for tiffin"
+    fun savedOfIncomePct(pct: Int): String {
+        val p = if (isBengali) FinanceCalculator.toBanglaDigits(pct.toString()) else pct.toString()
+        return if (isBengali) "বেতনের $p% সঞ্চয় হয়েছে" else "$p% of salary saved"
+    }
 
     val copyrightNotice get() = "All Rights Reserved by Hasanur Rahman"
 }

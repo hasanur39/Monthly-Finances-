@@ -1,13 +1,20 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,6 +65,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,12 +73,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -92,6 +104,7 @@ import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.BurgundyMid
 import com.example.ui.theme.BurgundyRich
 import com.example.ui.theme.ChampagneBright
+import com.example.ui.theme.ChampagneGoldAccent
 import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.ChampagneSoft
 import com.example.ui.theme.ChartPalette
@@ -107,16 +120,22 @@ import com.example.ui.theme.GlassLightInnerTop
 import com.example.ui.theme.GlassLightRimEnd
 import com.example.ui.theme.GlassLightRimStart
 import com.example.ui.theme.GlassLightTop
+import com.example.ui.theme.HeroObsidianDeep
+import com.example.ui.theme.HeroShimmerBurgundy
+import com.example.ui.theme.HeroShimmerRose
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.NegativeChampagneTint
 import com.example.ui.theme.NegativeCrimson
 import com.example.ui.theme.RoseTerracotta
+import com.example.ui.theme.telemetryMonoStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToLong
+import kotlin.math.sin
 
 @Immutable
 data class ScreenLayoutInfo(
@@ -136,10 +155,10 @@ private val InputBoxShape = RoundedCornerShape(14.dp)
 private val PillShape = RoundedCornerShape(999.dp)
 
 private val HeroGradientBrush = Brush.linearGradient(
-    colors = listOf(BurgundyDeep, BurgundyRich, Color(0xFFA74E4A), Color(0xFFE7A98B))
+    colors = listOf(HeroObsidianDeep, BurgundyDeep, HeroShimmerBurgundy, HeroShimmerRose)
 )
 private val HeroRimBrush = Brush.linearGradient(
-    colors = listOf(ChampagneBright.copy(alpha = 0.55f), ChampagnePeach.copy(alpha = 0.28f), BurgundyDeep.copy(alpha = 0.45f))
+    colors = listOf(ChampagneBright.copy(alpha = 0.62f), ChampagneGoldAccent.copy(alpha = 0.34f), BurgundyDeep.copy(alpha = 0.55f))
 )
 private val DarkCardSheenBrush = Brush.verticalGradient(listOf(GlassDarkTop, GlassDarkBottom))
 private val LightCardSheenBrush = Brush.verticalGradient(listOf(GlassLightTop, GlassLightBottom))
@@ -295,6 +314,8 @@ fun EspressoHeroCard(
     pillText: String,
     modifier: Modifier = Modifier,
     isHeadlineText: Boolean = false,
+    runwayFraction: Float? = null,
+    runwayCaption: String? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     bottomChips: @Composable RowScope.() -> Unit
 ) {
@@ -305,44 +326,37 @@ fun EspressoHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .softRoundedShadow(
-                cornerRadius = 28.dp,
+                cornerRadius = 26.dp,
                 color = if (ext.isDark) ext.glassShadowSpot else BurgundyDeep,
-                elevation = 12.dp,
-                maxAlpha = if (ext.isDark) 0.34f else 0.13f,
+                elevation = 10.dp,
+                maxAlpha = if (ext.isDark) 0.30f else 0.12f,
                 offsetY = 4.dp
             )
             .clip(HeroShape)
             .background(HeroGradientBrush)
-            .border(1.2.dp, HeroRimBrush, HeroShape)
+            .border(0.9.dp, HeroRimBrush, HeroShape)
             .drawWithCache {
-                val c1 = Offset(size.width * 0.96f, size.height * 0.08f)
-                val r1 = size.width * 0.56f
-                val b1 = Brush.radialGradient(
-                    colors = listOf(HeroOrbLightCenter, Color.Transparent),
-                    center = c1,
-                    radius = r1
+                val glowCenter = Offset(size.width * 0.92f, size.height * 0.08f)
+                val glowRadius = size.width * 0.65f
+                val glowBrush = Brush.radialGradient(
+                    colors = listOf(HeroOrbLightCenter.copy(alpha = 0.24f), Color.Transparent),
+                    center = glowCenter,
+                    radius = glowRadius
                 )
-                val c2 = Offset(size.width * 0.08f, size.height * 0.92f)
-                val r2 = size.width * 0.50f
-                val b2 = Brush.radialGradient(
-                    colors = listOf(HeroOrbDarkCenter, Color.Transparent),
-                    center = c2,
-                    radius = r2
-                )
-                val c3 = Offset(size.width * 0.28f, -size.height * 0.10f)
-                val r3 = size.width * 0.65f
-                val sheen = Brush.radialGradient(
-                    colors = listOf(HeroGlassSheenCenter, Color.Transparent),
-                    center = c3,
-                    radius = r3
+                val specLine = Brush.linearGradient(
+                    colors = listOf(Color.Transparent, ChampagneGoldAccent.copy(alpha = 0.22f), Color.Transparent)
                 )
                 onDrawBehind {
-                    drawCircle(brush = b1, center = c1, radius = r1)
-                    drawCircle(brush = b2, center = c2, radius = r2)
-                    drawCircle(brush = sheen, center = c3, radius = r3)
+                    drawCircle(brush = glowBrush, center = glowCenter, radius = glowRadius)
+                    drawLine(
+                        brush = specLine,
+                        start = Offset(0f, 0.5.dp.toPx()),
+                        end = Offset(size.width, 0.5.dp.toPx()),
+                        strokeWidth = 1.dp.toPx()
+                    )
                 }
             }
-            .padding(16.dp)
+            .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
         CompositionLocalProvider(LocalContentColor provides ChampagneBright) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -350,7 +364,7 @@ fun EspressoHeroCard(
                     text = kicker,
                     style = MaterialTheme.typography.labelSmall,
                     color = ChampagnePeach.copy(alpha = 0.92f),
-                    letterSpacing = if (hasBengaliKicker) 0.sp else 0.2.sp,
+                    letterSpacing = if (hasBengaliKicker) 0.sp else 0.45.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -385,7 +399,7 @@ fun EspressoHeroCard(
                         val pillBorder = if (isNegative) {
                             NegativeChampagneTint.copy(alpha = 0.65f)
                         } else {
-                            ChampagnePeach.copy(alpha = 0.45f)
+                            ChampagneGoldAccent.copy(alpha = 0.50f)
                         }
                         Surface(
                             color = pillBg,
@@ -406,6 +420,49 @@ fun EspressoHeroCard(
                     if (trailingContent != null) {
                         Spacer(modifier = Modifier.width(if (compactHero) 8.dp else 10.dp))
                         trailingContent()
+                    }
+                }
+                if (runwayFraction != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    val animFrac by animateFloatAsState(
+                        targetValue = runwayFraction.coerceIn(0f, 1f),
+                        animationSpec = spring(stiffness = 220f),
+                        label = "hero_runway"
+                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(PillShape)
+                                .background(Color.Black.copy(alpha = 0.28f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(animFrac.coerceAtLeast(0.02f))
+                                    .fillMaxHeight()
+                                    .clip(PillShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            if (isNegative) {
+                                                listOf(NegativeChampagneTint, NegativeCrimson)
+                                            } else {
+                                                listOf(ChampagneGoldAccent, ChampagneBright)
+                                            }
+                                        )
+                                    )
+                            )
+                        }
+                        if (!runwayCaption.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = runwayCaption,
+                                style = telemetryMonoStyle(hasBengaliKicker, 10f),
+                                color = ChampagnePeach.copy(alpha = 0.88f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -462,36 +519,39 @@ fun WarmCard(
     val ext = LocalFinanceColors.current
     val sheenBrush = softGlassCardBrush(ext.isDark)
     val rimBrush = softGlassRimBrush(ext.isDark)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && onClick != null) 0.985f else 1f,
+        animationSpec = spring(stiffness = 500f),
+        label = "card_press_scale"
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .scale(pressScale)
             .softRoundedShadow(
-                cornerRadius = 24.dp,
+                cornerRadius = 22.dp,
                 color = ext.glassShadowSpot,
-                elevation = 10.dp,
-                maxAlpha = if (ext.isDark) 0.30f else 0.085f,
-                offsetY = 3.dp
+                elevation = 6.dp,
+                maxAlpha = if (ext.isDark) 0.24f else 0.06f,
+                offsetY = 2.5.dp
             )
             .clip(CardShape)
             .background(sheenBrush)
-            .border(1.1.dp, rimBrush, CardShape)
-            .drawWithCache {
-                val topGloss = Brush.verticalGradient(
-                    colors = listOf(
-                        if (ext.isDark) ChampagnePeach.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.45f),
-                        Color.Transparent
-                    ),
-                    startY = 0f,
-                    endY = size.height * 0.28f
-                )
-                onDrawBehind {
-                    drawRect(brush = topGloss)
-                }
+            .border(0.85.dp, rimBrush, CardShape)
+            .let { m ->
+                if (onClick != null) {
+                    m.clickable(
+                        interactionSource = interactionSource,
+                        indication = androidx.compose.material3.ripple(),
+                        onClick = onClick
+                    )
+                } else m
             }
-            .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
             .let { m -> if (animateSize) m.animateContentSize(animationSpec = spring(stiffness = 380f)) else m }
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             content()
@@ -570,57 +630,35 @@ fun CardSectionHeader(
     trailing: (@Composable () -> Unit)? = null
 ) {
     val ext = LocalFinanceColors.current
-    val resolvedTint = iconTint ?: if (ext.isDark) BurgundyDeep else ChampagneSoft
-    val iconShape = RoundedCornerShape(11.dp)
-    val iconBoxModifier = if (iconContainerColor != null) {
-        Modifier
-            .size(32.dp)
-            .softRoundedShadow(
-                cornerRadius = 11.dp,
-                color = ext.glassShadowSpot,
-                elevation = 4.dp,
-                maxAlpha = if (ext.isDark) 0.24f else 0.08f,
-                offsetY = 2.dp
-            )
-            .clip(iconShape)
-            .background(iconContainerColor)
-            .border(0.8.dp, ext.glassRimHighlight.copy(alpha = 0.55f), iconShape)
-    } else {
-        Modifier
-            .size(32.dp)
-            .softRoundedShadow(
-                cornerRadius = 11.dp,
-                color = ext.glassShadowSpot,
-                elevation = 4.dp,
-                maxAlpha = if (ext.isDark) 0.24f else 0.10f,
-                offsetY = 2.dp
-            )
-            .clip(iconShape)
-            .background(if (ext.isDark) DarkBadgeBrush else LightBadgeBrush)
-            .border(0.8.dp, Color.White.copy(alpha = 0.25f), iconShape)
-    }
+    val resolvedTint = iconTint ?: MaterialTheme.colorScheme.primary
+    val resolvedContainer = iconContainerColor ?: ext.softSurface.copy(alpha = if (ext.isDark) 0.75f else 0.85f)
+    val iconShape = RoundedCornerShape(10.dp)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 6.dp),
+            .padding(bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = iconBoxModifier,
+            modifier = Modifier
+                .size(30.dp)
+                .clip(iconShape)
+                .background(resolvedContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = resolvedTint,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(16.dp)
             )
         }
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
@@ -639,21 +677,15 @@ fun MiniStatBox(
     modifier: Modifier = Modifier
 ) {
     val ext = LocalFinanceColors.current
-    val fillBrush = softInnerGlassBrush(ext.isDark)
-    val rimBrush = softGlassRimBrush(ext.isDark)
+    val resolvedBg = if (containerColor == Color.Transparent) {
+        ext.softSurface.copy(alpha = if (ext.isDark) 0.45f else 0.55f)
+    } else containerColor
     Column(
         modifier = modifier
-            .softRoundedShadow(
-                cornerRadius = 16.dp,
-                color = ext.glassShadowSpot,
-                elevation = 5.dp,
-                maxAlpha = if (ext.isDark) 0.22f else 0.065f,
-                offsetY = 2.dp
-            )
             .clip(StatBoxShape)
-            .let { m -> if (containerColor == Color.Transparent) m.background(fillBrush) else m.background(containerColor) }
-            .border(0.9.dp, rimBrush, StatBoxShape)
-            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .background(resolvedBg)
+            .border(0.7.dp, ext.border.copy(alpha = 0.55f), StatBoxShape)
+            .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
         Text(
             text = label,
@@ -912,7 +944,7 @@ fun SavingsRingGauge(
     val pct = ratio?.let { (it * 100.0).coerceIn(0.0, 100.0) } ?: 0.0
     val animatedSweep by animateFloatAsState(
         targetValue = (pct / 100.0 * 360.0).toFloat(),
-        animationSpec = spring(),
+        animationSpec = spring(stiffness = 210f),
         label = "ring_sweep"
     )
     val labelText = if (ratio == null) {
@@ -923,29 +955,39 @@ fun SavingsRingGauge(
     }
 
     Box(
-        modifier = modifier.size(84.dp),
+        modifier = modifier.size(76.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val stroke = 10.dp.toPx()
+            val stroke = 7.5.dp.toPx()
+            val inset = stroke / 2f + 2.dp.toPx()
+            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+            val topLeft = Offset(inset, inset)
+
             drawArc(
-                color = ChampagnePeach.copy(alpha = 0.24f),
+                color = ChampagnePeach.copy(alpha = 0.22f),
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
-            drawArc(
-                brush = RingSweepBrush,
-                startAngle = -90f,
-                sweepAngle = animatedSweep,
-                useCenter = false,
-                style = Stroke(width = stroke, cap = StrokeCap.Round)
-            )
+            if (animatedSweep > 1f) {
+                drawArc(
+                    brush = RingSweepBrush,
+                    startAngle = -90f,
+                    sweepAngle = animatedSweep,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round)
+                )
+            }
         }
         Text(
             text = labelText,
-            style = MaterialTheme.typography.titleMedium,
+            style = telemetryMonoStyle(isBengali, 14f),
             color = ChampagneBright,
             fontWeight = FontWeight.Bold
         )
@@ -960,92 +1002,16 @@ fun IncomeExpenseBarChart(
     isBengali: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val ext = LocalFinanceColors.current
-    val maxVal = remember(incomes, expenses) {
-        maxOf(1.0, incomes.maxOrNull() ?: 1.0, expenses.maxOrNull() ?: 1.0)
-    }
-
-    Row(
+    HiFiCashflowChart(
+        labels = labels,
+        incomes = incomes,
+        expenses = expenses,
+        isBengali = isBengali,
+        incomeLabel = if (isBengali) "আয়" else "In",
+        expenseLabel = if (isBengali) "খরচ" else "Out",
+        netLabel = if (isBengali) "জমা" else "Net",
         modifier = modifier
-            .fillMaxWidth()
-            .height(172.dp)
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        labels.forEachIndexed { idx, label ->
-            val inc = incomes.getOrElse(idx) { 0.0 }
-            val exp = expenses.getOrElse(idx) { 0.0 }
-            val incFrac = (inc / maxVal).toFloat().coerceIn(0f, 1f)
-            val expFrac = (exp / maxVal).toFloat().coerceIn(0f, 1f)
-
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = FinanceCalculator.formatCompactK(inc, isBengali),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 9.5.sp,
-                            color = ext.mutedText,
-                            maxLines = 1
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height((112f * incFrac).coerceAtLeast(if (inc > 0) 4f else 0f).dp)
-                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                                .background(BarIncomeBrush)
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (exp > 0) {
-                            Text(
-                                text = FinanceCalculator.formatCompactK(exp, isBengali),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.5.sp,
-                                color = ext.mutedText,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height((112f * expFrac).coerceAtLeast(if (exp > 0) 4f else 0f).dp)
-                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                                .background(BarExpenseBrush)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ext.mutedText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -1059,43 +1025,85 @@ fun SpendingDonutChart(
     val ext = LocalFinanceColors.current
     val total = remember(slices) { slices.sumOf { it.second }.takeIf { it > 0.0 } ?: 1.0 }
     val stackVertically = LocalScreenLayout.current.isExtraNarrow
+    var selectedSlice by remember(slices) { mutableIntStateOf(-1) }
+    val sweepReveal by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = spring(stiffness = 175f),
+        label = "donut_reveal"
+    )
+
+    val centerTitle = if (selectedSlice in slices.indices) {
+        FinanceCalculator.formatCompactK(slices[selectedSlice].second, isBengali)
+    } else {
+        totalSpentText
+    }
+    val centerSub = if (selectedSlice in slices.indices) {
+        slices[selectedSlice].first
+    } else {
+        spentLabel
+    }
 
     val donutBox: @Composable () -> Unit = {
         Box(
-            modifier = Modifier.size(120.dp),
+            modifier = Modifier
+                .size(130.dp)
+                .clickable { selectedSlice = -1 },
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val stroke = 18.dp.toPx()
+                val baseStroke = 17.dp.toPx()
+                val inset = baseStroke / 2f + 6.dp.toPx()
+                val sz = Size(size.width - inset * 2f, size.height - inset * 2f)
+                val tl = Offset(inset, inset)
                 if (slices.isEmpty()) {
                     drawArc(
                         color = ext.border,
                         startAngle = 0f,
                         sweepAngle = 360f,
                         useCenter = false,
-                        style = Stroke(width = stroke)
+                        topLeft = tl,
+                        size = sz,
+                        style = Stroke(width = baseStroke)
                     )
                 } else {
                     var startAngle = -90f
+                    val gap = if (slices.size > 1) 4f else 0f
                     slices.forEachIndexed { idx, (_, value) ->
-                        val sweep = ((value / total) * 360.0).toFloat()
+                        val rawSweep = ((value / total) * 360.0).toFloat() * sweepReveal
+                        val sweep = (rawSweep - gap).coerceAtLeast(2f)
+                        val isSel = selectedSlice == idx
+                        val stroke = if (isSel) baseStroke + 4.dp.toPx() else baseStroke
+                        val sliceColor = ChartPalette[idx % ChartPalette.size]
+                        if (isSel) {
+                            drawArc(
+                                color = sliceColor.copy(alpha = 0.25f),
+                                startAngle = startAngle + gap / 2f,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                topLeft = tl,
+                                size = sz,
+                                style = Stroke(width = stroke + 6.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                        }
                         drawArc(
-                            color = ChartPalette[idx % ChartPalette.size],
-                            startAngle = startAngle,
+                            color = if (selectedSlice == -1 || isSel) sliceColor else sliceColor.copy(alpha = 0.38f),
+                            startAngle = startAngle + gap / 2f,
                             sweepAngle = sweep,
                             useCenter = false,
-                            style = Stroke(width = stroke)
+                            topLeft = tl,
+                            size = sz,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
                         )
-                        startAngle += sweep
+                        startAngle += rawSweep
                     }
                 }
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 20.dp)
             ) {
                 AutoFitAmountText(
-                    text = totalSpentText,
+                    text = centerTitle,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -1104,9 +1112,11 @@ fun SpendingDonutChart(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = spentLabel,
+                    text = centerSub,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ext.mutedText
+                    color = ext.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -1115,22 +1125,32 @@ fun SpendingDonutChart(
     val legendCol: @Composable (Modifier) -> Unit = { colMod ->
         Column(
             modifier = colMod,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             slices.forEachIndexed { idx, (name, amt) ->
                 val pct = ((amt / total) * 100.0).roundToLong()
                 val pctStr = if (isBengali) FinanceCalculator.toBanglaDigits("$pct%") else "$pct%"
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val isSel = selectedSlice == idx
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isSel) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+                        .clickable { selectedSlice = if (selectedSlice == idx) -1 else idx }
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(9.dp)
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(CircleShape)
                             .background(ChartPalette[idx % ChartPalette.size])
                     )
                     Spacer(modifier = Modifier.width(7.dp))
                     Text(
                         text = name,
                         style = MaterialTheme.typography.bodySmall,
+                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1139,9 +1159,9 @@ fun SpendingDonutChart(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = pctStr,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = telemetryMonoStyle(isBengali, 11.5f),
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -1161,7 +1181,7 @@ fun SpendingDonutChart(
         Row(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             donutBox()
             legendCol(Modifier.weight(1f))
@@ -1173,48 +1193,74 @@ fun SpendingDonutChart(
 fun DailyOtHoursChart(
     items: List<Triple<String, Double, Boolean>>,
     isBengali: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tiffinTargetHours: Double = 2.0
 ) {
     val ext = LocalFinanceColors.current
-    val maxHours = remember(items) { maxOf(10.0, items.maxOfOrNull { it.second } ?: 10.0) }
+    val maxHours = remember(items, tiffinTargetHours) {
+        maxOf(8.0, tiffinTargetHours + 1.5, items.maxOfOrNull { it.second } ?: 8.0)
+    }
+    val thresholdColor = if (ext.isDark) ChampagneGoldAccent.copy(alpha = 0.72f) else BurgundyMid.copy(alpha = 0.55f)
 
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(130.dp)
-            .padding(top = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.Bottom
+            .height(142.dp)
+            .padding(top = 6.dp)
     ) {
-        items.forEach { (dayLbl, hrs, isTif) ->
-            val frac = (hrs / maxHours).toFloat().coerceIn(0f, 1f)
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                Text(
-                    text = FinanceCalculator.formatNumber(hrs, isBengali, 1),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 9.5.sp,
-                    color = ext.mutedText,
-                    maxLines = 1
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.75f)
-                        .height((84f * frac).coerceAtLeast(if (hrs > 0) 4f else 2f).dp)
-                        .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                        .background(if (isTif) OtTiffinBrush else OtNoTiffinBrush)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = dayLbl,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ext.mutedText,
-                    maxLines = 1
-                )
+        // Horizontal Tiffin Threshold Reference Line
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(92.dp)
+                .align(Alignment.TopCenter)
+                .padding(top = 18.dp)
+        ) {
+            val frac = (tiffinTargetHours / maxHours).toFloat().coerceIn(0.05f, 0.95f)
+            val y = size.height * (1f - frac)
+            drawLine(
+                color = thresholdColor,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            items.forEach { (dayLbl, hrs, isTif) ->
+                val frac = (hrs / maxHours).toFloat().coerceIn(0f, 1f)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    Text(
+                        text = FinanceCalculator.formatNumber(hrs, isBengali, 1),
+                        style = telemetryMonoStyle(isBengali, 9.5f),
+                        color = if (isTif) MaterialTheme.colorScheme.primary else ext.mutedText,
+                        maxLines = 1
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .height((92f * frac).coerceAtLeast(if (hrs > 0) 5f else 2f).dp)
+                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                            .background(if (isTif) OtTiffinBrush else OtNoTiffinBrush)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = dayLbl,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ext.mutedText,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

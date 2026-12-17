@@ -72,3 +72,11 @@ val ChartPalette = listOf(
     Color(0xFF6B4C6E),
     Color(0xFFC2827A)
 )
+
+// Hi-Fi Specular & Holographic Mesh Accents
+val ChampagneGoldAccent = Color(0xFFFFCA9B)
+val HeroObsidianDeep = Color(0xFF2E080C)
+val HeroShimmerBurgundy = Color(0xFF6B1A21)
+val HeroShimmerRose = Color(0xFFBB5A4E)
+val GlassSpecularLight = Color(0x70FFFFFF)
+val GlassSpecularDark = Color(0x28FED7B8)

@@ -110,6 +110,7 @@ import com.example.ui.components.HeroChip
 import com.example.ui.components.IncomeExpenseBarChart
 import com.example.ui.components.MiniStatBox
 import com.example.ui.components.NumericInputRow
+import com.example.ui.components.SavingsRingGauge
 import com.example.ui.components.SpendingDonutChart
 import com.example.ui.components.WarmCard
 import com.example.ui.components.softGlassCardBrush
@@ -126,6 +127,7 @@ import com.example.ui.theme.RoseTerracotta
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -751,11 +753,19 @@ private fun LazyListScope.monthsReportItems(
         val totalExp = filteredMonths.sumOf { it.totalExpenses }
         val totalOtAndBonus = filteredMonths.sumOf { it.otPay + it.tiffinTotal + it.nightTotal + it.record.attendanceBonus }
         val totalLeft = totalSalary - totalExp
+        val savedFrac = if (totalSalary > 0.0) (totalLeft / totalSalary).toFloat().coerceIn(0f, 1f) else null
+        val savedPct = if (totalSalary > 0.0) ((totalLeft / totalSalary) * 100.0).roundToInt().coerceIn(-999, 100) else null
+        val savingsRatio = if (totalSalary > 0.0) totalLeft / totalSalary else null
         EspressoHeroCard(
             kicker = "${strings.salaryReportTitle} · ${strings.showingCount(filteredMonths.size, state.months.size)}",
             amountText = FinanceCalculator.formatTaka(totalSalary, isBn),
             isNegative = totalSalary < 0,
-            pillText = "${strings.remainingBalance}: ${FinanceCalculator.formatTaka(totalLeft, isBn)}"
+            pillText = "${strings.remainingBalance}: ${FinanceCalculator.formatTaka(totalLeft, isBn)}",
+            runwayFraction = savedFrac,
+            runwayCaption = savedPct?.let { strings.savedOfIncomePct(it) },
+            trailingContent = {
+                SavingsRingGauge(ratio = savingsRatio, isBengali = isBn)
+            }
         ) {
             HeroChip(strings.grossAndAllowances, FinanceCalculator.formatTaka(totalGross, isBn))
             HeroChip(strings.otAndBonus, FinanceCalculator.formatTaka(totalOtAndBonus, isBn))
@@ -1474,7 +1484,11 @@ private fun LazyListScope.otReportItems(
             second = {
                 WarmCard {
                     CardSectionHeader(icon = Icons.Rounded.BarChart, title = strings.dailyHours)
-                    DailyOtHoursChart(items = chartItems, isBengali = isBn)
+                    DailyOtHoursChart(
+                        items = chartItems,
+                        isBengali = isBn,
+                        tiffinTargetHours = FinanceCalculator.tiffinThresholdOtHours(state.config)
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

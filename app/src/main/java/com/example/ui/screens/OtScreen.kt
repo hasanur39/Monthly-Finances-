@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -78,6 +79,7 @@ import com.example.ui.components.softInnerGlassBrush
 import com.example.ui.components.softRoundedShadow
 import com.example.ui.strings.AppStrings
 import com.example.ui.theme.LocalFinanceColors
+import com.example.ui.theme.telemetryMonoStyle
 
 @Composable
 fun OtScreen(
@@ -504,7 +506,7 @@ fun OtScreen(
                             } else {
                                 "${strings.hoursUnit(totalOtPreview)} × ${FinanceCalculator.formatTaka(cfg.otRate, isBn)} = ${FinanceCalculator.formatTaka(totalOtPreview * cfg.otRate, isBn)}"
                             },
-                            style = MaterialTheme.typography.bodySmall,
+                            style = telemetryMonoStyle(isBn, 12f),
                             color = ext.mutedText
                         )
                         AutoFitAmountText(
@@ -515,6 +517,30 @@ fun OtScreen(
                             minFontSize = 14.sp,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        if (!isAbsent && threshold > 0.0) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            val tifProgress = (totalOtPreview / threshold).toFloat().coerceIn(0f, 1f)
+                            LinearProgressIndicator(
+                                progress = { tifProgress },
+                                color = if (showTiffin) ext.positive else MaterialTheme.colorScheme.primary,
+                                trackColor = ext.border.copy(alpha = 0.45f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (showTiffin) {
+                                    strings.tiffinUnlocked
+                                } else {
+                                    strings.tiffinProgressLabel((threshold - totalOtPreview).coerceAtLeast(0.0))
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (showTiffin) FontWeight.Bold else FontWeight.Normal,
+                                color = if (showTiffin) ext.positive else ext.mutedText
+                            )
+                        }
                         if (duplicateEntry != null) {
                             val existingSummary = if (duplicateEntry.entry.isAbsent) {
                                 strings.absentThatDay

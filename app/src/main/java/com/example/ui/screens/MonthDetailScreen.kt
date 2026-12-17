@@ -190,11 +190,19 @@ fun MonthDetailScreen(
 
             item(key = "month_hero", contentType = "hero") {
                 val otAndBonus = m.otPay + m.tiffinTotal + m.nightTotal + rec.attendanceBonus
+                val savedFrac = if (m.earnedThisMonth > 0.0) {
+                    (m.netSurplus / m.earnedThisMonth).toFloat().coerceIn(0f, 1f)
+                } else null
+                val savedPct = if (m.earnedThisMonth > 0.0) {
+                    ((m.netSurplus / m.earnedThisMonth) * 100.0).roundToInt().coerceIn(-999, 100)
+                } else null
                 EspressoHeroCard(
                     kicker = "${strings.monthLabel(rec.monthId)} · ${strings.monthlySalary}",
                     amountText = FinanceCalculator.formatTaka(m.earnedThisMonth, isBn),
                     isNegative = m.earnedThisMonth < 0,
                     pillText = "${strings.remainingBalance}: ${FinanceCalculator.formatTaka(m.netSurplus, isBn)}",
+                    runwayFraction = savedFrac,
+                    runwayCaption = savedPct?.let { strings.savedOfIncomePct(it) },
                     trailingContent = {
                         SavingsRingGauge(ratio = m.savingsRatio, isBengali = isBn)
                     }

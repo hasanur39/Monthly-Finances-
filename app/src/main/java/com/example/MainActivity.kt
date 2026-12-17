@@ -13,6 +13,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -32,6 +34,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -39,6 +43,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,8 +99,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -136,10 +143,12 @@ import com.example.ui.theme.BordeauxNightBg
 import com.example.ui.theme.BurgundyDeep
 import com.example.ui.theme.BurgundyRich
 import com.example.ui.theme.ChampagneBright
+import com.example.ui.theme.ChampagneGoldAccent
 import com.example.ui.theme.ChampagnePeach
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MyFinancesTheme
 import com.example.ui.theme.SilkBg
+import com.example.ui.theme.telemetryMonoStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -470,6 +479,7 @@ class MainActivity : ComponentActivity() {
                                                         }
                                                         if (targetId.isNotEmpty()) viewModel.openMonth(targetId)
                                                     },
+                                                    onSelectMonth = { mId -> viewModel.openMonth(mId) },
                                                     onOpenOt = { viewModel.selectTab(MainTab.OT) },
                                                     onOpenLoans = { viewModel.selectTab(MainTab.LOANS) },
                                                     onOpenReports = { section -> viewModel.openReports(section) },
@@ -690,20 +700,20 @@ private fun ScaffoldTopHeader(
         config.company.takeIf { it.isNotBlank() }
     ).joinToString(" · ").ifEmpty { strings.appSubtitle }
 
-    val headerShape = RoundedCornerShape(22.dp)
+    val headerShape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .softRoundedShadow(
-                cornerRadius = 22.dp,
+                cornerRadius = 20.dp,
                 color = ext.glassShadowSpot,
-                elevation = 10.dp,
-                maxAlpha = if (ext.isDark) 0.30f else 0.085f,
-                offsetY = 3.dp
+                elevation = 6.dp,
+                maxAlpha = if (ext.isDark) 0.22f else 0.06f,
+                offsetY = 2.dp
             )
             .clip(headerShape)
             .background(softGlassCardBrush(ext.isDark))
-            .border(1.dp, softGlassRimBrush(ext.isDark), headerShape)
+            .border(0.85.dp, softGlassRimBrush(ext.isDark), headerShape)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -788,7 +798,7 @@ private fun ScaffoldTopHeader(
                         }
                         Text(
                             text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = if (config.employeeId.isNotBlank()) telemetryMonoStyle(strings.isBengali, 11.5f) else MaterialTheme.typography.bodySmall,
                             color = ext.mutedText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -951,68 +961,84 @@ private fun BottomNavBar(
     onSelectTab: (MainTab) -> Unit
 ) {
     val ext = LocalFinanceColors.current
-    val navShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    val itemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = MaterialTheme.colorScheme.primary,
-        selectedTextColor = MaterialTheme.colorScheme.primary,
-        indicatorColor = if (ext.isDark) BurgundyRich.copy(alpha = 0.68f) else ChampagnePeach.copy(alpha = 0.62f),
-        unselectedIconColor = ext.mutedText,
-        unselectedTextColor = ext.mutedText
+    val isNarrow = LocalScreenLayout.current.isNarrow
+    val dockShape = RoundedCornerShape(26.dp)
+    val items = listOf(
+        Triple(MainTab.OVERVIEW, Icons.Rounded.Home, strings.navOverview),
+        Triple(MainTab.OT, Icons.Rounded.Schedule, strings.navOt),
+        Triple(MainTab.LOANS, Icons.Rounded.Handshake, strings.navLoans),
+        Triple(MainTab.MONTH, Icons.Rounded.AccountBalanceWallet, strings.navMonths),
+        Triple(MainTab.REPORTS, Icons.Rounded.Assessment, strings.navReports)
     )
+    val activeBg = if (ext.isDark) {
+        BurgundyRich.copy(alpha = 0.58f)
+    } else {
+        ChampagnePeach.copy(alpha = 0.58f)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .softRoundedShadow(
-                cornerRadius = 24.dp,
-                color = ext.glassShadowSpot,
-                elevation = 10.dp,
-                maxAlpha = if (ext.isDark) 0.30f else 0.08f,
-                offsetY = (-2).dp
-            )
-            .clip(navShape)
-            .background(softGlassCardBrush(ext.isDark))
-            .border(1.dp, softGlassRimBrush(ext.isDark), navShape)
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
-        NavigationBar(
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp,
-            windowInsets = NavigationBarDefaults.windowInsets
+        Row(
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .softRoundedShadow(
+                    cornerRadius = 26.dp,
+                    color = ext.glassShadowSpot,
+                    elevation = 8.dp,
+                    maxAlpha = if (ext.isDark) 0.28f else 0.08f,
+                    offsetY = 3.dp
+                )
+                .clip(dockShape)
+                .background(softGlassCardBrush(ext.isDark))
+                .border(0.85.dp, softGlassRimBrush(ext.isDark), dockShape)
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            NavigationBarItem(
-                selected = activeTab == MainTab.OVERVIEW,
-                onClick = { onSelectTab(MainTab.OVERVIEW) },
-                icon = { Icon(Icons.Rounded.Home, contentDescription = strings.navOverview) },
-                label = { Text(strings.navOverview, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
-                colors = itemColors
-            )
-            NavigationBarItem(
-                selected = activeTab == MainTab.OT,
-                onClick = { onSelectTab(MainTab.OT) },
-                icon = { Icon(Icons.Rounded.Schedule, contentDescription = strings.navOt) },
-                label = { Text(strings.navOt, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
-                colors = itemColors
-            )
-            NavigationBarItem(
-                selected = activeTab == MainTab.LOANS,
-                onClick = { onSelectTab(MainTab.LOANS) },
-                icon = { Icon(Icons.Rounded.Handshake, contentDescription = strings.navLoans) },
-                label = { Text(strings.navLoans, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
-                colors = itemColors
-            )
-            NavigationBarItem(
-                selected = activeTab == MainTab.MONTH,
-                onClick = { onSelectTab(MainTab.MONTH) },
-                icon = { Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = strings.navMonths) },
-                label = { Text(strings.navMonths, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
-                colors = itemColors
-            )
-            NavigationBarItem(
-                selected = activeTab == MainTab.REPORTS,
-                onClick = { onSelectTab(MainTab.REPORTS) },
-                icon = { Icon(Icons.Rounded.Assessment, contentDescription = strings.navReports) },
-                label = { Text(strings.navReports, maxLines = 1, softWrap = false, fontSize = 10.5.sp) },
-                colors = itemColors
-            )
+            items.forEach { (tab, icon, label) ->
+                val selected = activeTab == tab
+                val contentColor = if (selected) {
+                    if (ext.isDark) ChampagneBright else BurgundyDeep
+                } else {
+                    ext.mutedText
+                }
+                val itemShape = RoundedCornerShape(20.dp)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(itemShape)
+                        .background(if (selected) activeBg else Color.Transparent)
+                        .clickable { onSelectTab(tab) }
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = contentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = if (isNarrow) 9.5.sp else 10.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = contentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -1199,17 +1225,17 @@ private fun readBoundedTextFromUri(
 
 private val LightBackdropVeilBrush = Brush.verticalGradient(
     colors = listOf(
-        SilkBg.copy(alpha = 0.24f),
-        SilkBg.copy(alpha = 0.08f),
-        SilkBg.copy(alpha = 0.22f)
+        SilkBg.copy(alpha = 0.42f),
+        SilkBg.copy(alpha = 0.28f),
+        SilkBg.copy(alpha = 0.42f)
     )
 )
 
 private val DarkBackdropVeilBrush = Brush.verticalGradient(
     colors = listOf(
-        BordeauxNightBg.copy(alpha = 0.28f),
-        BordeauxNightBg.copy(alpha = 0.12f),
-        BordeauxNightBg.copy(alpha = 0.30f)
+        BordeauxNightBg.copy(alpha = 0.46f),
+        BordeauxNightBg.copy(alpha = 0.30f),
+        BordeauxNightBg.copy(alpha = 0.48f)
     )
 )
 
